@@ -65,7 +65,7 @@ def test_measured_lidar_relief_reaches_the_road_mesh_and_is_not_flattened(tmp_pa
         if road_triangles:
             used = np.unique(np.vstack(road_triangles).ravel())
             points = tile.positions[used]
-           on_test_road = (points[:, 0] > 22.0) & (points[:, 0] < 78.0) & (np.abs(points[:, 1] + 50.0) < 3.01)
+            on_test_road = (points[:, 0] > 22.0) & (points[:, 0] < 78.0) & (np.abs(points[:, 1] + 50.0) < 3.01)
             road_vertices.append(points[on_test_road])
     points = np.vstack(road_vertices)
 
