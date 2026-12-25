@@ -67,8 +67,7 @@ def write_package(stage: Stage) -> Path:
     left, right = stage_edges(stage, cl_feat)  # as measured, or drawn by hand
     s_cl = arc_length(cl)
     surface = stage.surface_at(s_cl, cl[:, :2], s_cl)  # per vertex: route.surface, then changes
-    tiles = build_tiles(
-        dtm, frame, spline[:, :2], (left, right), surface, z_corr, lidar_surface=lidar_surface
+   tiles = build_tiles(dtm, frame, spline[:, :2], (left, right), surface, z_corr, lidar_surface=lidar_surface)
     )
     tile_index = []
     for t in tiles:
