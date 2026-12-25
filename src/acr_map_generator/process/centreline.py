@@ -28,7 +28,7 @@ from ..core.stage import Stage
 from .canopy import covered_along
 from .road_image import image_edges
 
-STEP = 2.0  # m between cross-sections
+STEP = 0.5  # m between cross-sections
 HALF = 12.0  # m search half-width either side of the guide
 D_OFF = 0.5  # m offset resolution
 WINDOW = 4.0  # m road-bed window (narrower than the road so it fits inside)
@@ -43,10 +43,10 @@ MAX_GRADE = 0.25  # longitudinal grade no road here exceeds; steeper steps are s
 STRUCT_MERGE = 60.0  # m: steep steps closer than this belong to one structure
 STRUCT_PAD = 2.0  # m added on both ends of a detected structure
 # Road cross-section: planar deck = centre height + crossfall * lateral offset
-ROAD_Z_SIGMA = 3.0  # m smoothing of the centre height along the road
+ROAD_Z_SIGMA = 0.0  # m smoothing of the centre height along the road
 CROSS_OFFS = (-2.0, -1.0, 1.0, 2.0)  # m to the left of travel (negative = right): DTM samples for the crossfall
 MAX_CROSSFALL = 0.10  # camber/superelevation never exceeds this
-CROSS_SIGMA = 8.0  # m smoothing of the crossfall along the road
+CROSS_SIGMA = 5.0  # m smoothing of the crossfall along the road
 # Road width: per side, the first lateral offset where the DTM leaves the road plane
 EDGE_SEARCH = 8.0  # m searched on each side
 EDGE_STEP = 0.25  # m lateral sampling
