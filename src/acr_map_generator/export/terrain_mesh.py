@@ -114,12 +114,8 @@ def _smooth_rows(z: np.ndarray, sigma: float) -> np.ndarray:
     pad = [(radius, radius), (0, 0)]
     values = np.pad(values, pad, mode="edge")
     weights = np.pad(weights, pad, mode="edge")
-    numerator = np.column_stack(
-        [np.convolve(values[:, j], kernel, mode="valid") for j in range(z.shape[1])]
-    )
-    denominator = np.column_stack(
-        [np.convolve(weights[:, j], kernel, mode="valid") for j in range(z.shape[1])]
-    )
+    numerator = np.column_stack([np.convolve(values[:, j], kernel, mode="valid") for j in range(z.shape[1])])
+    denominator = np.column_stack([np.convolve(weights[:, j], kernel, mode="valid") for j in range(z.shape[1])])
     return np.where(denominator > 0.0, numerator / np.maximum(denominator, 1e-12), np.nan)
 
 
