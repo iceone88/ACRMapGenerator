@@ -42,15 +42,16 @@ LOW_CONF_SLOPE = 0.12  # best window cross slope above this = no clear road bed
 MAX_GRADE = 0.25  # longitudinal grade no road here exceeds; steeper steps are structures
 STRUCT_MERGE = 60.0  # m: steep steps closer than this belong to one structure
 STRUCT_PAD = 2.0  # m added on both ends of a detected structure
-# Road cross-section: planar deck = centre height + crossfall * lateral offset
-ROAD_Z_SIGMA = 3.0  # m smoothing of the centre height along the road
+# Smoothed route-elevation reference for gates and route-level calculations only. The physical road mesh uses the
+# unsmoothed DTM / classified LiDAR surface, not this centreline profile.
+ROAD_Z_SIGMA = 3.0  # m Gaussian sigma of the route-elevation reference (not the exported physical road surface)
 CROSS_OFFS = (-2.0, -1.0, 1.0, 2.0)  # m to the left of travel (negative = right): DTM samples for the crossfall
 MAX_CROSSFALL = 0.10  # camber/superelevation never exceeds this
 CROSS_SIGMA = 8.0  # m smoothing of the crossfall along the road
 # Road width: per side, the first lateral offset where the DTM leaves the road plane
 EDGE_SEARCH = 8.0  # m searched on each side
 EDGE_STEP = 0.25  # m lateral sampling
-EDGE_DEV = 0.10  # m off the road deck = cut slope, ditch or drop-off
+EDGE_DEV = 0.10  # m off the road reference surface = cut slope, ditch or drop-off
 EDGE_INNER = 1.0  # m: edges are searched beyond this offset
 HALF_MIN, HALF_MAX = 2.0, 4.5  # m per side (4-9 m road)
 # Road under trees: few laser pulses reach the ground there, so the terrain model is interpolated and its flattest
@@ -217,8 +218,9 @@ def _crossfall(dtm: Raster, xy: np.ndarray, structures: list[dict], s: np.ndarra
 def _road_edges(dtm: Raster, xy: np.ndarray, structures: list[dict], s: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Left/right distance (m) from xy to the road edges, measured from the DTM, filtered along the road.
 
-    The road deck (centre height + crossfall, as used for the mesh) is extended sideways. Walking
-    outward, the edge is the first offset where the DTM departs from the deck by more than EDGE_DEV on
+    A centre-height + crossfall reference is extended sideways only to identify the road boundary. The final mesh
+    does not use this plane for its physical surface. Walking outward, the edge is the first offset where the DTM
+    departs from the reference by more than EDGE_DEV on
     two consecutive samples. A side without an edge (open ground) takes the other side's width.
     """
     from scipy.ndimage import percentile_filter
@@ -403,20 +405,35 @@ def _edges(stage: Stage, dtm, xy: np.ndarray, covered: np.ndarray) -> dict:
 
 
 def _profile(dtm, xy: np.ndarray) -> dict:
-    """The road's height along the line: the DTM's, bridged over dips (bridges, culverts) and smoothed; its
-    crossfall; the bridged spans."""
+    """Reference profile for gates and structures, plus a correction only where a bridge/culvert hides the DTM.
+
+    The smoothed centreline remains useful for route-level calculations, but it must not be copied onto every road
+    vertex: doing so turns the physical road into a planar deck. The mesh gets its short-scale relief from the DTM or
+    the classified LiDAR ground returns. Only detected structure spans receive a correction to bridge a bare-earth dip.
+    """
     zc = dtm.sample(xy[:, 0], xy[:, 1])
     if np.isnan(zc).any():
         raise RuntimeError("centreline leaves the DTM coverage; enlarge the stage margin")
     seg = np.hypot(*np.diff(xy, axis=0).T)
     s_along = np.r_[0, np.cumsum(seg)]
-    z_dtm = zc
-    zc, structures = _bridge_profile(s_along, z_dtm)
-    zc = _smooth(zc, ROAD_Z_SIGMA / STEP)
+    z_dtm = zc.copy()
+    z_bridged, structures = _bridge_profile(s_along, z_dtm)
+    zc = _smooth(z_bridged, ROAD_Z_SIGMA / STEP)
+    structure_mask = np.zeros(len(s_along), dtype=bool)
+    for structure in structures:
+        structure_mask |= (s_along >= structure["from_m"]) & (s_along <= structure["to_m"])
+    bridge_correction = np.where(structure_mask, zc - z_dtm, 0.0)
     crossfall = _crossfall(dtm, xy, structures, s_along)
     for st in structures:
         print(f"  structure {st['from_m']:.0f}-{st['to_m']:.0f} m: bridged {st['depth_m']:.1f} m dip")
-    return {"z_dtm": z_dtm, "zc": zc, "structures": structures, "crossfall": crossfall, "seg": seg}
+    return {
+        "z_dtm": z_dtm,
+        "zc": zc,
+        "bridge_correction": bridge_correction,
+        "structures": structures,
+        "crossfall": crossfall,
+        "seg": seg,
+    }
 
 
 def extract_centreline(stage: Stage) -> Path:
@@ -442,7 +459,8 @@ def extract_centreline(stage: Stage) -> Path:
         f"the LiDAR suggestion is {np.abs(off).mean():.2f} m from the line on average"
     )
     pr = _profile(dtm, xy)
-    zc, z_dtm, structures, crossfall, seg = pr["zc"], pr["z_dtm"], pr["structures"], pr["crossfall"], pr["seg"]
+    zc, structures, crossfall, seg = pr["zc"], pr["structures"], pr["crossfall"], pr["seg"]
+    bridge_correction = pr["bridge_correction"]
     length = float(seg.sum())
     length_3d = float(np.sqrt(seg**2 + np.diff(zc) ** 2).sum())
     stats = {
@@ -488,7 +506,7 @@ def extract_centreline(stage: Stage) -> Path:
                     **stats,
                     # per-vertex diagnostics, same order as the coordinates
                     "offset_m": off.round(2).tolist(),  # where the LiDAR suggestion is, left of the line
-                    "z_correction_m": (zc - z_dtm).round(3).tolist(),  # road height minus DTM (bridge fill + smoothing)
+                    "z_correction_m": bridge_correction.round(3).tolist(),  # bridge/culvert fill only; zero on ordinary road
                     # road surface rise per metre towards the LEFT of the driving direction:
                     # z(offset_left) = z_centre + crossfall * offset_left
                     "crossfall": crossfall.round(4).tolist(),

@@ -7,8 +7,9 @@ total_distance_m, centreline, gates (one per centreline point: distance, crossin
 Frame: the IR frame is right-handed, +Y up, metres, i.e. glTF's convention. Our stage frame maps to it as
 x = X (east), y = Z (up), z = Y (south). The gate `right` point lies at cross(forward, +Y), as the spec requires.
 
-Physics ground (collision.glb) is the same road-adaptive terrain mesh as the stage package, so it carries the
-planar road deck, measured width and bridge fill. It is cropped to triangles whose centroid lies within CORRIDOR m
+Physics ground (collision.glb) is the same road-adaptive terrain mesh as the stage package. Its road ribbon keeps
+classified LiDAR XYZ relief where supported, falls back to the DTM elsewhere, and applies bridge fill only where a
+structure has been detected. It is cropped to triangles whose centroid lies within CORRIDOR m
 of the exported centreline, with one primitive per surface code. A section of the stage (from_m..to_m) can be
 exported on its own. It gets a run-up and a run-out on the real road beyond the start and finish.
 """
@@ -30,7 +31,7 @@ from ..core import credits, manifest
 from ..core.curve import arc_length
 from ..core.files import read_feature
 from ..core.placement import TimingPlan, place_timing
-from ..core.raster import load_terrain
+from ..core.raster import load_pointcloud_surface, load_terrain
 from ..core.section import RUN_OUT, RUN_UP, default_finish, kept_road
 from ..core.stage import Stage, ir_dir
 from ..core.surfaces import SURFACES, code_materials, look_style, mesh_codes
@@ -163,7 +164,7 @@ def _read_road(stage: Stage) -> _Road:
         raise FileNotFoundError(f"needs a centreline; run: build {stage.name}")
     feat = read_feature(cl_path)
     props = feat["properties"]
-    cl = np.array(feat["geometry"]["coordinates"])  # projected E, N, Z (road deck height)
+    cl = np.array(feat["geometry"]["coordinates"])  # projected E, N, Z (smoothed route-elevation reference)
     n = len(cl)
     from ..process.centreline import stage_edges
 
@@ -406,7 +407,8 @@ def _drawn_at(s: np.ndarray, runs: list[dict], menu_surface: str) -> np.ndarray:
 
 
 def _terrain_tiles(
-    stage: Stage, road: _Road, ground, frame: Frame, st: np.ndarray, surface, rs_plan, zones, drawn=None
+    stage: Stage, road: _Road, ground, frame: Frame, st: np.ndarray, surface, rs_plan, zones, drawn=None,
+    lidar_surface=None,
 ):
     """The road-adaptive terrain mesh's tiles: the road found as an area (side roads, junction corners) is road in the
     mesh too; painted lines on the tarmac ([road_lines]); the roadside's ditches, verge looks and edge strips. drawn: the
@@ -433,8 +435,7 @@ def _terrain_tiles(
         (road.hl, road.hr),
         surface,
         road.zcorr,
-        road_z=road.cl[:, 2],
-        crossfall=road.cf,
+        lidar_surface=lidar_surface,
         verbose=False,
         zones=zones,
         extra_road=extra,
@@ -759,6 +760,7 @@ def export_stage_ir(
 
     # Physics ground: the terrain mesh, cropped to the corridor around the exported centreline
     dtm = load_terrain(area)
+    lidar_surface = load_pointcloud_surface(area)
     rock_at = rock_at_of(stage)  # bare rock the scenery step found (None: none): drawn as rock, rockfaces on it
     surface = stage.surface_at(s, cl[:, :2], s)  # per centreline vertex (mixed stages)
     rs_plan, ground = _roadside_and_ground(stage, road, dtm, rock_at, surface, start)
@@ -769,7 +771,7 @@ def export_stage_ir(
     tree = cKDTree(g.c3[:, :2])
     pos, prims = fit_terrain(
         lambda zones: _collision(
-            _terrain_tiles(stage, road, ground, frame, st, surface, rs_plan, zones, drawn),
+            _terrain_tiles(stage, road, ground, frame, st, surface, rs_plan, zones, drawn, lidar_surface),
             tree,
             frame,
             rock_at,
@@ -890,7 +892,7 @@ def export_stage_ir(
                 "missing": 0,
                 "max_abs_dy_m": 0.0,
                 "mean_abs_dy_m": 0.0,
-                "note": "gates and road deck come from the same profile",
+                "note": "gate heights use the smoothed route reference; the collision road ribbon uses measured LiDAR relief where available",
             },
             "collision_ccw_from_above": round(ccw, 4),
             "max_grade": round(float(g.gr.max()), 4),
