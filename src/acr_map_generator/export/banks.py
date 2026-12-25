@@ -53,9 +53,9 @@ class BankGround:
         # Nearest-edge padding prevents the filter from pulling in samples from the road surface or opposite bank.
         transverse_radius = 2.5 * TRANSVERSE_SMOOTH_SIGMA
         width_span = max(float(h.max() - h.min()) for h in self._hw)
-        self._bank_offsets = np.arange(
-            int(np.ceil((SMOOTH_NONE + transverse_radius + width_span) / STEP)) + 1, dtype=np.float64
-        ) * STEP
+        self._bank_offsets = (
+            np.arange(int(np.ceil((SMOOTH_NONE + transverse_radius + width_span) / STEP)) + 1, dtype=np.float64) * STEP
+        )
         transverse_sigma_samples = TRANSVERSE_SMOOTH_SIGMA / STEP
         self._bank_z = []
         for h, sign in zip(self._hw, (1.0, -1.0)):
