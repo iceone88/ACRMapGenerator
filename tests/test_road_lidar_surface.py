@@ -87,8 +87,6 @@ def test_explicit_road_and_bridge_classes_take_priority_over_ground_at_same_xy(t
     path = tmp_path / "overlap_xyz.npz"
     e, n = np.meshgrid(np.arange(10.0, 15.5, 0.5), np.arange(10.0, 15.5, 0.5))
     plan_x, plan_y = e.ravel(), n.ravel()
-    x = np.r_[plan_x, plan_x]
-    y = np.r_[plan_y, plan_y]
     z = np.r_[np.full(len(plan_x), 50.0), np.full(len(plan_x), 52.0), np.full(len(plan_x), 55.0)]
     classification = np.r_[
         np.full(len(plan_x), 2, np.uint8),
