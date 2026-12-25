@@ -266,7 +266,7 @@ class PointCloudSurface:
                 np.maximum.at(z_max, winning_inverse, winning_z)
                 consistent = (count > 0) & ((z_max - z_min) <= self.DUPLICATE_Z_TOLERANCE)
                 unique = unique[consistent]
-                uz = (total[consistent] / np.maximum(count[consistent], 1))
+                uz = total[consistent] / np.maximum(count[consistent], 1)
                 if len(unique) >= 3:
                     try:
                         tri = Delaunay(unique)
