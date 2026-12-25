@@ -74,14 +74,14 @@ VERGE_OUTER = (1 / 3, 2 / 3)
 # of om apart (VERGE_INNER_STRIP) and the strip's side falls between two rows
 VERGE_INNER_STRIP = (0.25, 0.5, 0.75, 1.0)
 STRIP_ROOM = 0.1
-ROAD_Z_SIGMA = 2.0  # m smoothing of road-band heights along the road
+ROAD_Z_SIGMA = 0.0  # m smoothing of road-band heights along the road
 # The road deck's height at a point blends the planes of the centreline samples up to DECK_BLEND m further from it than
 # the nearest one (weights falling off over DECK_SIGMA m). On a straight or a gentle bend that is the nearest sample's
 # plane (symmetric along the road: a steady grade stays exact); on the inside of a hairpin, where many samples round the
 # bend are almost as near, it is their mean, so the inner side is one smooth surface instead of steps where the nearest
 # sample jumps from one to the next.
 DECK_BLEND = 2.0
-DECK_SIGMA = 0.7
+DECK_SIGMA = 0.0
 MOUTH_OUT = 0.25  # m past the verge's outer side where road beyond it is looked for (_mouths)
 BAND_REACH = 4.0  # m from the line: how far the road's area goes where only the line is known (process/surface.py: the
 # band of FALLBACK_M either side, in cells of up to 1 m); on a narrow road that is past the verge, and no side road
