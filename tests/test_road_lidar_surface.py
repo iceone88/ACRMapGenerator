@@ -3,7 +3,7 @@
 import numpy as np
 
 from acr_map_generator.core.raster import PointCloudSurface
-from acr_map_generator.export.terrain_mesh import Frame, ZONES_LIGHT, build_tiles
+from acr_map_generator.export.terrain_mesh import ZONES_LIGHT, Frame, build_tiles
 
 
 class FlatGround:
