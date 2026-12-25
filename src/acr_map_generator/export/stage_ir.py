@@ -407,7 +407,7 @@ def _drawn_at(s: np.ndarray, runs: list[dict], menu_surface: str) -> np.ndarray:
 
 
 def _terrain_tiles(
-     stage: Stage,
+    stage: Stage,
     road: _Road,
     ground,
     frame: Frame,

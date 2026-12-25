@@ -507,8 +507,8 @@ def extract_centreline(stage: Stage) -> Path:
                     # per-vertex diagnostics, same order as the coordinates
                     "offset_m": off.round(2).tolist(),  # where the LiDAR suggestion is, left of the line
                     "z_correction_m": bridge_correction.round(
-    3
-).tolist(),  # bridge/culvert fill only; zero on ordinary road
+                        3
+                    ).tolist(),  # bridge/culvert fill only; zero on ordinary road
                     # road surface rise per metre towards the LEFT of the driving direction:
                     # z(offset_left) = z_centre + crossfall * offset_left
                     "crossfall": crossfall.round(4).tolist(),
