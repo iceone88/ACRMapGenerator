@@ -28,7 +28,7 @@ from ..core.stage import Stage
 from .canopy import covered_along
 from .road_image import image_edges
 
-STEP = 2.0  # m between cross-sections
+STEP = 8.0  # m between cross-sections
 HALF = 12.0  # m search half-width either side of the guide
 D_OFF = 0.5  # m offset resolution
 WINDOW = 4.0  # m road-bed window (narrower than the road so it fits inside)
