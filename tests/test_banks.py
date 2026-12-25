@@ -1,9 +1,9 @@
-"""The banks beside the road: smooth along and across them, the mesh closed with their rows (synthetic)."""
+"""The banks beside the road: smooth along it, the mesh closed with their rows (synthetic)."""
 
 import numpy as np
 import pytest
 
-from acr_map_generator.export.banks import SMOOTH_NONE, TRANSVERSE_SMOOTH_SIGMA, BankGround, bank_rows
+from acr_map_generator.export.banks import SMOOTH_NONE, BankGround, bank_rows
 from acr_map_generator.export.terrain_mesh import BANK_OFFS, TILE, VERGE, ZONES_LIGHT, Frame, build_tiles
 
 HALF = 3.0
@@ -102,34 +102,15 @@ def test_a_slanted_bank_has_no_steps_along_the_road():
     assert error(build(ground, banks)) < 0.5 * error(build(ground))
 
 
-def test_the_bank_is_smoothed_along_the_road():
-    # A pure along-road ripple: the original longitudinal filter remains 1.5 m and unchanged.
-    def along_distance(e, n):
-        return (e + 0.4 * (n - 100.0)) / np.hypot(1.0, 0.4)
-
-    rough = Ground(lambda e, n: cut(e, n) + 0.3 * np.sin(2 * np.pi * along_distance(e, n) / 4.0))
+def test_the_bank_is_averaged_along_the_road_only():
+    rough = Ground(lambda e, n: cut(e, n) + 0.3 * np.sin(2 * np.pi * e / 1.5))
     cl = line()
     smooth = BankGround(rough, cl, (HALF, HALF))
-    clean = BankGround(Ground(cut), cl, (HALF, HALF))
     nrm = np.array([-0.4, 1.0]) / np.hypot(1, 0.4)
     p = np.column_stack([np.linspace(-200, 200, 1001), 100 + 0.4 * np.linspace(-200, 200, 1001)])
     for o in (2.0, 3.0, 4.5, 6.0):
         q = p + nrm * (HALF + o)
-        noise = np.abs(smooth.sample(q[:, 0], q[:, 1]) - clean.sample(q[:, 0], q[:, 1]))
-        assert noise.max() < 0.06  # the 0.3 m along-road ripple is reduced by the unchanged 1.5 m filter
+        noise = np.abs(smooth.sample(q[:, 0], q[:, 1]) - cut(q[:, 0], q[:, 1]))
+        assert noise.max() < 0.06  # 0.3 m before; the bank's own shape across the road as it was
     q = p + nrm * (HALF + SMOOTH_NONE + 0.1)  # further out: as the terrain model has it
     assert np.array_equal(smooth.sample(q[:, 0], q[:, 1]), rough.sample(q[:, 0], q[:, 1]))
-
-
-def test_the_bank_is_smoothed_transversely_by_1_5m():
-    assert TRANSVERSE_SMOOTH_SIGMA == 1.5
-    rough = Ground(lambda e, n: cut(e, n) + 0.3 * np.sin(2 * np.pi * off_road(e, n) / 4.0))
-    cl = line()
-    smooth = BankGround(rough, cl, (HALF, HALF))
-    clean = BankGround(Ground(cut), cl, (HALF, HALF))
-    nrm = np.array([-0.4, 1.0]) / np.hypot(1, 0.4)
-    p = np.column_stack([np.zeros(101), np.full(101, 100.0)])
-    offsets = np.linspace(HALF + 1.0, HALF + 6.0, 101)
-    q = p + nrm * offsets[:, None]
-    residual = np.abs(smooth.sample(q[:, 0], q[:, 1]) - clean.sample(q[:, 0], q[:, 1]))
-    assert residual.max() < 0.06  # the 0.3 m cross-bank ripple is reduced without mixing across the road

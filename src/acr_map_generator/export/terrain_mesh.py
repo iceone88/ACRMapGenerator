@@ -42,7 +42,7 @@ ZONES_LIGHT = ((15.0, 1), (60.0, 2), (200.0, 4), (float("inf"), 16))
 ZONES_LONG = ((15.0, 1), (60.0, 2), (200.0, 8), (float("inf"), 16))
 RIBBON_STEP = 0.5  # m between cross rows in the road band
 ROAD_CROSS_STEP = 0.5  # maximum spacing across the physical road surface
-ROAD_Z_SIGMA = 1.5  # m Gaussian smoothing along the road; applied to physical road heights only
+ROAD_Z_SIGMA = 4.0  # m Gaussian smoothing along the road; applied to physical road heights only
 VERGE = 1.5  # m of verge on each side of the road
 # m beyond the road edge of the rows along a bank (build_tiles, banks): from the verge's outer row as close as the
 # terrain model's cells (0.5 m), wider further up
@@ -584,8 +584,8 @@ def build_tiles(
         measured = lidar_surface.sample(pe, pn).ravel()
         use = on_road & np.isfinite(measured)
         pz.ravel()[use] = measured[use]
-    # Apply a 1.5 m Gaussian only along the route and only to physical road columns. Keep the cross-road profile,
-    # verges, banks and surrounding terrain untouched. At RIBBON_STEP=0.5 m, sigma is three longitudinal rows.
+    # Apply a 4.0 m Gaussian only along the route and only to physical road columns. Keep the cross-road profile,
+    # verges, banks and surrounding terrain untouched. At RIBBON_STEP=0.5 m, sigma is eight longitudinal rows.
     pz[:, road_col] = _smooth_rows(pz[:, road_col], ROAD_Z_SIGMA / RIBBON_STEP)
     rib = np.column_stack([px.ravel(), py.ravel(), pz.ravel()])
     nc = offs.shape[1]

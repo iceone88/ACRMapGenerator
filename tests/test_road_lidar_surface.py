@@ -69,7 +69,7 @@ def test_measured_lidar_relief_reaches_the_road_mesh_and_is_not_flattened(tmp_pa
             road_vertices.append(points[on_test_road])
     points = np.vstack(road_vertices)
 
-    # The road mesh uses the measured LiDAR surface, gently smoothed along the route (1.5 m sigma),
+    # The road mesh uses the measured LiDAR surface, gently smoothed along the route (4.0 m sigma),
     # rather than the deliberately flat 45 m DTM or the unsmoothed raw samples.
     measured = lidar.sample(points[:, 0], -points[:, 1])
     assert np.isfinite(measured).all()
