@@ -727,7 +727,12 @@ def build_tiles(
                 (in_r > i0) & (in_r < i0 + lw) & paint_d[1][jc].astype(bool)
             )
             style = paint_d[2][jc]
-            dash = np.mod(t[jc], road_lines.dash + road_lines.gap) < road_lines.dash
+            # Classify dashed paint at the triangle centroid's projected position along the centreline,
+            # not at the nearest sampled vertex. The nearest-vertex value can jump across a dash boundary
+            # (for example, a centroid just before 12 m may inherit the 12 m sample and be painted).
+            rel = cen[:, :2] - cl[jc]
+            along = t[jc] + rel[:, 1] * cl_left[jc, 0] - rel[:, 0] * cl_left[jc, 1]
+            dash = np.mod(along, road_lines.dash + road_lines.gap) < road_lines.dash
             on_mid = np.abs(lat - (hl_d[jc] - hr_d[jc]) / 2) < lw / 2
             paint |= on_mid & ((style == 2) | ((style == 1) & dash))
             paint &= on_road & ~past
