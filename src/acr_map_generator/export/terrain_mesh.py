@@ -82,8 +82,8 @@ DECK_BLEND = 2.0
 DECK_SIGMA = 0.7
 # Road edges: a measured width that is too wide puts the outer columns on the bank. Outside the core they are held
 # near the straight cross line fitted to the core of the same row.
-EDGE_CORE = 0.55  # share of each half width, from the line, that stays exactly as measured
-EDGE_RISE = 0.05  # m an outer road vertex may stand above the line
+EDGE_CORE = 0.70  # share of each half width, from the line, that stays exactly as measured
+EDGE_RISE = 0.02  # m an outer road vertex may stand above the line
 EDGE_DROP = 0.12  # m it may lie below it
 MOUTH_OUT = 0.25  # m past the verge's outer side where road beyond it is looked for (_mouths)
 BAND_REACH = 4.0  # m from the line: how far the road's area goes where only the line is known (process/surface.py: the
