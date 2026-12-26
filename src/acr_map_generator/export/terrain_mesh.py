@@ -85,6 +85,9 @@ DECK_SIGMA = 0.7
 EDGE_CORE = 0.50  # share of each half width, from the line, that stays exactly as measured
 EDGE_RISE = 0.02  # m an outer road vertex may stand above the line
 EDGE_DROP = 0.12  # m it may lie below it
+# Slope across the road (one side higher than the other): the share of the measured one that stays
+CROSS_KEEP = 0.7  # 1 = as measured, 0 = level
+CROSS_FIT_SIGMA = 4.0  # m along the road: the slope is averaged this far, so one-wheel bumps stay
 MOUTH_OUT = 0.25  # m past the verge's outer side where road beyond it is looked for (_mouths)
 BAND_REACH = 4.0  # m from the line: how far the road's area goes where only the line is known (process/surface.py: the
 # band of FALLBACK_M either side, in cells of up to 1 m); on a narrow road that is past the verge, and no side road
@@ -150,6 +153,18 @@ def _fill_across(z: np.ndarray, off: np.ndarray, fallback: np.ndarray) -> np.nda
         ok = np.isfinite(z[i])
         out[i] = np.interp(off[i], off[i][ok], z[i][ok]) if ok.sum() >= 3 else np.where(ok, z[i], fallback[i])
     return out
+
+
+def _ease_crossfall(z: np.ndarray, off: np.ndarray) -> np.ndarray:
+    """The road rows (rows, columns; off: offsets from the line) with their slope across lowered to CROSS_KEEP of it,
+    turning about the line, so the line's height and the bumps stay."""
+    ok = np.isfinite(z)
+    n = np.maximum(ok.sum(axis=1, keepdims=True), 1)
+    zz = np.where(ok, z, 0.0)
+    dx = ok * (off - (ok * off).sum(axis=1, keepdims=True) / n)
+    slope = (dx * zz).sum(axis=1, keepdims=True) / np.maximum((dx * dx).sum(axis=1, keepdims=True), 1e-9)
+    slope = _smooth_rows(slope, CROSS_FIT_SIGMA / RIBBON_STEP)
+    return z - (1.0 - CROSS_KEEP) * slope * off
 
 
 def verge_height(o, ze, zt, dz, om=VERGE_MID, w=1.0):
@@ -620,6 +635,7 @@ def build_tiles(
         road_z_rows = _fill_across(measured, offs[:, road_col], road_z_rows)
     road_z_rows = _hold_edges(road_z_rows, offs[:, road_col], hl_st, hr_st)  # before smoothing, or it spreads a bank
     road_z_rows = _smooth_rows(road_z_rows, ROAD_Z_SIGMA / RIBBON_STEP)
+    road_z_rows = _ease_crossfall(road_z_rows, offs[:, road_col])
     pz = dtm_z.copy()
     pz[:, road_col] = road_z_rows
     left_edge, right_edge = road_z_rows[:, :1], road_z_rows[:, -1:]
