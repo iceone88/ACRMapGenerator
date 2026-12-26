@@ -42,7 +42,7 @@ ZONES_LIGHT = ((15.0, 1), (60.0, 2), (200.0, 4), (float("inf"), 16))
 ZONES_LONG = ((15.0, 1), (60.0, 2), (200.0, 8), (float("inf"), 16))
 RIBBON_STEP = 0.5  # m between cross rows in the road band
 ROAD_CROSS_STEP = 0.5  # maximum spacing across the physical road surface
-ROAD_Z_SIGMA = 1.5  # m Gaussian smoothing along the road; applied to physical road heights only
+ROAD_Z_SIGMA = 1.2  # m Gaussian smoothing along the road; applied to physical road heights only
 VERGE = 1.5  # m of verge on each side of the road
 # m beyond the road edge of the rows along a bank (build_tiles, banks): from the verge's outer row as close as the
 # terrain model's cells (0.5 m), wider further up
@@ -82,7 +82,7 @@ DECK_BLEND = 2.0
 DECK_SIGMA = 0.7
 # Road edges: a measured width that is too wide puts the outer columns on the bank. Outside the core they are held
 # near the straight cross line fitted to the core of the same row.
-EDGE_CORE = 0.70  # share of each half width, from the line, that stays exactly as measured
+EDGE_CORE = 0.50  # share of each half width, from the line, that stays exactly as measured
 EDGE_RISE = 0.02  # m an outer road vertex may stand above the line
 EDGE_DROP = 0.12  # m it may lie below it
 MOUTH_OUT = 0.25  # m past the verge's outer side where road beyond it is looked for (_mouths)
