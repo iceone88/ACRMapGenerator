@@ -42,7 +42,7 @@ ZONES_LIGHT = ((15.0, 1), (60.0, 2), (200.0, 4), (float("inf"), 16))
 ZONES_LONG = ((15.0, 1), (60.0, 2), (200.0, 8), (float("inf"), 16))
 RIBBON_STEP = 0.5  # m between cross rows in the road band
 ROAD_CROSS_STEP = 0.5  # maximum spacing across the physical road surface
-ROAD_Z_SIGMA = 1.0  # m Gaussian smoothing along the road; applied to physical road heights only
+ROAD_Z_SIGMA = 1.4  # m Gaussian smoothing along the road; applied to physical road heights only
 VERGE = 1.5  # m of verge on each side of the road
 # m beyond the road edge of the rows along a bank (build_tiles, banks): from the verge's outer row as close as the
 # terrain model's cells (0.5 m), wider further up
