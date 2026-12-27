@@ -1,0 +1,30 @@
+diff --git a/src/acr_map_generator/gui/web/terrain.js b/src/acr_map_generator/gui/web/terrain.js
+--- a/src/acr_map_generator/gui/web/terrain.js
++++ b/src/acr_map_generator/gui/web/terrain.js
+@@ -664,2 +664,22 @@
+ };
+-const pictureText = (kind) => ROADSIDE_PICTURE[kind][0] ?? t(`terrain.picture.${kind}`);
++// The manually selectable game-tree families reuse the closest generic top-down preview.
++// Their actual game meshes are selected separately by export/scenery.py (HAND_TREES).
++const TREE_PICTURE_FALLBACKS = {
++  tree_blackmaple: "tree_broadleaf",
++  tree_blackpine: "tree_conifer",
++  tree_cypress_wild: "tree_cypress",
++  tree_larch: "tree_conifer",
++  tree_silverbirch: "tree_broadleaf",
++  tree_spruce: "tree_conifer",
++  tree_spruce_monte_carlo: "tree_conifer",
++  tree_spruce_sweden: "tree_conifer",
++  tree_spruce_wales: "tree_conifer",
++  tree_aleppo_pine: "tree_conifer",
++  tree_fig: "tree_broadleaf",
++  tree_smoketree: "tree_broadleaf",
++};
++for (const [kind, fallback] of Object.entries(TREE_PICTURE_FALLBACKS)) {
++  const picture = ROADSIDE_PICTURE[fallback];
++  if (TREES[kind] && picture) ROADSIDE_PICTURE[kind] = picture;
++}
++const pictureText = (kind) => ROADSIDE_PICTURE[kind]?.[0] ?? t(`terrain.picture.${kind}`);
+@@ -680,1 +700,1 @@
+-  const art = ROADSIDE_PICTURE[kind][1];
++  const art = ROADSIDE_PICTURE[kind]?.[1] ?? "";
