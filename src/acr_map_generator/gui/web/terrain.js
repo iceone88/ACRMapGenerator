@@ -611,7 +611,7 @@ const PERSON = (x) =>
   `<text class="pl" x="${x}" y="20" text-anchor="middle">1.75 m</text>`;
 // a picture's person: smaller beside what is drawn smaller to fit (a third entry: its scale, rally_kinds.js RP_CAR)
 const personBeside = (kind) => {
-  const k = ROADSIDE_PICTURE[kind][2];
+  const k = ROADSIDE_PICTURE[kind]?.[2];
   return k ? `<g class="small" transform="translate(28 58) scale(${k}) translate(0 -58)">${PERSON(0)}</g>` : PERSON(40);
 };
 const posts = (x0, x1, step, top, w, cls) => {
@@ -662,13 +662,33 @@ const ROADSIDE_PICTURE = {
     Array.from({ length: 23 }, (_, i) => `M${(i - 6) * 4} 20l8 -20M${i * 4} 20l-8 -20`).join("") +
     '"/></svg><path class="sn-edge" d="M90 41.5Q124 43.5 158 41.5M90 57.5Q124 59.5 158 57.5"/>' + posts(90, 158, 68, 41, 2, "wood")],
 };
-const pictureText = (kind) => ROADSIDE_PICTURE[kind][0] ?? t(`terrain.picture.${kind}`);
+// The newer tree families use the closest stock tree illustration in the picker.
+// This is preview art only; the selected kind and its game asset remain unchanged.
+const TREE_PICTURE_FALLBACKS = {
+  tree_blackmaple: "tree_broadleaf",
+  tree_blackpine: "tree_conifer",
+  tree_cypress_wild: "tree_cypress",
+  tree_larch: "tree_conifer",
+  tree_silverbirch: "tree_broadleaf",
+  tree_spruce: "tree_conifer",
+  tree_spruce_monte_carlo: "tree_conifer",
+  tree_spruce_sweden: "tree_conifer",
+  tree_spruce_wales: "tree_conifer",
+  tree_aleppo_pine: "tree_conifer",
+  tree_fig: "tree_broadleaf",
+  tree_smoketree: "tree_broadleaf",
+};
+for (const [kind, fallback] of Object.entries(TREE_PICTURE_FALLBACKS)) {
+  const picture = ROADSIDE_PICTURE[fallback];
+  if (TREES[kind] && picture) ROADSIDE_PICTURE[kind] = picture;
+}
+const pictureText = (kind) => ROADSIDE_PICTURE[kind]?.[0] ?? t(`terrain.picture.${kind}`);
 // the map's Roadside tools' cards, filled as the mouse comes over (in the language chosen then)
 for (const b of terrain.addButtons().filter((x) => !x.dataset.set)) {
   const kind = b.dataset.add;
   const card = el("span", { className: "tool-card" });
   b.addEventListener("mouseenter", () => {
-    card.innerHTML = `<b>${ROADSIDE[kind].name}</b><svg viewBox="0 0 160 90">${ROADSIDE_PICTURE[kind][1]}${personBeside(kind)}</svg><span>${t("terrain.card.tool", { text: pictureText(kind) })}</span>`;
+    card.innerHTML = `<b>${ROADSIDE[kind].name}</b><svg viewBox="0 0 160 90">${ROADSIDE_PICTURE[kind]?.[1] ?? ""}${personBeside(kind)}</svg><span>${t("terrain.card.tool", { text: pictureText(kind) })}</span>`;
   });
   b.append(card);
 }
@@ -677,7 +697,7 @@ for (const b of terrain.addButtons().filter((x) => !x.dataset.set)) {
 terrain.rowCard = el("div", { className: "tool-card roadside-card", hidden: true });
 document.body.append(terrain.rowCard);
 terrain.showRowCard = function (kind, at) {
-  const art = ROADSIDE_PICTURE[kind][1];
+  const art = ROADSIDE_PICTURE[kind]?.[1] ?? "";
   const card = terrain.rowCard;
   card.innerHTML = `<b>${ROADSIDE[kind].plural}</b><svg viewBox="0 0 160 90">${art}${personBeside(kind)}</svg><span>${t("terrain.card.row", { text: pictureText(kind) })}</span>`;
   terrain.placeRowCard(at);
