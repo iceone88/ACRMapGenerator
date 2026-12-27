@@ -85,7 +85,39 @@ def test_every_kind_has_a_group_and_a_piece():
     assert sorted(k for g in GROUPS.values() for k in g) == sorted(KINDS)
     several = {f"{k}_{m}_{c}" for k, v in rally.MODELS.items() for m, cs in v.items() for c in cs if cs}
     several |= {f"ambulance_{m}" for m in rally.MODELS["ambulance"]}
+    several |= {f"house_{m}" for m in rally.MODELS["house"]} | {f"boulder_{c}" for c in ro.BOULDERS}
+    several |= {f"arch_{m}_{w}" for m in rally.MODELS["arch"] for w in ro.ARCH_WIDTHS} | {"fallen_branch"}
+    assert set(ro.HOUSE_MODELS) == set(rally.MODELS["house"]) and set(ro.ARCH_LOOKS) == set(rally.MODELS["arch"])
+    assert all(ro.HOUSES[h].tris <= 10000 for h in ro.HOUSE_MODELS.values())  # the builder's max_game_mesh_triangles
     assert set(KINDS) - {"tape", "spectator"} - set(rally.MODELS) | several == set(ro.PIECES)
+
+
+def test_the_scenery_put_by_hand_stands_on_the_ground_and_an_arch_across_the_road():
+    s = np.arange(0, 201.0)
+    cl = np.column_stack([s, np.zeros_like(s), np.full(len(s), 100.0)])
+    track = ro.Track(cl, (np.full(len(s), 3.0), np.full(len(s), 4.0)), np.zeros(len(s)), None)
+    stand = lambda q: np.where(q[:, 1] > 12, 97.0, 100.0)  # noqa: E731 - three metres lower north of y = 12
+    objs = [
+        {"kind": "arch", "xy": (50.0, 2.0), "heading": 270.0, "model": "sweden"},
+        {"kind": "house", "xy": (100.0, 10.0), "heading": 180.0, "model": "se_house"},
+        {"kind": "boulder", "xy": (120.0, 6.0), "heading": 0.0, "model": "3m"},
+        {"kind": "fallen_branch", "xy": (140.0, 6.0), "heading": 0.0, "model": "2m"},
+    ]
+    obj, meshes = ro.build(objs, track, (0.0, 0.0), stand=stand)
+    arch, house, boulder, branch = (obj["instances"][k] for k in range(4))
+    # 7 m of road: the 8 m gantry, across its middle (half a metre south of the line), wherever on it it was put
+    assert arch["template"] == ro.PREFIX + "arch_sweden_8"
+    assert arch["transform"]["position"] == [50.0, 100.0, 0.5]
+    shapes = obj["templates"][arch["template"]]["bodies"][0]["shapes"]
+    assert [sh["transform"]["position"][0] for sh in shapes] == [-4.5, 4.5]  # its legs, beside the road
+    # the house's foundation (1.2 m) reaches under the lower ground at its north side
+    assert house["transform"]["position"][1] == pytest.approx(97.0 + 1.2 - ro.HOUSE_SINK, abs=0.15)
+    assert boulder["transform"]["position"][1] < 100.0
+    k = ro.PIECES[boulder["template"].removeprefix(ro.PREFIX)].size[1] * 2
+    assert boulder["transform"]["scale"][0] * k == pytest.approx(3.0, abs=0.01)
+    assert branch["transform"]["scale"][0] * 2 * ro.BRANCH_HALF == pytest.approx(2.0, abs=0.01)
+    assert obj["templates"][branch["template"]]["decor"]
+    assert set(obj["templates"]) <= set(meshes)
 
 
 def test_each_drive_has_the_signs_points_vehicles_course_marking_and_chicanes_of_its_own():
@@ -102,6 +134,7 @@ def test_each_drive_has_the_signs_points_vehicles_course_marking_and_chicanes_of
         "crew_van",
         "recovery_tractor",
         "spectator",
+        *GROUPS["scenery"],
     }
     assert not set(rally.GROUPED) & set(rally.DRIVE_KINDS)  # a group of spectators and its tape: shared
 

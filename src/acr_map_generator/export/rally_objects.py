@@ -25,14 +25,18 @@ from pathlib import Path
 import numpy as np
 
 from ..core.rally import DRIVE_KINDS, GROUPS, LINES, MODELS, livery_of
-from .ir_objects import box, collider, game_mesh, quad_mesh, quat, template, unique_ids, yaw_quat
+from .game_assets import HOUSES
+from .ir_objects import box, collider, game_mesh, quad_mesh, quads, quat, template, unique_ids, yaw_quat
 from .rally import TENT_LEG, TENT_SCALE, SideRoads, Track, Where, drive_place, in_buildings, place
 from .roadside import (
     BARBED_GAP,
     BARBED_WIRE,
     LINE_PROPS,
     NET_GAP,
+    ROCK_SINK,
+    ROCKS,
     SAFETY_NET,
+    WALL_WALL,
     feet_height,
     line_prop_mesh,
     piece_transform,
@@ -84,6 +88,7 @@ class Piece:
     place: tuple | None = None  # the mesh's (position, rotation, scale) in the template's frame, when it is not as made
     mass: float | None = None  # kg, when loose: in place of what the game makes of its size
     shapes: tuple = ()  # colliders ((kind, dims, centre), solid's class and wall) in place of the one over its size
+    material: str | None = None  # the whole mesh in this one
 
 
 def _sign(name: str, half: float = 0.38, top: float = 0.73, look: str = "rally_sign", bottom: float = 0.0) -> Piece:
@@ -275,6 +280,82 @@ PIECES["corner_cut"] = Piece(
 )  # fmt: skip
 
 
+# --- the scenery put by hand (core.rally.GROUPS["scenery"]) ---
+
+# MODELS["house"] -> the game's house (game_assets.HOUSES), each within the builder's max_game_mesh_triangles
+HOUSE_MODELS = {
+    "se_house": "SweVarResidentialA", "se_house_large": "SweVarResidentialB", "se_cottage": "SweVarCottageA",
+    "se_cabin": "SweVarCabinD", "se_barn": "SweVarBarnA", "se_barn_long": "SweVarBarnD",
+    "se_garage": "SweVarGarageB", "se_shed": "SweVarCabinH", "fr_house": "FraSavBldResidentialF",
+    "fr_cabin": "FraSavBldCabinA", "mc_house": "MonBolHouseB", "mc_farm": "MonBolHouseC", "mc_cabin": "MonBolCabinB",
+    "it_cabin": "ItaLivCabinA", "gr_shed": "GreLouBldShedB", "wales_stable": "WalComStable",
+}  # fmt: skip
+HOUSE_SINK = 0.1  # m a house's foundation reaches below the lowest ground under its corners
+GANTRIES = PROPS + "Gantries/"
+# MODELS["arch"] -> the gantry's material (MI_RallyGantry...), as the builder's start and finish gates have them
+ARCH_LOOKS = {
+    "acr": "Acr", "sweden": "Sweden", "sweden_crest": "SwedenTheCrest", "wales": "Wales", "alsace": "Alsace",
+    "monte_carlo": "MonteCarlo", "greece": "Greece",
+}  # fmt: skip
+ARCH_WIDTHS = (6, 7, 8, 9)  # m clear between the legs: SM_RallyGantry<w>m
+# m: each leg outside the clear width (1 wide, 0.5 deep, as Visuals.GameGates.cs measured), the legs' and the
+# whole's height (the beam is 4 m up)
+ARCH_LEG, ARCH_DEPTH, ARCH_LEG_H, ARCH_H = 1.0, 0.5, 4.0, 5.0
+ARCH_MARGIN = 0.5  # m between the road's edge and a leg
+ARCH_SNAP = 3.0  # m beside the road: an arch put this near stands across its middle
+ARCH_SINK = 1.5  # m its feet go below the road's middle at most, to the ground under the lower leg
+ARCH_LOD = 2  # its last, for the builder's triangle limit
+BOULDERS = "abcdef"  # the game's six (roadside.ROCKS), in turn by where one stands
+ROCK_SIZE = 0.9  # of a boulder's bounds: its collider
+
+
+def _scenery() -> dict[str, Piece]:
+    """The scenery's pieces: a house per model, a gantry per look and width, the six boulders, the fallen branch."""
+    out = {}
+    for model, house in HOUSE_MODELS.items():
+        m = HOUSES[house]
+        out[f"house_{model}"] = Piece(
+            m.path, (-m.ex / 2, m.ex / 2, 0.0, m.top, -m.ey / 2, m.ey / 2), "rally_house",
+            solid=("sConcrete", "PM_WallConcrete"), place=((-m.cx, 0.0, -m.cy), (0.0, 0.0, 0.0, 1.0), 1.0),
+        )  # fmt: skip
+    for look, mat in ARCH_LOOKS.items():
+        for w in ARCH_WIDTHS:
+            half, x = w / 2 + ARCH_LEG, w / 2 + ARCH_LEG / 2
+            dims = {"width": ARCH_LEG, "height": ARCH_LEG_H, "length": ARCH_DEPTH}
+            out[f"arch_{look}_{w}"] = Piece(
+                f"{GANTRIES}SM_RallyGantry{w}m", (-half, half, 0.0, ARCH_H, -ARCH_DEPTH / 2, ARCH_DEPTH / 2),
+                "rally_red", lod=ARCH_LOD, solid=("sMetalCar", BODY), material=f"{GANTRIES}MI_RallyGantry{mat}",
+                shapes=tuple(("box", dims, (s * x, ARCH_LEG_H / 2, 0.0)) for s in (-1, 1)),
+            )  # fmt: skip
+    for letter, r in zip(BOULDERS, ROCKS.values(), strict=True):
+        k = ROCK_SIZE
+        dims = {"width": round(r.ex * k, 3), "height": round((r.top - r.z0) * k, 3), "length": round(r.ey * k, 3)}
+        out[f"boulder_{letter}"] = Piece(
+            r.path, (-r.ex / 2, r.ex / 2, r.z0, r.top, -r.ey / 2, r.ey / 2), "rally_rock",
+            solid=("sStoneRough", WALL_WALL), place=((-r.cx, 0.0, -r.cy), (0.0, 0.0, 0.0, 1.0), 1.0),
+            shapes=(("box", dims, (0.0, (r.z0 + r.top) / 2, 0.0)),),
+        )  # fmt: skip
+    # the branch lying across x (its mesh stands, centred on its middle): drawn only, driven through
+    out["fallen_branch"] = Piece(
+        BRANCH, (-BRANCH_HALF, BRANCH_HALF, 0.0, 0.12, -0.06, 0.06), "rally_wood", tilt=True,
+        place=((0.0, 0.05, 0.0), (0.0, 0.0, 0.7071068, 0.7071068), 1.0),
+    )  # fmt: skip
+    return out
+
+
+def _arch_at(track: Track, xy: np.ndarray) -> tuple[np.ndarray, int, float]:
+    """A gantry put at xy (E, N): where it stands (across the middle of the road, when put on or near it), its width and
+    how much it is stretched across a road wider than the widest."""
+    m, _, edge = track.locate(xy[None])
+    hl, hr = (float(np.interp(m[0], track.s, h)) for h in (track.hl, track.hr))
+    need = hl + hr + 2 * ARCH_MARGIN
+    w = next((w for w in ARCH_WIDTHS if w >= need), ARCH_WIDTHS[-1])
+    if edge[0] < ARCH_SNAP:
+        c, left = (np.array([np.interp(m[0], track.s, a[:, k]) for k in (0, 1)]) for a in (track.cl, track.left))
+        xy = c + left * (hl - hr) / 2
+    return xy, w, max(1.0, need / w)
+
+
 def name(o: dict) -> str:
     """An object's piece: its kind, with its model and colour where it has several (the first when not given)."""
     models = MODELS.get(o["kind"])
@@ -335,6 +416,7 @@ POLES["barbed_post"] = Piece(
     materials=(FENCE_POLES + "MI_WoodenFenceXfrobaziySisteron",),
 )  # fmt: skip
 BARBED_LEAN = {"branch": 8.0, "post": 5.0}  # degrees a pole leans at most, any way
+PIECES |= _scenery()  # (after BRANCH, which it uses)
 # the game's barbed wire tape (its height, rows and material its class's own), as tight as the game's stages have it
 BARBED_CLASS = "/Game/Data/Environments/Common/BC_LargeTapeActorBarbedWireFence"
 BARBED_TENSION = 0.6
@@ -402,6 +484,8 @@ def templates(kinds, people) -> dict[str, dict]:
             g["transform"] |= {"position": list(at), "rotation": list(rot), "scale": [k_, k_, k_]}
         if p.materials:
             g["materials"] = list(p.materials)
+        if p.material:
+            g["material"] = p.material
         if k == "bale_right":
             g["transform"]["position"], g["transform"]["rotation"] = [0.0, BALE_FLIP, 0.0], [0.0, 0.0, 1.0, 0.0]
         if k == "crowd_barrier":
@@ -568,11 +652,11 @@ def build(objects: list[dict], track: Track, origin, livery: str = "spain", wint
     strips: dict[str, dict] = {}
     meshes: dict[str, tuple] = {}
 
-    def add(i: str, tpl: str, e: float, n: float, z: float, rot) -> None:
+    def add(i: str, tpl: str, e: float, n: float, z: float, rot, scale=None) -> None:
         instances.append({
             "id": f"rally_{i}", "template": PREFIX + tpl, "kind": "basic", "tag": None,
             "transform": {"position": [round(float(e - ox), 3), round(float(z), 3), round(float(oy - n), 3)],
-                          "rotation": rot, "scale": None, "matrix": None},
+                          "rotation": rot, "scale": scale, "matrix": None},
         })  # fmt: skip
 
     tapes = {i: _poles(np.asarray(o["line"], float)[:, :2]) for i, o in enumerate(objects) if o["kind"] == "tape"}
@@ -590,6 +674,19 @@ def build(objects: list[dict], track: Track, origin, livery: str = "spain", wint
         for j, stuck in zip(hard, soft(xy[hard])):
             names[j] += "" if stuck else FOOT
     piece_of = {**POLES, **PIECES}
+    scales: list[list[float] | None] = [None] * len(points)
+    for j, (_, o) in enumerate(points):  # the scenery whose piece or size is not its name's
+        if o["kind"] == "arch":
+            xy[j], w, sx = _arch_at(track, xy[j])
+            names[j], scales[j] = f"{names[j]}_{w}", [round(sx, 4), 1.0, 1.0] if sx > 1 else None
+        elif o["kind"] in ("boulder", "fallen_branch"):
+            size = float(names[j].rsplit("_", 1)[1].removesuffix("m"))
+            if o["kind"] == "boulder":
+                names[j] = f"boulder_{BOULDERS[int(abs(xy[j]).sum() * 10) % len(BOULDERS)]}"
+                k = size / PIECES[names[j]].size[1] / 2
+            else:
+                names[j], k = "fallen_branch", size / (2 * BRANCH_HALF)
+            scales[j] = [round(float(k), 4)] * 3
     lie = np.array([getattr(piece_of.get(k), "tilt", False) for k in names], bool)
     # the ground under each, and about what lies on it (its slope): as far out as the piece reaches, 0.3 to 1.2 m
     far = np.array([np.clip(piece_of[k].size[1], 0.3, 1.2) if t else 0.0 for k, t in zip(names, lie)], float)
@@ -597,7 +694,7 @@ def build(objects: list[dict], track: Track, origin, livery: str = "spain", wint
     z, around, foot = np.split(stand(np.vstack([xy, about.reshape(-1, 2), p])), np.cumsum([len(xy), 4 * lie.sum()]))
     around, grade = around.reshape(4, -1), np.zeros((len(xy), 2))
     grade[lie] = ((around[[0, 2]] - around[[1, 3]]) / (2 * far[lie])).T.clip(-0.35, 0.35)
-    for (i, o), piece, (e, n), h, t, g in zip(points, names, xy, z, lie, grade):
+    for (i, o), piece, (e, n), h, t, g, sc in zip(points, names, xy, z, lie, grade, scales, strict=True):
         kind = o["kind"]
         if kind == "spectator":
             person, pose = who[rng.integers(len(who))], POSES[rng.integers(len(POSES))]
@@ -607,7 +704,11 @@ def build(objects: list[dict], track: Track, origin, livery: str = "spain", wint
         used.add(piece)
         yaw = _turn(o["heading"], piece_of[piece].front)
         rot = _lying(yaw, *g) if t else yaw_quat(yaw)
-        add(f"{kind}_{i}", piece, e, n, h, rot)
+        if kind in ("house", "arch"):
+            h = _footing(stand, piece_of[piece], kind, np.array([e, n]), yaw, sc, float(h))
+        elif kind == "boulder":
+            h -= ROCK_SINK * piece_of[piece].size[3] * sc[0]
+        add(f"{kind}_{i}", piece, e, n, h, rot, sc)
         if kind == "ambulance":
             used.add(piece + "_lights")
             add(f"{kind}_{i}_lights", piece + "_lights", e, n, h, rot)
@@ -736,6 +837,20 @@ def _ribbon(*lines: np.ndarray, h: float = TAPE_H):
     return quad_mesh(np.vstack(ns), np.vstack(qs))
 
 
+def _footing(stand, p: Piece, kind: str, at: np.ndarray, yaw: float, scale, z: float) -> float:
+    """The height a house or a gantry stands at, from the ground under its corners or legs (z: at its middle)."""
+    x0, x1, y0, y1, z0, z1 = p.size
+    sx = scale[0] if scale else 1.0
+    u = np.array([np.cos(yaw), np.sin(yaw)])  # its x in E, N
+    v = np.array([np.sin(yaw), -np.cos(yaw)])  # its z
+    if kind == "arch":
+        legs = stand(at + np.array([s * (x1 - ARCH_LEG / 2) * sx * u for s in (-1, 1)]))
+        return float(np.clip(np.nanmin(np.r_[legs, z]), z - ARCH_SINK, z))
+    corners = stand(at + np.array([a * u + b * v for a in (x0, x1) for b in (z0, z1)]))
+    depth = -next(m.z0 for m in HOUSES.values() if m.path == p.mesh)
+    return float(min(z, np.nanmin(np.r_[corners, z]) + depth - HOUSE_SINK))
+
+
 def _stand_in(key: str):
     """A preview's box for a piece the builder draws with the game's mesh."""
     kind = key.removeprefix(PREFIX)
@@ -747,7 +862,32 @@ def _stand_in(key: str):
         mesh, look = line_prop_mesh("crowd_barrier_line", BARRIER.seg)
         return (*mesh, look)
     p = PIECES.get(kind) or POLES[kind]
+    x0, x1, y0, y1, z0, z1 = p.size
+    if kind.startswith("arch_"):  # two legs and the beam
+        a, b = x0 + ARCH_LEG, x1 - ARCH_LEG
+        parts = (box(x0, a, 0, y1, z0, z1), box(b, x1, 0, y1, z0, z1), box(a, b, ARCH_LEG_H, y1, z0, z1, True))
+        return (*_joined(*parts), p.look)
+    if kind.startswith("house_"):  # walls and a gable roof along x
+        eaves = 0.65 * y1
+        roof = [
+            ((0.0, (z1 - z0) / 2, y1 - eaves), [(x0, eaves, z1), (x1, eaves, z1), (x1, y1, 0), (x0, y1, 0)]),
+            ((0.0, (z1 - z0) / 2, eaves - y1), [(x1, eaves, z0), (x0, eaves, z0), (x0, y1, 0), (x1, y1, 0)]),
+            ((1.0, 0.0, 0.0), [(x1, eaves, z1), (x1, eaves, z0), (x1, y1, 0), (x1, y1, 0)]),
+            ((-1.0, 0.0, 0.0), [(x0, eaves, z0), (x0, eaves, z1), (x0, y1, 0), (x0, y1, 0)]),
+        ]
+        roof = [(np.asarray(n) / np.linalg.norm(n), q) for n, q in roof]
+        return (*_joined(box(x0, x1, y0, eaves, z0, z1), quads(roof)), p.look)
     return (*box(*p.size), p.look)
+
+
+def _joined(*meshes):
+    """Meshes (positions, normals, triangles) as one."""
+    at = np.cumsum([0, *(len(m[0]) for m in meshes[:-1])])
+    return (
+        np.vstack([m[0] for m in meshes]),
+        np.vstack([m[1] for m in meshes]),
+        np.vstack([m[2] + k for m, k in zip(meshes, at, strict=True)]).astype(meshes[0][2].dtype),
+    )
 
 
 def write_tape(ir_dir: Path) -> int:

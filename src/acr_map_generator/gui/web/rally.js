@@ -295,7 +295,7 @@ const RALLY_BADGE = 20; // px: a badge's size; one bigger than this on the map i
 // a kind's picture for its badge: a board's without the board (view.js SIGN_ART), the others' as on the tools
 // the number one reads, or the way an arrow points, shows as such (rally_kinds.js RALLY_WAYS)
 const rallyGlyph = (kind, model) =>
-  RALLY_CARS.includes(kind) || !model
+  RALLY_CARS.includes(kind) || RALLY_CATEGORIES.scenery.kinds.includes(kind) || !model
     ? rallyPicture(kind)
     : RALLY_WAYS[model]
       ? `<svg viewBox="0 0 20 20" fill="currentColor">${RALLY_WAYS[model]}</svg>`
@@ -313,7 +313,7 @@ rally.looks = function (o) {
   if (!models) return d;
   const model = o.model || (o.kind === "ambulance" ? rally.data.livery.model : Object.keys(models)[0]);
   const paint = o.color || models[model][0]; // none: an ambulance's livery is all there is
-  return { ...d, ...RALLY_MODELS[model], model, paint, color: RALLY_PAINT[paint] || d.color };
+  return { ...d, ...(RALLY_MODELS[`${o.kind}:${model}`] || RALLY_MODELS[model]), model, paint, color: RALLY_PAINT[paint] || d.color };
 };
 // far away: a dot in its category's colour (rally_kinds.js RALLY_CATEGORIES); nearer: a badge of that colour with
 // its picture, its nose where it looks; where it is bigger than the badge: seen from above at its size, edged in that
@@ -322,7 +322,7 @@ rally.icon = function (o, picked) {
   const d = RALLY[o.kind];
   const cat = RALLY_CATEGORIES[rallyCategory(o.kind)] || { color: d.color, ink: "#fff" };
   const sel = picked ? " sel" : "";
-  const nose = ["cone", "hay_bale", "hay_bale_standing", "straw_bale", "straw_bale_standing", "corner_cut", "canopy_tent"].includes(o.kind) ? "" : "<i></i>";
+  const nose = ["cone", "hay_bale", "hay_bale_standing", "straw_bale", "straw_bale_standing", "corner_cut", "canopy_tent", "boulder", "fallen_branch"].includes(o.kind) ? "" : "<i></i>";
   const turn = `rotate(${o.heading || 0}deg)`;
   if (map.getZoom() < RALLY_FAR) return L.divIcon({ className: `rally-mk rk-dot${sel}`, iconSize: [20, 20], html: `<b style="background:${cat.color}"></b>` });
   const px = 1 / metresPerPixel();
@@ -577,6 +577,15 @@ rally.card = function (i) {
       };
       rows.unshift(el("label", { className: "row tight" }, t("props.card.livery"), " ", pick));
       if (!own) rows.splice(1, 0, el("div", { className: "muted small", textContent: t("props.card.livery.none") }));
+    } else if (o.kind === "house" || o.kind === "arch") {
+      const pick = el("select");
+      for (const model of names) pick.append(el("option", { value: model, textContent: rally.modelName(model) }));
+      pick.value = look.model;
+      pick.onchange = () => {
+        change({ model: pick.value }, "props.did.model");
+        rally.box.querySelector("select").focus();
+      };
+      rows.unshift(el("label", { className: "row tight" }, t("props.card.model"), " ", pick));
     } else if (names.length > 1) {
       const kinds = el("div", { className: "rally-models", style: `grid-template-columns:repeat(${names.length % 3 ? Math.min(names.length, 4) : 3},1fr)` });
       for (const model of names) {
@@ -657,7 +666,7 @@ rally.facing = function (kind, at) {
   const back = !!(rally.driveShown() || {}).reverse; // a variant driven the other way: its drivers come from the end
   if (back) go += 180;
   const out = go + ((side === "left") !== back ? -90 : 90); // away from the road, either way
-  const h = RALLY_CARS.includes(kind) ? go : kind === "spectator" ? out + 180 : kind === "no_public" ? out : go + 180;
+  const h = RALLY_CARS.includes(kind) ? go : kind === "spectator" || kind === "house" ? out + 180 : kind === "no_public" ? out : go + 180;
   return (Math.round(h) + 720) % 360;
 };
 
@@ -689,6 +698,7 @@ rally.addClick = function (e) {
   if (!a.pts) {
     const o = { kind: a.kind, at, heading: a.heading === null ? rally.facing(a.kind, e.latlng) : a.heading };
     const models = rally.data.models && rally.data.models[a.kind];
+    if (a.kind === "arch") o.at = [L_.lon[i], L_.lat[i]]; // across the middle of the road, as it is built
     if (a.kind === "ambulance") {
       if (a.model) o.model = a.model; // else the stage's country's
     } else if (models) {

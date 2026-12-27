@@ -72,7 +72,7 @@ internal static class RoadLooks
                           style: x["style"]?.GetValue<string>()?.ToLowerInvariant(), hasStyle: x is JsonObject o && o.ContainsKey("style"))).ToList();
         // a look per stretch: the IR says each stretch's style (fork extension, ACRMapGenerator)
         bool perStretch = segs.Count > 0 && segs.Any(x => x.hasStyle);
-        if (styles.Count == 0 && !perStretch) return [];
+        if (styles.Count == 0 && !perStretch && !ir.FromProducer) return [];
 
         var cfgs = new Dictionary<string, Toml?>();
         Toml? CfgOf(string style)
@@ -95,7 +95,7 @@ internal static class RoadLooks
         string? StyleOfSeg(int i) => perStretch && segs[i].style is { } own ? Drawn(own) : StyleOfKind(KindOf(segs[i].surface));
 
         // each triangle's style: its stretch's (the stretch it lies along), or its kind's
-        var along = perStretch ? AlongCentre(ir, pl, road, triCodes.Count) : null;
+        var along = perStretch || ir.FromProducer ? AlongCentre(ir, pl, road, triCodes.Count) : null;
         int SegAt(double a)
         {
             for (int i = 0; i < segs.Count; i++) if (a < segs[i].to) return i;
@@ -103,9 +103,21 @@ internal static class RoadLooks
         }
         var styleOf = new string?[triCodes.Count];
         var codesOf = new Dictionary<string, SortedSet<string>>();
+        // a side road of another kind than the route beside it (not within 10 m of a change along the route, where the
+        // route's own triangles may project onto the next stretch): drawn in its own kind's look
+        var side = new bool[triCodes.Count];
+        bool OtherKind(string? kind, double a)
+        {
+            if (!ir.FromProducer || kind is null || segs.Count == 0 || double.IsNaN(a)) return false;
+            int i = SegAt(a);
+            return kind != KindOf(segs[i].surface) && (i == 0 || a - segs[i].from > 10) && (i == segs.Count - 1 || segs[i].to - a > 10);
+        }
+        string? SideStyle(string kind) => StyleOfKind(kind) ?? Drawn(kind switch { "Gravel" => "gravel_hard", "Tarmac" => "tarmac_montecarlo", "Snow" => "snow_vargasen", _ => null });
         for (int t = 0; t < triCodes.Count; t++)
         {
-            var st = along is not null && !double.IsNaN(along[t]) ? StyleOfSeg(SegAt(along[t])) : StyleOfKind(KindOf(pm.GetValueOrDefault(triCodes[t])));
+            var kind = KindOf(pm.GetValueOrDefault(triCodes[t]));
+            side[t] = along is not null && OtherKind(kind, along[t]);
+            var st = side[t] ? SideStyle(kind!) : along is not null && !double.IsNaN(along[t]) ? StyleOfSeg(SegAt(along[t])) : StyleOfKind(kind);
             if (st is null) continue;
             styleOf[t] = st;
             (codesOf.TryGetValue(st, out var set) ? set : codesOf[st] = new SortedSet<string>()).Add(triCodes[t]);
@@ -113,6 +125,7 @@ internal static class RoadLooks
         if (codesOf.Count == 0) return [];
         var mix = Zones(ir, pl, cfg, road, segs.Select((x, i) => (x.from, x.to, StyleOfSeg(i))).ToList(), styleOf.Length);
         var segOf = mix.SegOf;
+        for (int t = 0; t < side.Length && t < segOf.Length; t++) if (side[t]) segOf[t] = -1;   // not cut where the route's look changes
 
         var src = road;
         var main = New(src);

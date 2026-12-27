@@ -46,6 +46,10 @@ const RALLY = {
   chevron_right: { name: "Chevron board ►", plural: "Chevron boards ►", color: "#e53935", size: [0.9, 0.1], other: "chevron_left" },
   cone: { name: "Cone", plural: "Cones", color: "#ff7043", size: [0.34, 0.34] },
   spectator: { name: "Spectator", plural: "Spectators", color: "#ffd54f", size: [0.5, 0.3] },
+  house: { name: "House", plural: "Houses", color: "#bcaaa4", size: [10.7, 9.3] },
+  arch: { name: "Rally arch", plural: "Rally arches", color: "#e53935", size: [10, 0.5] },
+  boulder: { name: "Boulder", plural: "Boulders", color: "#9e9a8e", size: [2, 1.6] },
+  fallen_branch: { name: "Fallen branch", plural: "Fallen branches", color: "#8d6e3f", size: [2, 0.2] },
   spectator_group: { name: "Spectator group", plural: "Spectator groups", color: "#ffd54f" }, // the tool's only: spectators and a tape (rally_groups.js)
 };
 // a key's text in the language chosen, or the English given while i18next is not ready (terrain.js names the map's
@@ -74,13 +78,35 @@ const RALLY_CATEGORIES = {
   vehicles: { color: "#546e7a", kinds: ["ambulance", "intervention_car", "service_car", "parked_car", "crew_van", "recovery_tractor"] },
   spectators: { color: "#fbc02d", ink: "#212121", kinds: ["spectator_group", "spectator"] },
   lines: { color: "#c62828", kinds: ["tape", "crowd_barrier"] },
-  trees: { color: "#2e7d32", kinds: ["tree_broadleaf", "tree_conifer"] }, // not the rally day's: planting.js
+  scenery: { color: "#6d4c41", kinds: ["house", "arch", "boulder", "fallen_branch"] },
+  trees: { color: "#2e7d32", kinds: ["tree_broadleaf", "tree_conifer", "tree_olive", "tree_cypress", "tree_blackmaple", "tree_blackpine", "tree_cypress_wild", "tree_larch", "tree_silverbirch", "tree_spruce", "tree_spruce_monte_carlo", "tree_spruce_sweden", "tree_spruce_wales", "tree_aleppo_pine", "tree_fig", "tree_smoketree", "tree_bush", "tree_grass", "tree_dry_grass", "tree_tall_grass", "tree_gravel", "tree_stones"] }, // not the rally day's: planting.js
 };
 for (const c of Object.values(RALLY_CATEGORIES)) c.ink = c.ink || "#fff";
-// the trees planted by hand (planting.js): kind as the stage file has it
+// the trees, bushes and patches planted by hand (planting.js): kind as the stage file has it; size: [least, most, the
+// next ones'] of its `height` (core/planting.py), gap: m between two of a row; patch: its `height` is its width
 const TREES = {
-  tree_broadleaf: { name: "Broadleaf tree", plural: "Broadleaf trees", kind: "broadleaf", color: "#7cb342" },
-  tree_conifer: { name: "Conifer", plural: "Conifers", kind: "conifer", color: "#1b5e20" },
+  tree_broadleaf: { name: "Broadleaf tree", plural: "Broadleaf trees", kind: "broadleaf", color: "#7cb342", size: [2, 40, 10], gap: 6 },
+  tree_conifer: { name: "Conifer", plural: "Conifers", kind: "conifer", color: "#1b5e20", size: [2, 40, 14], gap: 6 },
+  tree_olive: { name: "Olive tree", plural: "Olive trees", kind: "olive", color: "#9e9d24", size: [2, 40, 8], gap: 6 },
+  tree_cypress: { name: "Cypress", plural: "Cypresses", kind: "cypress", color: "#004d40", size: [2, 40, 7], gap: 4 },
+  tree_blackmaple: { name: "Black maple", plural: "Black maples", kind: "blackmaple", color: "#689f38", size: [2, 40, 10], gap: 6 },
+  tree_blackpine: { name: "Blackpine", plural: "Blackpines", kind: "blackpine", color: "#1b5e20", size: [2, 40, 14], gap: 6 },
+  tree_cypress_wild: { name: "Wild cypress", plural: "Wild cypresses", kind: "cypress_wild", color: "#00695c", size: [2, 40, 7], gap: 4 },
+  tree_larch: { name: "Larch", plural: "Larches", kind: "larch", color: "#2e7d32", size: [2, 40, 12], gap: 6 },
+  tree_silverbirch: { name: "Silver birch", plural: "Silver birches", kind: "silverbirch", color: "#8bc34a", size: [2, 40, 10], gap: 5 },
+  tree_spruce: { name: "Spruce", plural: "Spruces", kind: "spruce", color: "#1b5e20", size: [2, 40, 13], gap: 6 },
+  tree_spruce_monte_carlo: { name: "Monte Carlo spruce", plural: "Monte Carlo spruces", kind: "spruce_monte_carlo", color: "#33691e", size: [2, 40, 10], gap: 6 },
+  tree_spruce_sweden: { name: "Sweden spruce", plural: "Sweden spruces", kind: "spruce_sweden", color: "#2e7d32", size: [2, 40, 12], gap: 6 },
+  tree_spruce_wales: { name: "Wales spruce", plural: "Wales spruces", kind: "spruce_wales", color: "#388e3c", size: [2, 40, 12], gap: 6 },
+  tree_aleppo_pine: { name: "Aleppo pine", plural: "Aleppo pines", kind: "aleppo_pine", color: "#558b2f", size: [2, 40, 12], gap: 6 },
+  tree_fig: { name: "Fig tree", plural: "Fig trees", kind: "fig", color: "#9e9d24", size: [2, 40, 8], gap: 5 },
+  tree_smoketree: { name: "Smoke tree", plural: "Smoke trees", kind: "smoketree", color: "#8bc34a", size: [2, 40, 7], gap: 5 },
+  tree_bush: { name: "Bush", plural: "Bushes", kind: "bush", color: "#689f38", size: [0.5, 5, 1.5], gap: 2 },
+  tree_grass: { name: "Green grass", plural: "Green grass patches", kind: "grass", color: "#8bc34a", size: [0.5, 8, 3], gap: 2.5, patch: true },
+  tree_dry_grass: { name: "Dry grass", plural: "Dry grass patches", kind: "dry_grass", color: "#d4b44a", size: [0.5, 8, 3], gap: 2.5, patch: true },
+  tree_tall_grass: { name: "Tall grass", plural: "Tall grass patches", kind: "tall_grass", color: "#afb42b", size: [0.5, 8, 3], gap: 2.5, patch: true },
+  tree_gravel: { name: "Gravel", plural: "Gravel patches", kind: "gravel", color: "#bcaaa4", size: [0.5, 8, 2], gap: 1.5, patch: true },
+  tree_stones: { name: "Stones", plural: "Stone patches", kind: "stones", color: "#757575", size: [0.5, 8, 3], gap: 2.5, patch: true },
 };
 for (const [kind, d] of Object.entries(TREES)) {
   const { name, plural } = d;
@@ -95,7 +121,7 @@ const rallyCategory = (kind) => Object.keys(RALLY_CATEGORIES).find((c) => RALLY_
 const TAPE_COLORS = { "": "#d50000", red: "#b71c1c", green: "#2e7d32" };
 // drawn as a line, point by point (core/rally.py LINES); the others are put at a place
 const RALLY_LINES = RALLY_CATEGORIES.lines.kinds;
-const RALLY_BY_HAND = ["chicane", "crowd_barriers", "parked"]; // the groups no rule places (core/rally.py BY_HAND)
+const RALLY_BY_HAND = ["chicane", "crowd_barriers", "parked", "scenery"]; // the groups no rule places (core/rally.py BY_HAND)
 const RALLY_ROUND = ["bale_left", "bale_right", "cone", "spectator", "corner_cut", "hay_bale_standing", "straw_bale_standing"];
 const RALLY_CARS = RALLY_CATEGORIES.vehicles.kinds;
 // the vehicles from above, in a box of 24 x 60 stretched to their size, the nose up: a car's body, its windows all
@@ -131,6 +157,28 @@ const RALLY_MODELS = {
   cargo: { size: [2.48, 6.08], top: "van" },
   passenger: { size: [2.48, 6.08], top: "van" },
   tractor: { size: [2.72, 5.44], top: "tractor" },
+  // the scenery's: a house's width and depth; boulders and branches by kind, their sizes being alike
+  se_house: { size: [10.7, 9.3] },
+  se_house_large: { size: [10.5, 12.8] },
+  se_cottage: { size: [6.3, 5.5] },
+  se_cabin: { size: [11.4, 6.7] },
+  se_barn: { size: [14, 9] },
+  se_barn_long: { size: [19.7, 8] },
+  se_garage: { size: [7.8, 4.8] },
+  se_shed: { size: [3.6, 2.6] },
+  fr_house: { size: [11.9, 12.6] },
+  fr_cabin: { size: [5.2, 3.5] },
+  mc_house: { size: [8.3, 6] },
+  mc_farm: { size: [16.2, 7.4] },
+  mc_cabin: { size: [6, 4.4] },
+  it_cabin: { size: [8.2, 5.7] },
+  gr_shed: { size: [6.4, 5] },
+  wales_stable: { size: [14.4, 29.1] },
+  "boulder:1m": { size: [1, 0.8] },
+  "boulder:2m": { size: [2, 1.6] },
+  "boulder:3m": { size: [3, 2.4] },
+  "fallen_branch:2m": { size: [2, 0.2] },
+  "fallen_branch:3m": { size: [3, 0.3] },
 };
 const RALLY_PAINT = { white: "#f2f2f2", gray: "#757f81", black: "#26282a", blue: "#1f5f99", red: "#a82020", beige: "#b5a78f", brown: "#5d3b17", yellow: "#e8b82b", green: "#1b6b2a", orange: "#f4793a" };
 // the junction arrow's ways (core/rally.py MODELS), as a badge shows them
@@ -149,6 +197,7 @@ const RALLY_GROUPS = {
   parked: "parked_car",
   chicane: "bale_left",
   public: "spectator",
+  scenery: "house",
 };
 
 // --- the pictures, as terrain.js ROADSIDE_PICTURE: [text, svg], 1 m = 20 px, the road on the left ---
@@ -290,6 +339,38 @@ const RALLY_PICTURE = {
     "A conifer of the stage's country, planted by hand: a click for one, hold the button down and move for a row",
     RP_GROUND + '<path d="M106 62V50" stroke="#6d4c41" stroke-width="4"/><path d="M106 4l10 18h-5l9 16h-6l9 15H83l9-15h-6l9-16h-5z" fill="#1b5e20"/>',
   ],
+  tree_olive: [
+    "An olive tree, planted by hand: a click for one, hold the button down and move for a row. Solid",
+    RP_GROUND + '<path d="M106 62V36M106 46l-7-8" stroke="#6d4c41" stroke-width="4"/><ellipse cx="106" cy="28" rx="22" ry="15" fill="#9e9d24"/><ellipse cx="94" cy="33" rx="11" ry="8" fill="#827717"/>',
+  ],
+  tree_cypress: [
+    "A cypress, planted by hand: a click for one, hold the button down and move for a row. Solid",
+    RP_GROUND + '<path d="M106 62V54" stroke="#6d4c41" stroke-width="3"/><ellipse cx="106" cy="31" rx="8" ry="27" fill="#004d40"/>',
+  ],
+  tree_bush: [
+    "A bush, planted by hand: the car drives through it",
+    RP_GROUND + '<circle cx="98" cy="54" r="9" fill="#689f38"/><circle cx="108" cy="50" r="12" fill="#7cb342"/><circle cx="119" cy="55" r="8" fill="#558b2f"/>',
+  ],
+  tree_grass: [
+    "A patch of green grass: a click for one, hold the button down and move to paint. Not on the road",
+    RP_GROUND + '<path d="M84 62l3-14 3 14 4-18 3 18 5-13 3 13 4-20 3 20 4-12 3 12 4-16 3 16" fill="none" stroke="#7cb342" stroke-width="2"/>',
+  ],
+  tree_dry_grass: [
+    "A patch of dry grass: a click for one, hold the button down and move to paint. Not on the road",
+    RP_GROUND + '<path d="M84 62l1-12 5 12 2-15 4 15 6-11 2 11 6-17 2 17 5-10 2 10 6-14 2 14" fill="none" stroke="#d4b44a" stroke-width="2"/>',
+  ],
+  tree_tall_grass: [
+    "A patch of tall grass, about 1.5 m: a click for one, hold the button down and move to paint. Not on the road",
+    RP_GROUND + '<path d="M86 62l2-30 3 30 5-38 3 38 6-28 2 28 6-34 3 34 5-24 3 24" fill="none" stroke="#afb42b" stroke-width="2"/>',
+  ],
+  tree_gravel: [
+    "A patch of gravel, flat on the ground: it may lie on the road's edge too",
+    RP_GROUND + '<g fill="#bcaaa4" stroke="#8d6e63"><circle cx="90" cy="60" r="2.5"/><circle cx="97" cy="59" r="3"/><circle cx="104" cy="60.5" r="2"/><circle cx="110" cy="59" r="3"/><circle cx="118" cy="60" r="2.5"/><circle cx="125" cy="60.5" r="2"/></g>',
+  ],
+  tree_stones: [
+    "A patch of loose stones, up to 0.6 m: a click for one, hold the button down and move for more. Not on the road, nothing to hit",
+    RP_GROUND + '<g fill="#9e9e9e" stroke="#616161"><path d="M86 62l4-8 8 1 4 7zM104 62l6-11 9 2 3 9zM124 62l3-6 7 1 2 5z"/></g>',
+  ],
   spectator_group: [
     "Spectators with the tape in front of them, in one click: how many on their card, moved and turned together",
     RP_GROUND +
@@ -299,6 +380,22 @@ const RALLY_PICTURE = {
   spectator: [
     "A spectator: one of the game's, dressed for the stage (winter clothes on snow)",
     RP_GROUND + '<g fill="#5c6bc0"><circle cx="100" cy="30.5" r="3.4"/><rect x="95.5" y="35" width="9" height="13" rx="3"/><rect x="96" y="47" width="3.5" height="15" rx="1"/><rect x="100.5" y="47" width="3.5" height="15" rx="1"/></g>',
+  ],
+  house: [
+    "One of the game's houses, barns or sheds (choose it on its card). Solid; its foundation reaches down to the ground",
+    RP_GROUND + '<path d="M82 62V38h44v24z" fill="#a1553f" stroke="#222"/><path d="M78 39l26-19 26 19z" fill="#5d4037" stroke="#222"/><path d="M100 62V48h9v14z" fill="#3e2723"/><path d="M87 43h8v8h-8zM114 43h8v8h-8z" fill="#cfd8dc" stroke="#222" stroke-width=".7"/>',
+  ],
+  arch: [
+    "The game's arch over the road, as at the start: click on the road. Its width follows the road's; its look is on its card. The legs are solid",
+    RP_GROUND + '<path d="M70 62V8h8v54zM142 62V8h8v54z" fill="#b0bec5" stroke="#222"/><path d="M70 8h80v12H70z" fill="#d32f2f" stroke="#222"/>',
+  ],
+  boulder: [
+    "A boulder, 1, 2 or 3 m across (on its card). Solid",
+    RP_GROUND + '<path d="M82 62l5-17 14-9 16 6 7 20z" fill="#9e9a8e" stroke="#5f5c54"/>',
+  ],
+  fallen_branch: [
+    "A branch lying on the ground, 2 or 3 m long: the car drives over it",
+    RP_GROUND + '<path d="M78 60l62-4M100 59l10-9M122 57l8-6" stroke="#8d6e3f" stroke-width="4" fill="none" stroke-linecap="round"/>',
   ],
 };
 for (const k of RALLY_CARS) RALLY_PICTURE[k][2] = RP_CAR; // the person's size beside it

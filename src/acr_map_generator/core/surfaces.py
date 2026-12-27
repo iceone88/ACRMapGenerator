@@ -138,6 +138,12 @@ ROAD_LOOKS: dict[str, dict[str, tuple[str, str]]] = {
     "dirt_stony": {"Gravel": ("gravel_dirt_stony", "Stony dirt: soil mixed with small stones")},
     "dirt_dark": {"Gravel": ("gravel_dirt_dark", "Dark dirt: brown forest road")},
     "dirt_red": {"Gravel": ("gravel_dirt_red", "Red dirt: red-brown clay")},
+    # smooth and grey gravel, lighter or darker (fork extension): the game's soils on a gravel road, as the dirt's
+    "smooth": {"Gravel": ("gravel_smooth", "Smooth gravel: compacted, no stones")},
+    "smooth_light": {"Gravel": ("gravel_smooth_light", "Smooth gravel, light")},
+    "smooth_dark": {"Gravel": ("gravel_smooth_dark", "Smooth gravel, dark")},
+    "grey_light": {"Gravel": ("gravel_light", "Light grey gravel")},
+    "grey_dark": {"Gravel": ("gravel_dark", "Dark grey gravel")},
     "vargasen": {"Snow": ("snow_vargasen", "Sweden (Vargåsen): packed snow and ice")},
 }
 ROAD_AUTO = {  # the builder's own road per surface kind (no look chosen)

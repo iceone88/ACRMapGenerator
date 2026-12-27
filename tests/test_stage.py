@@ -315,9 +315,13 @@ def test_a_dirt_look_is_three_soils_on_elatias_road():
     text = (root / "builder" / "config" / "visuals.toml").read_text(encoding="utf-8")
     config = tomllib.loads(text[: text.index("[checks]")])
     textured, template = config["textured"], config["dr2_textures"]["soil_mic_template"]
-    looks = {look: by["Gravel"][0] for look, by in ROAD_LOOKS.items() if look.startswith("dirt")}
+    looks = {
+        look: by["Gravel"][0]
+        for look, by in ROAD_LOOKS.items()
+        if "Gravel" in by and "soil_texture_1" in textured.get(by["Gravel"][0], {})
+    }
     soils = {name for name, own in textured.items() if isinstance(own, dict) and "soil_texture_1" in own}
-    assert set(looks.values()) == soils and len(soils) == 4
+    assert set(looks.values()) == soils and len(soils) == 9
     layout = {k: v for k, v in textured["gravel_elatia"].items() if k.startswith("road")}
     assert layout["road"] == template
     sizes = {"Tile": 2, "AlbedoControls": 3, "Color": 3}
@@ -331,6 +335,10 @@ def test_a_dirt_look_is_three_soils_on_elatias_road():
         "gravel_dirt_stony": "T_DirtGround_01_BC",
         "gravel_dirt_dark": "T_TrampledSoil_BC",
         "gravel_dirt_red": "T_TrampledSoil_BC",
+        **dict.fromkeys(
+            ("gravel_smooth", "gravel_smooth_light", "gravel_smooth_dark", "gravel_light", "gravel_dark"),
+            "T_DirtGround_01_BC",
+        ),
     }
     assert textured["gravel_dirt_stony"]["soil_texture_2"].endswith("/T_SoilAndGravel_01_BC")
     assert textured["gravel_dirt_red"]["soil_texture_2"].endswith("/T_DryMudGroundVbigfc2lw_C")
@@ -350,7 +358,7 @@ def test_a_dirt_look_is_three_soils_on_elatias_road():
         web = root / "src" / "acr_map_generator" / "gui" / "web"
         names = json.loads((web / "locales" / code / "map.json").read_text(encoding="utf-8"))
         shown = {look: names[f"map.look.name.{look}"] for look in looks}
-        assert len({s.split(":")[0] for s in shown.values()}) == 4
+        assert len({s.split(":")[0] for s in shown.values()}) == 9
         if code == "en":
             assert shown == {look: ROAD_LOOKS[look]["Gravel"][1] for look in looks}
 

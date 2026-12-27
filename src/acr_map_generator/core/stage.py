@@ -575,7 +575,7 @@ class ExportConfig(_Strict):
 # look); [install] road_look (one per kind, for the whole stage) is only read, as the default of stretches without one.
 RoadLook = Literal[
     "auto", "montecarlo", "alsace", "alsace_dark", "greece", "wales", "elatia", "dirt", "dirt_stony", "dirt_dark",
-    "dirt_red", "vargasen",
+    "dirt_red", "smooth", "smooth_light", "smooth_dark", "grey_light", "grey_dark", "vargasen",
 ]  # fmt: skip
 
 

@@ -26,6 +26,7 @@ cloud's tile grid) + index.json.
 from __future__ import annotations
 
 import json
+from math import erf
 from pathlib import Path
 
 import numpy as np
@@ -36,7 +37,7 @@ from scipy import ndimage
 from scipy.spatial import cKDTree
 
 from ..core import manifest
-from ..core.curve import arc_length
+from ..core.curve import arc_length, resample
 from ..core.files import read_line
 from ..core.raster import load_terrain
 from ..core.stage import Stage
@@ -57,6 +58,10 @@ SAME_SHARE = 0.75  # ... from this on the intensity says nothing about where the
 LEVEL_SLOPE = 20.0  # degrees: steeper ground beside the road is a bank, not road
 LEVEL_DZ = 0.25  # m above or below the road at the nearest line point: road no further off than this ...
 LEVEL_FALL = 0.08  # ... and this much per metre from the line (a banked road's crossfall, a shoulder's)
+# Side roads of the route file (drawn by hand): a strip this wide (m, edge to edge) along the line instead of what the
+# point cloud's intensity shows. Under 3 m it breaks off at the junction. 0: measured, as OSM's.
+SIDE_DRAWN_WIDTH_M = 3.0
+OUTLINE_SIGMA = 1.2  # export/road_outline.SIGMA: the outline's smoothing, which narrows a thin strip
 MARGIN = 32  # cells taken from the neighbouring tiles (16 m: more than the furthest growth)
 
 
@@ -191,6 +196,37 @@ def road_mask(
     return road & ((d_main <= MAX_MAIN_M + CLOSE_M) | (d_side <= MAX_SIDE_M + CLOSE_M))
 
 
+def strip_half(width: float) -> float:
+    """m from the line the mask's strip reaches, so that its smoothed outline (OUTLINE_SIGMA) is `width` m wide."""
+    a, lo, hi = width / 2, 0.0, width / 2 + 3 * OUTLINE_SIGMA
+    k = OUTLINE_SIGMA * 2**0.5
+    for _ in range(40):
+        h = (lo + hi) / 2
+        lo, hi = (h, hi) if erf((h - a) / k) + erf((h + a) / k) < 1.0 else (lo, h)
+    return hi
+
+
+def strip_mask(lines: list[np.ndarray], x0: float, y1: float, shape, res: float, half: float) -> np.ndarray:
+    """Cells (bool) whose centre is within `half` m of one of the lines."""
+    out = np.zeros(shape, bool)
+    lines = [ln for ln in lines if len(ln) > 1]
+    if not lines:
+        return out
+    tree = cKDTree(np.vstack([resample(ln, 0.2)[1] for ln in lines]))
+    r, c = np.indices(shape)
+    d, _ = tree.query(
+        np.column_stack([x0 + (c.ravel() + 0.5) * res, y1 - (r.ravel() + 0.5) * res]), distance_upper_bound=half
+    )
+    return np.isfinite(d).reshape(shape)
+
+
+def with_drawn_sides(road: np.ndarray, strip: np.ndarray, d_main: np.ndarray, d_side: np.ndarray) -> np.ndarray:
+    """The route's road (measured without the side roads) with the drawn side roads' strips: beside a strip, nothing
+    but the route's own surroundings."""
+    beside = ~strip & (d_side < d_main) & (d_main > FALLBACK_M) & (d_side <= MAX_SIDE_M + CLOSE_M)
+    return (road & ~beside) | strip
+
+
 class SurfaceLabels:
     """The surface step's tiles for lookups: name_at(e, n) -> the ACR surface there, or None (not road)."""
 
@@ -287,7 +323,12 @@ def build_surface(stage: Stage) -> Path:
             continue
         z = _ground(terrain, x0, y1, d_line <= reach, res)
         level = level_with_road(z, on_main | on_side, d_line, res)
-        road = road_mask(inten, d_main, d_side, res, level)
+        if stage.config.junctions.from_file and SIDE_DRAWN_WIDTH_M > 0:
+            road = road_mask(inten, d_main, np.full(shape, np.inf), res, level)
+            strip = strip_mask(side, x0, y1, shape, res, strip_half(SIDE_DRAWN_WIDTH_M))
+            road = with_drawn_sides(road, strip, d_main, d_side)
+        else:
+            road = road_mask(inten, d_main, d_side, res, level)
         if not road[m : m + n, m : m + n].any():
             continue
         road = np.where(road, _labels(labelled, names, x0, y1, shape, res), 0)[m : m + n, m : m + n]

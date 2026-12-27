@@ -28,6 +28,7 @@ Kind = Literal[
     "parked_car", "crew_van", "recovery_tractor",
     "bale_left", "bale_right", "chevron_left", "chevron_right", "cone",
     "spectator",
+    "house", "arch", "boulder", "fallen_branch",
 ]  # fmt: skip
 GROUPS: dict[str, tuple[str, ...]] = {
     # the control signs, and the canopy tent near the STOP that comes with them
@@ -63,6 +64,7 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "straw_bale_standing",
     ),
     "public": ("spectator",),
+    "scenery": ("house", "arch", "boulder", "fallen_branch"),  # by hand only
 }
 # with variants ([[variants]]), the groups each drive has of its own: the full stage's in `objects`, a variant's in its
 # [[variants]] rally, placed in 3 · Props with that drive chosen and seen only when it is driven. The other groups
@@ -70,7 +72,7 @@ GROUPS: dict[str, tuple[str, ...]] = {
 # places a chicane: a variant's are the full stage's copied to it (3 · Props, Copy), turned round for a reversed one
 DRIVE_GROUPS = ("signs", "points", "vehicles", "course", "chicane")
 DRIVE_KINDS: tuple[str, ...] = tuple(k for g in DRIVE_GROUPS for k in GROUPS[g])
-BY_HAND = ("chicane", "crowd_barriers", "parked")  # groups with no rule
+BY_HAND = ("chicane", "crowd_barriers", "parked", "scenery")  # groups with no rule
 HAND_KINDS = (
     "jump_measure",
     "corner_cut",
@@ -95,6 +97,18 @@ MODELS: dict[str, dict[str, tuple[str, ...]]] = {
     "junction_arrow": {v: ("orange", "yellow") for v in ("left", "right", "straight")},  # as the drivers see it
     "distance_sign": {v: ("white", "yellow") for v in ("50", "100", "150", "200")},
     "jump_measure": {v: ("white",) for v in ("5", "10", "15", "20", "25", "30", "40", "50", "60")},
+    # the game's houses (export/rally_objects.py HOUSE_MODELS), in their own colours
+    "house": {
+        v: ()
+        for v in (
+            "se_house", "se_house_large", "se_cottage", "se_cabin", "se_barn", "se_barn_long", "se_garage", "se_shed",
+            "fr_house", "fr_cabin", "mc_house", "mc_farm", "mc_cabin", "it_cabin", "gr_shed", "wales_stable",
+        )
+    },  # fmt: skip
+    # the gantry over the road, in one of the game's looks; its width follows the road's
+    "arch": {v: () for v in ("acr", "sweden", "sweden_crest", "wales", "alsace", "monte_carlo", "greece")},
+    "boulder": {v: () for v in ("1m", "2m", "3m")},  # across
+    "fallen_branch": {v: () for v in ("2m", "3m")},  # long
 }
 # the countries whose ambulance the game has, and the nearest in looks for others
 OWN_LIVERY = {

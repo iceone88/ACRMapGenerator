@@ -129,7 +129,7 @@ def test_the_app_offers_the_stones_amount_on_every_gravel_look():
     from acr_map_generator.core.surfaces import ROAD_LOOKS
 
     gravel = {look: by["Gravel"][0] for look, by in ROAD_LOOKS.items() if "Gravel" in by}
-    assert all(style in (*pb.LOOKS, *pb.STREWN) for style in gravel.values())
+    assert all(style in (*pb.LOOKS, *pb.STREWN, *pb.SMOOTH) for style in gravel.values())
     js = Path(pb.__file__).parents[1] / "gui" / "web" / "terrain.js"
     assert "NO_STONES" not in js.read_text(encoding="utf-8")
 

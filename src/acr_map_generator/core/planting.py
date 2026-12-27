@@ -1,8 +1,8 @@
 """A stage file's [planting]: the trees planted by hand on the app's map (3 · Props, Trees).
 
 They are built as they are, where the app's map shows them: with [scenery] off too (a country without a LiDAR point
-cloud), at any distance from the road and beside a building. export/scenery.py draws them with the stage's palette, as
-the trees found in the point cloud.
+cloud), at any distance from the road and beside a building. The generic conifer/broadleaf kinds use the stage's
+palette; a named game-tree family uses its own registered game meshes.
 """
 
 from __future__ import annotations
@@ -11,22 +11,52 @@ import json
 import tomllib
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 MAX_TREES = 5000
 MIN_HEIGHT, MAX_HEIGHT = 2.0, 40.0  # m
 # a crown's radius per m of height: what an ordinary one has (the mesh is picked by both)
-CROWN = {"conifer": 0.2, "broadleaf": 0.35}
+CROWN = {
+    "conifer": 0.2, "broadleaf": 0.35,
+    "olive": 0.35, "cypress": 0.12,
+    "blackmaple": 0.35, "blackpine": 0.2, "cypress_wild": 0.12,
+    "larch": 0.2, "silverbirch": 0.35,
+    "spruce": 0.2, "spruce_monte_carlo": 0.2, "spruce_sweden": 0.2, "spruce_wales": 0.2,
+    "aleppo_pine": 0.2, "fig": 0.35, "smoketree": 0.35,
+}
+# the low ones, all driven through (no collider): kind -> (least, most) of its `height`, which is a bush's height and,
+# for the others, the width of the patch painted (m)
+LOW = {
+    "bush": (0.5, 5.0),
+    "grass": (0.5, 8.0),
+    "dry_grass": (0.5, 8.0),
+    "tall_grass": (0.5, 8.0),
+    "gravel": (0.5, 8.0),
+    "stones": (0.5, 8.0),
+}
 
 
 class PlantedTree(BaseModel):
-    """One tree: its place (lon, lat), kind and height."""
+    """One tree, or one bush or patch of grass, gravel or stones (LOW): its place (lon, lat), kind and height."""
 
     model_config = ConfigDict(extra="forbid")
 
     at: tuple[float, float]
-    kind: Literal["conifer", "broadleaf"]
-    height: float = Field(ge=MIN_HEIGHT, le=MAX_HEIGHT)
+    kind: Literal[
+        "conifer", "broadleaf", "olive", "cypress",
+        "blackmaple", "blackpine", "cypress_wild", "larch", "silverbirch",
+        "spruce", "spruce_monte_carlo", "spruce_sweden", "spruce_wales",
+        "aleppo_pine", "fig", "smoketree",
+        "bush", "grass", "dry_grass", "tall_grass", "gravel", "stones",
+    ]  # fmt: skip
+    height: float = Field(ge=min(v[0] for v in LOW.values()), le=MAX_HEIGHT)
+
+    @model_validator(mode="after")
+    def _size(self):
+        lo, hi = LOW.get(self.kind, (MIN_HEIGHT, MAX_HEIGHT))
+        if not lo <= self.height <= hi:
+            raise ValueError(f"a {self.kind}'s height is {lo} to {hi} m, not {self.height}")
+        return self
 
     @field_validator("at")
     @classmethod
@@ -70,17 +100,27 @@ def set_text(text: str, trees: list[dict]) -> str:
     return replace_blocks(text, {"planting": block})
 
 
-def planted(stage) -> list[dict]:
-    """The trees planted by hand as process/scenery.py's: {x, y (working CRS), height, crown_r, kind, planted}."""
+def _placed(stage, kinds) -> list[tuple]:
+    """(x, y (working CRS), its PlantedTree) of those planted by hand of these kinds."""
     from pyproj import Transformer
 
-    trees = stage.config.planting.trees
+    trees = [t for t in stage.config.planting.trees if t.kind in kinds]
     if not trees:
         return []
     tr = Transformer.from_crs("EPSG:4326", stage.area.crs, always_xy=True)
     x, y = tr.transform([t.at[0] for t in trees], [t.at[1] for t in trees])
+    return list(zip(x, y, trees))
+
+
+def planted(stage) -> list[dict]:
+    """The trees planted by hand as process/scenery.py's: {x, y (working CRS), height, crown_r, kind, planted}."""
     return [
         {"x": round(a, 2), "y": round(b, 2), "height": t.height, "crown_r": round(CROWN[t.kind] * t.height, 2),
          "kind": t.kind, "planted": True}
-        for a, b, t in zip(x, y, trees)
+        for a, b, t in _placed(stage, CROWN)
     ]  # fmt: skip
+
+
+def planted_low(stage) -> list[dict]:
+    """The bushes and patches placed by hand (LOW): {x, y (working CRS), size (their `height`), kind}."""
+    return [{"x": round(a, 2), "y": round(b, 2), "size": t.height, "kind": t.kind} for a, b, t in _placed(stage, LOW)]

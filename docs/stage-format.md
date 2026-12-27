@@ -721,6 +721,7 @@ each. The build takes no notice of it.
 | spectator | 25 m from the edge at the road's level, 10 m when 1 m above it, 3 m when 2 m above; never below the road, outside a bend under 120 m of radius, within 100 m after a crest, in a side road, in a wood or a clearing in one (a group's place has at most one tree within 10 m, and none in the way to the road), on ground steeper than 1 in 2, or in a building `[scenery]` draws or within 1 m of its walls |
 | crowd_barrier | by hand only: along the line drawn (Props, Free props, Rally lines), anywhere, on the road too. The one that follows the road is `crowd_barrier_line` in [`[roadside]`](#roadside-optional-off-unless-enabled-prototype) |
 | bale_left, bale_right, chevron_left, chevron_right, cone, hay_bale, hay_bale_standing, straw_bale, straw_bale_standing | by hand only: chicanes and bales, anywhere, on the road too. The chicane bales' arrows point left or right as a driver sees them. `hay_bale` is the game's wrapped (silage) bale from Wales, dark grey; `straw_bale` its straw one, as in Alsace. Each lies on its side, or stands on end with `_standing` (the game has no standing wrapped bale: the lying one is stood up) |
+| house, arch, boulder, fallen_branch | by hand only (Props, Free props, Houses and scenery): the game's own houses, its rally gantry over the road, forest boulders and a fallen branch, each with a `model` (below). Once, for every drive. A house or boulder is solid and stands where it is put (on the road too); an arch put on or within 3 m of the road stands across its middle, in the narrowest of its widths (6 to 9 m) that takes the road and 0.5 m each side (a wider road: the 9 m one stretched), its legs solid; the branch is drawn only, the car drives over it |
 
 A `model` and `color` are ones the game has; without them the first listed. The app writes them when one is put on the
 map, a vehicle's picked by chance.
@@ -734,6 +735,10 @@ map, a vehicle's picked by chance.
 | junction_arrow | left, right, straight (as the drivers see it): orange, yellow |
 | distance_sign | "50", "100", "150", "200": white (50 is red), yellow |
 | jump_measure | "5", "10", "15", "20", "25", "30", "40", "50", "60": white |
+| house | se_house, se_house_large, se_cottage, se_cabin, se_barn, se_barn_long, se_garage, se_shed (Sweden), fr_house, fr_cabin (Alsace), mc_house, mc_farm, mc_cabin (Monte Carlo), it_cabin (Italy), gr_shed (Greece), wales_stable (Wales): no color |
+| arch | acr, sweden, sweden_crest, wales, alsace, monte_carlo, greece: the gantry's look, no color |
+| boulder | "1m", "2m", "3m": across, no color (which of the game's six boulders goes by where it stands) |
+| fallen_branch | "2m", "3m": long, no color |
 
 The signs along the road stand beside it where the ground is level with it (within 0.15 m of its edge, no ditch), at
 most 10 m from where they belong; where it is not, just beyond the edge (the sign's middle 0.45 m out, behind a
@@ -754,13 +759,19 @@ building: a tree on the road stands on the road. The rally day's rules keep the 
 
 ```toml
 [planting]
-trees = [  # at: lon, lat; kind: conifer or broadleaf; height: 2 to 40 m
+trees = [  # at: lon, lat; kind: one of the tree families below; height: 2 to 40 m
   { at = [3.0894636, 44.8920796], kind = "conifer", height = 14.0 },
 ]
 ```
 
-At most 5000. Each is drawn with a tree of `[scenery]`'s `palette` (by the stage's country without one) of about that
-height, solid as the others.
+`kind` may be `conifer` or `broadleaf` (the stage palette chooses the mesh), or a specific game family: `olive`,
+`cypress`, `blackmaple`, `blackpine`, `cypress_wild`, `larch`, `silverbirch`, `spruce`, `spruce_monte_carlo`,
+`spruce_sweden`, `spruce_wales`, `aleppo_pine`, `fig` or `smoketree`. A specific family always uses its own
+registered game meshes, regardless of the stage palette. It may also be `bush`, or a patch: `grass`, `dry_grass`,
+`tall_grass`, `gravel`, `stones`. A bush's `height` is 0.5 to 5 m; a patch's is its width, 0.5 to 8 m. The low ones
+are driven through; only gravel may lie on the road.
+
+At most 5000. Trees are solid as the others; manually planted objects remain at the picked map position.
 
 ### `[replay]` (optional)
 

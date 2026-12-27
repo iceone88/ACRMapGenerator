@@ -37,6 +37,7 @@ EYE_M = 1.2  # m: a driver's eye at the junction
 TARGET_M = 0.5  # m above the side road's ground that must be seen
 OFF_BY_DEFAULT = ("path", "bridleway", "footway", "cycleway", "steps")  # found, but not roads for cars
 DIR_M = 10.0  # m of road either way that give the directions at a junction
+SNAP_M = 4.0  # m from the line: an OSM node this close is the route's
 
 
 def find_side_roads(features: list[dict], guide: np.ndarray, stub_m=STUB_M) -> list[dict]:
@@ -53,22 +54,31 @@ def find_side_roads(features: list[dict], guide: np.ndarray, stub_m=STUB_M) -> l
             adj[a].add(b)
             adj[b].add(a)
             tags[(a, b)] = tags[(b, a)] = p
-    path = [_key(*c[:2]) for c in guide]
-    on_route = set(path)
     xy = np.asarray(guide, dtype=float)[:, :2]
     s = arc_length(xy)
+    # the route's OSM nodes: those on the guide or within SNAP_M of it (a line moved by hand, or from a GPX, has its
+    # vertices beside OSM's nodes, not on them), each at its distance along the guide
+    from scipy.spatial import cKDTree
+
+    at_m: dict[tuple, float] = {}
+    nodes = list(adj)
+    if nodes and len(xy) > 1:
+        dense_s, dense = resample(xy, 0.5, s)
+        d, k = cKDTree(dense).query(np.array(nodes, dtype=float))
+        at_m = {nodes[i]: float(dense_s[k[i]]) for i in np.flatnonzero(d <= SNAP_M)}
+    on_route = set(at_m)
 
     def along(m: float) -> np.ndarray:
         return np.array([np.interp(m, s, xy[:, 0]), np.interp(m, s, xy[:, 1])])
 
     out: list[dict] = []
     junction = 0
-    for i, u in enumerate(path):
-        nb = {path[j] for j in (i - 1, i + 1) if 0 <= j < len(path)}
-        starts = sorted(v for v in adj.get(u, ()) if v not in nb and v not in on_route)
+    for u in sorted(at_m, key=lambda n: (at_m[n], n)):
+        m = at_m[u]
+        starts = sorted(v for v in adj[u] if v not in on_route)
         if not starts:
             continue
-        travel = along(min(s[i] + DIR_M, s[-1])) - along(max(s[i] - DIR_M, 0.0))
+        travel = along(min(m + DIR_M, s[-1])) - along(max(m - DIR_M, 0.0))
         length = stub_m(u) if callable(stub_m) else stub_m  # per junction (a zone), or one for all
         for v in starts:
             for line, stop, edge in _follow(adj, u, v, on_route, length):
@@ -82,7 +92,7 @@ def find_side_roads(features: list[dict], guide: np.ndarray, stub_m=STUB_M) -> l
                     {
                         "junction": junction,
                         "at": [float(u[0]), float(u[1])],  # the junction's point on the route
-                        "m": round(float(s[i]), 1),
+                        "m": round(m, 1),
                         "side": "left" if angle > 0 else "right",
                         "angle_deg": round(angle, 1),  # 0 = straight on, +90 = square to the left, ±180 = back
                         "highway": hw,

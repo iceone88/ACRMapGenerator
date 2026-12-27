@@ -91,8 +91,17 @@ internal static class StageBuild
         bool _fromProducer;
         /// fork extension: the road's surface codes as an IR from another producer says them (each surface_segments
         /// entry's "code"), drawn as road however short their stretch (RoadSurfaces.For); none for DR2 stages
+        /// Side roads too: every code in the IR's "surfaces" that a road is made of (ACRMapGenerator's core/surfaces.py),
+        /// also one the route itself does not have (a gravel side road on a tarmac stage).
         public IReadOnlyCollection<string> RoadCodes => !FromProducer ? [] : (Json["surface_segments"] as JsonArray ?? [])
-            .Select(x => x?["code"]?.GetValue<string>()).OfType<string>().ToHashSet();
+            .Select(x => x?["code"]?.GetValue<string>()).OfType<string>()
+            .Concat((Json["surfaces"] as JsonArray ?? []).Select(x => x?["code"]?.GetValue<string>()).OfType<string>().Where(SideRoadCodes.Contains))
+            .ToHashSet();
+        static readonly HashSet<string> SideRoadCodes =
+        [
+            "TSD+", "Concrete", "Cobblestones", "GD0+", "GM0+", "Sand", "Rock", "Grass", "GrassGreece", "GrassWales",
+            "GrassFinland", "SnowSweden", "DeepSnowSweden", "SnowBankSweden", "DeepSnowLivigno", "IceLivigno",
+        ];
 
         public static Ir Load(string dir)
         {

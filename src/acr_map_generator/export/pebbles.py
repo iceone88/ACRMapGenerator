@@ -198,6 +198,11 @@ LOOKS["gravel_dirt_stony"] = _fewer(LOOKS["gravel_fine"], 0.5)
 STREWN["gravel_dirt_dark"] = _fewer(STREWN["gravel_hard"], DIRT_STONES)
 STREWN["gravel_dirt_red"] = _fewer(STREWN["gravel_hard"], DIRT_STONES, _ALSACE.material)
 
+# the smooth gravel looks (core/surfaces.py): none
+SMOOTH = ("gravel_smooth", "gravel_smooth_light", "gravel_smooth_dark")
+# the grey gravels: as the stony dirt's, and on the dark one Wales' grey stones
+LOOKS["gravel_light"] = LOOKS["gravel_dirt_stony"]
+STREWN["gravel_dark"] = _fewer(STREWN["gravel_hard"], DIRT_STONES)
 STREWN_HALF = (
     2.05  # m: half the road those densities were measured on: on a wider one its sides and tracks are wider too
 )

@@ -84,7 +84,8 @@ const PROP_SETS = [
   { id: "chicane", cat: "chicane", name: "Chicane", how: "point" },
   { id: "vehicles", cat: "vehicles", name: "Vehicles", how: "point" },
   { id: "spectators", cat: "spectators", name: "Spectators", how: "point" },
-  { id: "trees", cat: "trees", name: "Trees", how: "plant" },
+  { id: "scenery", cat: "scenery", name: "Houses and scenery", how: "point" },
+  { id: "trees", cat: "trees", name: "Trees and plants", how: "plant" },
 ];
 for (const set of PROP_SETS.filter((s) => s.cat)) {
   const { cat, name } = set;
@@ -110,6 +111,10 @@ const SIGN_ART = {
 // the map's tools in three groups: what shows (view), what is edited (one mode at a time), and tools. Icons with
 // their key in the corner; the title says what each does.
 const ICONS = {
+  house: '<path d="M4 10.5L11 4l7 6.5M6 9.5V18h10V9.5M9.5 18v-4.5h3V18" />',
+  arch: '<path d="M3 19V4h16v15M6 19V8h10v11" />',
+  boulder: '<path d="M3 18l2-8 6-4 6 3 2 9z" />',
+  fallen_branch: '<path d="M3 16l16-5M9 14l2-5M14 12.5l4 4" />',
   route: '<path d="M3 15c4 0 4-10 8-10s4 10 6 10" />',
   marks: '<path d="M10 17s-5-5-5-8.5a5 5 0 0 1 10 0C15 12 10 17 10 17z" /><circle cx="10" cy="8.5" r="1.6" />',
   editMarks:
@@ -148,6 +153,26 @@ const ICONS = {
   straw_bale_standing: '<path d="M4 17V7q0-2.5 6-2.5T16 7v10z" /><path d="M4 7q6 2.5 12 0M4 12h12" />',
   tree_broadleaf: '<path d="M10 18v-7M10 14l3-2" /><path d="M10 2.5a4 4 0 0 1 3.8 2.8A3.6 3.6 0 0 1 13 12H7a3.6 3.6 0 0 1-.8-6.7A4 4 0 0 1 10 2.5z" />',
   tree_conifer: '<path d="M10 18v-3M10 2l3.5 5h-2l3.5 4h-2l3 4H4l3-4H5l3.5-4h-2z" />',
+  tree_olive: '<path d="M10 18v-7M10 14l-3-3" /><ellipse cx="10" cy="7" rx="7" ry="4.5" />',
+  tree_cypress: '<path d="M10 18v-2" /><ellipse cx="10" cy="9" rx="3" ry="7" />',
+  tree_blackmaple: '<path d="M10 18v-7M10 14l3-2" /><path d="M10 2.5a4 4 0 0 1 3.8 2.8A3.6 3.6 0 0 1 13 12H7a3.6 3.6 0 0 1-.8-6.7A4 4 0 0 1 10 2.5z" />',
+  tree_blackpine: '<path d="M10 18v-3M10 2l3.5 5h-2l3.5 4h-2l3 4H4l3-4H5l3.5-4h-2z" />',
+  tree_cypress_wild: '<path d="M10 18v-2" /><ellipse cx="10" cy="9" rx="3" ry="7" />',
+  tree_larch: '<path d="M10 18v-3M10 2l3.5 5h-2l3.5 4h-2l3 4H4l3-4H5l3.5-4h-2z" />',
+  tree_silverbirch: '<path d="M10 18v-7M10 14l3-2" /><path d="M10 2.5a4 4 0 0 1 3.8 2.8A3.6 3.6 0 0 1 13 12H7a3.6 3.6 0 0 1-.8-6.7A4 4 0 0 1 10 2.5z" />',
+  tree_spruce: '<path d="M10 18v-3M10 2l3.5 5h-2l3.5 4h-2l3 4H4l3-4H5l3.5-4h-2z" />',
+  tree_spruce_monte_carlo: '<path d="M10 18v-3M10 2l3.5 5h-2l3.5 4h-2l3 4H4l3-4H5l3.5-4h-2z" />',
+  tree_spruce_sweden: '<path d="M10 18v-3M10 2l3.5 5h-2l3.5 4h-2l3 4H4l3-4H5l3.5-4h-2z" />',
+  tree_spruce_wales: '<path d="M10 18v-3M10 2l3.5 5h-2l3.5 4h-2l3 4H4l3-4H5l3.5-4h-2z" />',
+  tree_aleppo_pine: '<path d="M10 18v-3M10 2l3.5 5h-2l3.5 4h-2l3 4H4l3-4H5l3.5-4h-2z" />',
+  tree_fig: '<path d="M10 18v-7M10 14l-3-3" /><ellipse cx="10" cy="7" rx="7" ry="4.5" />',
+  tree_smoketree: '<path d="M10 18v-7M10 14l-3-3" /><ellipse cx="10" cy="7" rx="7" ry="4.5" />',
+  tree_bush: '<path d="M3 17a3.5 3.5 0 0 1 2-6 5 5 0 0 1 9.5-.5A3.5 3.5 0 0 1 17 17z" />',
+  tree_grass: '<path d="M3 17l1-6 2 6 1-9 2 9 2-7 1 7 2-10 1 10 2-6" />',
+  tree_dry_grass: '<path d="M3 17l-1-5 4 5-1-8 4 8 1-9 2 9 3-8-1 8 4-5-2 5" />',
+  tree_tall_grass: '<path d="M4 18c0-6 0-10-2-13M8 18c0-8 0-12 1-16M12 18c0-7 1-11 3-13M16 18c0-4 0-6 2-8" />',
+  tree_gravel: '<circle cx="4" cy="15" r="1.5" /><circle cx="9" cy="13" r="1.8" /><circle cx="15" cy="15" r="1.6" /><circle cx="6" cy="9" r="1.2" /><circle cx="13" cy="9" r="1.4" /><circle cx="11" cy="17" r="1" />',
+  tree_stones: '<path d="M2 16l2-5 5 1 2 4zM11 16l2-8 4 1 1 7zM6 9l2-3 3 1v3z" />',
   spectator_group: '<circle cx="6" cy="4.5" r="2" /><circle cx="14" cy="4.5" r="2" /><path d="M3 11c0-4.5 6-4.5 6 0M11 11c0-4.5 6-4.5 6 0" /><path d="M2 12v6M18 12v6" /><path d="M2 14.5h16" stroke-dasharray="3 2" stroke-width="2.2" />',
   spectator: '<circle cx="10" cy="5" r="2.6" /><path d="M6 12c0-5 8-5 8 0M8 11v7M12 11v7" />',
   ambulance: '<path d="M4.2 15H2.5V5.5a1 1 0 0 1 1-1H12c1 0 1.8.4 2.4 1.2L17 9.5l1 .5c.5.3.8.8.8 1.4V15h-1.7M7.8 15h5.7" /><circle cx="6" cy="15" r="1.8" /><circle cx="15.3" cy="15" r="1.8" /><path d="M7.5 7v4M5.5 9h4" />',

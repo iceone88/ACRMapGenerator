@@ -634,6 +634,174 @@ soil_RoadHeightBlend_Layer1HeightValue = 0.1
 soil_RoadHeightBlend_Layer2HeightValue = 0.7
 soil_RoadHeightBlend_Layer3HeightValue = 1.4
 
+# fork extension: smooth gravel (no stones, in the textures or strewn: export/pebbles.py SMOOTH) and grey gravel, each
+# lighter or darker: the soils of the dirt roads, greyer (saturation), their brightness by the gains. Not yet tuned in
+# the game: too light or dark there, the gains (the first of each AlbedoControls).
+[textured.gravel_smooth]
+# compacted, even, grey-brown
+road = "/Game/Environments/GreeceS3Elatia/GravelMaterial/MI_ElatiaGravel1"
+wheel_particles = "/Game/Data/Vehicles/Common/DA_WheelSurfaceParticlesConfig_Greece"
+skid_material = "/Game/Effects/Vehicles/Skid/MI_Skid_Greece"
+skid_gravel_row = 4
+road_edge_blend = true
+road_edge_blend_gain = 1.5
+road_edge_blend_line = 0.8
+road_uv1_share = 0.5
+road_ideal_line_per_m = 0.6
+road_uv0_across_m = 5.3
+road_uv0_along_m = 4.04
+road_uv1_along_m = 8.09
+road_color = [0, 128, 0, 10]
+soil_texture_1 = "/Game/Environments/GreeceShared/GravelTextures/T_DirtGround_01_BC"
+soil_Layer1Tile = [1.5, 1.5]
+soil_Layer1AlbedoControls = [1.56, 0.5, 1.15]
+soil_Layer1Color = [0.97, 0.99, 1]
+soil_texture_2 = "/Game/Environments/GreeceShared/TerrainTextures/T_TrampledSoil_BC"
+soil_Layer2Tile = [0.9, 0.9]
+soil_Layer2AlbedoControls = [2.97, 0.5, 1.2]
+soil_Layer2Color = [0.97, 1, 0.89]
+soil_texture_3 = "/Game/Environments/AlsaceShared/TerrainTextures/T_ForestPathXdmpferga_B"
+soil_Layer3Tile = [0.8, 0.8]
+soil_Layer3AlbedoControls = [1.45, 0.5, 1.2]
+soil_Layer3Color = [1, 0.97, 0.91]
+soil_RoadHeightBlend_CenterMultiply = 1.2
+soil_RoadHeightBlend_CenterPower = 0.9
+soil_RoadHeightBlend_Layer1HeightValue = 0.1
+soil_Layer2HeightContrast = 12
+soil_Layer3HeightContrast = 12
+soil_RoadHeightBlend_Layer2HeightValue = 0.4
+soil_RoadHeightBlend_Layer3HeightValue = 0.8
+
+[textured.gravel_smooth_light]
+# as gravel_smooth, pale
+road = "/Game/Environments/GreeceS3Elatia/GravelMaterial/MI_ElatiaGravel1"
+wheel_particles = "/Game/Data/Vehicles/Common/DA_WheelSurfaceParticlesConfig_Greece"
+skid_material = "/Game/Effects/Vehicles/Skid/MI_Skid_Greece"
+skid_gravel_row = 4
+road_edge_blend = true
+road_edge_blend_gain = 1.5
+road_edge_blend_line = 0.8
+road_uv1_share = 0.5
+road_ideal_line_per_m = 0.6
+road_uv0_across_m = 5.3
+road_uv0_along_m = 4.04
+road_uv1_along_m = 8.09
+road_color = [0, 128, 0, 10]
+soil_texture_1 = "/Game/Environments/GreeceShared/GravelTextures/T_DirtGround_01_BC"
+soil_Layer1Tile = [1.5, 1.5]
+soil_Layer1AlbedoControls = [2.03, 0.45, 1.15]
+soil_Layer1Color = [0.97, 0.99, 1]
+soil_texture_2 = "/Game/Environments/GreeceShared/TerrainTextures/T_TrampledSoil_BC"
+soil_Layer2Tile = [0.9, 0.9]
+soil_Layer2AlbedoControls = [3.86, 0.45, 1.2]
+soil_Layer2Color = [0.97, 1, 0.89]
+soil_texture_3 = "/Game/Environments/AlsaceShared/TerrainTextures/T_ForestPathXdmpferga_B"
+soil_Layer3Tile = [0.8, 0.8]
+soil_Layer3AlbedoControls = [1.89, 0.45, 1.2]
+soil_Layer3Color = [1, 0.97, 0.91]
+soil_RoadHeightBlend_CenterMultiply = 1.2
+soil_RoadHeightBlend_CenterPower = 0.9
+soil_RoadHeightBlend_Layer1HeightValue = 0.1
+soil_Layer2HeightContrast = 12
+soil_Layer3HeightContrast = 12
+soil_RoadHeightBlend_Layer2HeightValue = 0.4
+soil_RoadHeightBlend_Layer3HeightValue = 0.8
+
+[textured.gravel_smooth_dark]
+# as gravel_smooth, dark (the level's own dust: Wales' dark)
+road = "/Game/Environments/GreeceS3Elatia/GravelMaterial/MI_ElatiaGravel1"
+road_edge_blend = true
+road_edge_blend_gain = 1.5
+road_edge_blend_line = 0.8
+road_uv1_share = 0.5
+road_ideal_line_per_m = 0.6
+road_uv0_across_m = 5.3
+road_uv0_along_m = 4.04
+road_uv1_along_m = 8.09
+road_color = [0, 128, 0, 10]
+soil_texture_1 = "/Game/Environments/GreeceShared/GravelTextures/T_DirtGround_01_BC"
+soil_Layer1Tile = [1.5, 1.5]
+soil_Layer1AlbedoControls = [0.94, 0.5, 1.15]
+soil_Layer1Color = [0.92, 0.93, 0.96]
+soil_texture_2 = "/Game/Environments/GreeceShared/TerrainTextures/T_TrampledSoil_BC"
+soil_Layer2Tile = [0.9, 0.9]
+soil_Layer2AlbedoControls = [1.78, 0.5, 1.2]
+soil_Layer2Color = [0.92, 0.93, 0.96]
+soil_texture_3 = "/Game/Environments/AlsaceShared/TerrainTextures/T_ForestPathXdmpferga_B"
+soil_Layer3Tile = [0.8, 0.8]
+soil_Layer3AlbedoControls = [0.87, 0.5, 1.2]
+soil_Layer3Color = [0.92, 0.93, 0.96]
+soil_RoadHeightBlend_CenterMultiply = 1.2
+soil_RoadHeightBlend_CenterPower = 0.9
+soil_RoadHeightBlend_Layer1HeightValue = 0.1
+soil_Layer2HeightContrast = 12
+soil_Layer3HeightContrast = 12
+soil_RoadHeightBlend_Layer2HeightValue = 0.4
+soil_RoadHeightBlend_Layer3HeightValue = 0.8
+
+[textured.gravel_light]
+# pale grey gravel
+road = "/Game/Environments/GreeceS3Elatia/GravelMaterial/MI_ElatiaGravel1"
+wheel_particles = "/Game/Data/Vehicles/Common/DA_WheelSurfaceParticlesConfig_Greece"
+skid_material = "/Game/Effects/Vehicles/Skid/MI_Skid_Greece"
+skid_gravel_row = 4
+road_edge_blend = true
+road_edge_blend_gain = 1.5
+road_edge_blend_line = 0.8
+road_uv1_share = 0.5
+road_ideal_line_per_m = 0.6
+road_uv0_across_m = 5.3
+road_uv0_along_m = 4.04
+road_uv1_along_m = 8.09
+road_color = [0, 128, 0, 10]
+soil_texture_1 = "/Game/Environments/GreeceShared/GravelTextures/T_DirtGround_01_BC"
+soil_Layer1Tile = [1.5, 1.5]
+soil_Layer1AlbedoControls = [1.72, 0.45, 1.15]
+soil_Layer1Color = [1, 0.99, 0.9]
+soil_texture_2 = "/Game/Environments/GreeceShared/GravelTextures/T_SoilAndGravel_01_BC"
+soil_Layer2Tile = [0.8, 0.8]
+soil_Layer2AlbedoControls = [1.68, 0.45, 1.2]
+soil_Layer2Color = [0.9, 0.95, 1]
+soil_texture_3 = "/Game/Environments/GreeceShared/GravelTextures/T_SoilAndGravel_00_BC"
+soil_Layer3Tile = [0.6, 0.6]
+soil_Layer3AlbedoControls = [1.66, 0.45, 1.2]
+soil_Layer3Color = [0.91, 0.95, 1]
+soil_RoadHeightBlend_CenterMultiply = 1.2
+soil_RoadHeightBlend_CenterPower = 0.9
+soil_RoadHeightBlend_Layer1HeightValue = 0.1
+soil_RoadHeightBlend_Layer2HeightValue = 0.4
+soil_RoadHeightBlend_Layer3HeightValue = 1.2
+
+[textured.gravel_dark]
+# dark grey gravel
+road = "/Game/Environments/GreeceS3Elatia/GravelMaterial/MI_ElatiaGravel1"
+road_edge_blend = true
+road_edge_blend_gain = 1.5
+road_edge_blend_line = 0.8
+road_uv1_share = 0.5
+road_ideal_line_per_m = 0.6
+road_uv0_across_m = 5.3
+road_uv0_along_m = 4.04
+road_uv1_along_m = 8.09
+road_color = [0, 128, 0, 10]
+soil_texture_1 = "/Game/Environments/GreeceShared/GravelTextures/T_DirtGround_01_BC"
+soil_Layer1Tile = [1.5, 1.5]
+soil_Layer1AlbedoControls = [0.79, 0.45, 1.15]
+soil_Layer1Color = [0.9, 0.92, 0.95]
+soil_texture_2 = "/Game/Environments/GreeceShared/GravelTextures/T_SoilAndGravel_01_BC"
+soil_Layer2Tile = [0.8, 0.8]
+soil_Layer2AlbedoControls = [0.77, 0.45, 1.2]
+soil_Layer2Color = [0.9, 0.92, 0.95]
+soil_texture_3 = "/Game/Environments/GreeceShared/GravelTextures/T_SoilAndGravel_00_BC"
+soil_Layer3Tile = [0.6, 0.6]
+soil_Layer3AlbedoControls = [0.77, 0.45, 1.2]
+soil_Layer3Color = [0.9, 0.92, 0.95]
+soil_RoadHeightBlend_CenterMultiply = 1.2
+soil_RoadHeightBlend_CenterPower = 0.9
+soil_RoadHeightBlend_Layer1HeightValue = 0.1
+soil_RoadHeightBlend_Layer2HeightValue = 0.4
+soil_RoadHeightBlend_Layer3HeightValue = 1.2
+
 [textured.snow_vargasen]
 # Vargasen's packed snow and ice (MI_SwedenS1_SnowTrack); its road meshes (SM_SweedenS1VargasenTrack*_Road_0): UV0
 # 2.0 m across x 7.43 m along, UV1 14.9 m; vertex colour G and B 0, R 0-200 along the road (the layer mix), A low:

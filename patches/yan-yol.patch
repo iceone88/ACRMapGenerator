@@ -1,0 +1,135 @@
+diff --git a/builder/tools/acr-ref/RoadLooks.cs b/builder/tools/acr-ref/RoadLooks.cs
+index be2ff9f1..78f7356d 100644
+--- a/builder/tools/acr-ref/RoadLooks.cs
++++ b/builder/tools/acr-ref/RoadLooks.cs
+@@ -72,7 +72,7 @@ internal static class RoadLooks
+                           style: x["style"]?.GetValue<string>()?.ToLowerInvariant(), hasStyle: x is JsonObject o && o.ContainsKey("style"))).ToList();
+         // a look per stretch: the IR says each stretch's style (fork extension, ACRMapGenerator)
+         bool perStretch = segs.Count > 0 && segs.Any(x => x.hasStyle);
+-        if (styles.Count == 0 && !perStretch) return [];
++        if (styles.Count == 0 && !perStretch && !ir.FromProducer) return [];
+ 
+         var cfgs = new Dictionary<string, Toml?>();
+         Toml? CfgOf(string style)
+@@ -95,7 +95,7 @@ internal static class RoadLooks
+         string? StyleOfSeg(int i) => perStretch && segs[i].style is { } own ? Drawn(own) : StyleOfKind(KindOf(segs[i].surface));
+ 
+         // each triangle's style: its stretch's (the stretch it lies along), or its kind's
+-        var along = perStretch ? AlongCentre(ir, pl, road, triCodes.Count) : null;
++        var along = perStretch || ir.FromProducer ? AlongCentre(ir, pl, road, triCodes.Count) : null;
+         int SegAt(double a)
+         {
+             for (int i = 0; i < segs.Count; i++) if (a < segs[i].to) return i;
+@@ -103,9 +103,21 @@ internal static class RoadLooks
+         }
+         var styleOf = new string?[triCodes.Count];
+         var codesOf = new Dictionary<string, SortedSet<string>>();
++        // a side road of another kind than the route beside it (not within 10 m of a change along the route, where the
++        // route's own triangles may project onto the next stretch): drawn in its own kind's look
++        var side = new bool[triCodes.Count];
++        bool OtherKind(string? kind, double a)
++        {
++            if (!ir.FromProducer || kind is null || segs.Count == 0 || double.IsNaN(a)) return false;
++            int i = SegAt(a);
++            return kind != KindOf(segs[i].surface) && (i == 0 || a - segs[i].from > 10) && (i == segs.Count - 1 || segs[i].to - a > 10);
++        }
++        string? SideStyle(string kind) => StyleOfKind(kind) ?? Drawn(kind switch { "Gravel" => "gravel_hard", "Tarmac" => "tarmac_montecarlo", "Snow" => "snow_vargasen", _ => null });
+         for (int t = 0; t < triCodes.Count; t++)
+         {
+-            var st = along is not null && !double.IsNaN(along[t]) ? StyleOfSeg(SegAt(along[t])) : StyleOfKind(KindOf(pm.GetValueOrDefault(triCodes[t])));
++            var kind = KindOf(pm.GetValueOrDefault(triCodes[t]));
++            side[t] = along is not null && OtherKind(kind, along[t]);
++            var st = side[t] ? SideStyle(kind!) : along is not null && !double.IsNaN(along[t]) ? StyleOfSeg(SegAt(along[t])) : StyleOfKind(kind);
+             if (st is null) continue;
+             styleOf[t] = st;
+             (codesOf.TryGetValue(st, out var set) ? set : codesOf[st] = new SortedSet<string>()).Add(triCodes[t]);
+@@ -113,6 +125,7 @@ internal static class RoadLooks
+         if (codesOf.Count == 0) return [];
+         var mix = Zones(ir, pl, cfg, road, segs.Select((x, i) => (x.from, x.to, StyleOfSeg(i))).ToList(), styleOf.Length);
+         var segOf = mix.SegOf;
++        for (int t = 0; t < side.Length && t < segOf.Length; t++) if (side[t]) segOf[t] = -1;   // not cut where the route's look changes
+ 
+         var src = road;
+         var main = New(src);
+diff --git a/builder/tools/acr-ref/StageBuild.cs b/builder/tools/acr-ref/StageBuild.cs
+index 720794c6..688e3ca0 100644
+--- a/builder/tools/acr-ref/StageBuild.cs
++++ b/builder/tools/acr-ref/StageBuild.cs
+@@ -91,8 +91,17 @@ internal static class StageBuild
+         bool _fromProducer;
+         /// fork extension: the road's surface codes as an IR from another producer says them (each surface_segments
+         /// entry's "code"), drawn as road however short their stretch (RoadSurfaces.For); none for DR2 stages
++        /// Side roads too: every code in the IR's "surfaces" that a road is made of (ACRMapGenerator's core/surfaces.py),
++        /// also one the route itself does not have (a gravel side road on a tarmac stage).
+         public IReadOnlyCollection<string> RoadCodes => !FromProducer ? [] : (Json["surface_segments"] as JsonArray ?? [])
+-            .Select(x => x?["code"]?.GetValue<string>()).OfType<string>().ToHashSet();
++            .Select(x => x?["code"]?.GetValue<string>()).OfType<string>()
++            .Concat((Json["surfaces"] as JsonArray ?? []).Select(x => x?["code"]?.GetValue<string>()).OfType<string>().Where(SideRoadCodes.Contains))
++            .ToHashSet();
++        static readonly HashSet<string> SideRoadCodes =
++        [
++            "TSD+", "Concrete", "Cobblestones", "GD0+", "GM0+", "Sand", "Rock", "Grass", "GrassGreece", "GrassWales",
++            "GrassFinland", "SnowSweden", "DeepSnowSweden", "SnowBankSweden", "DeepSnowLivigno", "IceLivigno",
++        ];
+ 
+         public static Ir Load(string dir)
+         {
+diff --git a/src/acr_map_generator/process/junctions.py b/src/acr_map_generator/process/junctions.py
+index 9e2e8ad0..b8025c1f 100644
+--- a/src/acr_map_generator/process/junctions.py
++++ b/src/acr_map_generator/process/junctions.py
+@@ -37,6 +37,7 @@ EYE_M = 1.2  # m: a driver's eye at the junction
+ TARGET_M = 0.5  # m above the side road's ground that must be seen
+ OFF_BY_DEFAULT = ("path", "bridleway", "footway", "cycleway", "steps")  # found, but not roads for cars
+ DIR_M = 10.0  # m of road either way that give the directions at a junction
++SNAP_M = 4.0  # m from the line: an OSM node this close is the route's
+ 
+ 
+ def find_side_roads(features: list[dict], guide: np.ndarray, stub_m=STUB_M) -> list[dict]:
+@@ -53,22 +54,31 @@ def find_side_roads(features: list[dict], guide: np.ndarray, stub_m=STUB_M) -> l
+             adj[a].add(b)
+             adj[b].add(a)
+             tags[(a, b)] = tags[(b, a)] = p
+-    path = [_key(*c[:2]) for c in guide]
+-    on_route = set(path)
+     xy = np.asarray(guide, dtype=float)[:, :2]
+     s = arc_length(xy)
++    # the route's OSM nodes: those on the guide or within SNAP_M of it (a line moved by hand, or from a GPX, has its
++    # vertices beside OSM's nodes, not on them), each at its distance along the guide
++    from scipy.spatial import cKDTree
++
++    at_m: dict[tuple, float] = {}
++    nodes = list(adj)
++    if nodes and len(xy) > 1:
++        dense_s, dense = resample(xy, 0.5, s)
++        d, k = cKDTree(dense).query(np.array(nodes, dtype=float))
++        at_m = {nodes[i]: float(dense_s[k[i]]) for i in np.flatnonzero(d <= SNAP_M)}
++    on_route = set(at_m)
+ 
+     def along(m: float) -> np.ndarray:
+         return np.array([np.interp(m, s, xy[:, 0]), np.interp(m, s, xy[:, 1])])
+ 
+     out: list[dict] = []
+     junction = 0
+-    for i, u in enumerate(path):
+-        nb = {path[j] for j in (i - 1, i + 1) if 0 <= j < len(path)}
+-        starts = sorted(v for v in adj.get(u, ()) if v not in nb and v not in on_route)
++    for u in sorted(at_m, key=lambda n: (at_m[n], n)):
++        m = at_m[u]
++        starts = sorted(v for v in adj[u] if v not in on_route)
+         if not starts:
+             continue
+-        travel = along(min(s[i] + DIR_M, s[-1])) - along(max(s[i] - DIR_M, 0.0))
++        travel = along(min(m + DIR_M, s[-1])) - along(max(m - DIR_M, 0.0))
+         length = stub_m(u) if callable(stub_m) else stub_m  # per junction (a zone), or one for all
+         for v in starts:
+             for line, stop, edge in _follow(adj, u, v, on_route, length):
+@@ -82,7 +92,7 @@ def find_side_roads(features: list[dict], guide: np.ndarray, stub_m=STUB_M) -> l
+                     {
+                         "junction": junction,
+                         "at": [float(u[0]), float(u[1])],  # the junction's point on the route
+-                        "m": round(float(s[i]), 1),
++                        "m": round(m, 1),
+                         "side": "left" if angle > 0 else "right",
+                         "angle_deg": round(angle, 1),  # 0 = straight on, +90 = square to the left, ±180 = back
+                         "highway": hw,
