@@ -16,10 +16,20 @@ GROUND_PX = 8192  # the 3D view's ground texture, longer side
 
 
 TREE_TEMPLATE = "acrmg_tree"  # the IR's scenery templates: trees, and the buildings (game houses, boxes, façades)
-CONIFER_KINDS = frozenset({
-    "conifer", "cypress", "cypress_wild", "blackpine", "larch", "spruce", "spruce_monte_carlo",
-    "spruce_sweden", "spruce_wales", "aleppo_pine",
-})
+CONIFER_KINDS = frozenset(
+    {
+        "conifer",
+        "cypress",
+        "cypress_wild",
+        "blackpine",
+        "larch",
+        "spruce",
+        "spruce_monte_carlo",
+        "spruce_sweden",
+        "spruce_wales",
+        "aleppo_pine",
+    }
+)
 
 
 BUILDING_TEMPLATES = ("acrmg_house", "acrmg_building")

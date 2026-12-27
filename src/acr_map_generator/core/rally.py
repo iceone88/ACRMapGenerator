@@ -101,8 +101,22 @@ MODELS: dict[str, dict[str, tuple[str, ...]]] = {
     "house": {
         v: ()
         for v in (
-            "se_house", "se_house_large", "se_cottage", "se_cabin", "se_barn", "se_barn_long", "se_garage", "se_shed",
-            "fr_house", "fr_cabin", "mc_house", "mc_farm", "mc_cabin", "it_cabin", "gr_shed", "wales_stable",
+            "se_house",
+            "se_house_large",
+            "se_cottage",
+            "se_cabin",
+            "se_barn",
+            "se_barn_long",
+            "se_garage",
+            "se_shed",
+            "fr_house",
+            "fr_cabin",
+            "mc_house",
+            "mc_farm",
+            "mc_cabin",
+            "it_cabin",
+            "gr_shed",
+            "wales_stable",
         )
     },  # fmt: skip
     # the gantry over the road, in one of the game's looks; its width follows the road's

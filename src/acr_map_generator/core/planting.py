@@ -17,12 +17,22 @@ MAX_TREES = 5000
 MIN_HEIGHT, MAX_HEIGHT = 2.0, 40.0  # m
 # a crown's radius per m of height: what an ordinary one has (the mesh is picked by both)
 CROWN = {
-    "conifer": 0.2, "broadleaf": 0.35,
-    "olive": 0.35, "cypress": 0.12,
-    "blackmaple": 0.35, "blackpine": 0.2, "cypress_wild": 0.12,
-    "larch": 0.2, "silverbirch": 0.35,
-    "spruce": 0.2, "spruce_monte_carlo": 0.2, "spruce_sweden": 0.2, "spruce_wales": 0.2,
-    "aleppo_pine": 0.2, "fig": 0.35, "smoketree": 0.35,
+    "conifer": 0.2,
+    "broadleaf": 0.35,
+    "olive": 0.35,
+    "cypress": 0.12,
+    "blackmaple": 0.35,
+    "blackpine": 0.2,
+    "cypress_wild": 0.12,
+    "larch": 0.2,
+    "silverbirch": 0.35,
+    "spruce": 0.2,
+    "spruce_monte_carlo": 0.2,
+    "spruce_sweden": 0.2,
+    "spruce_wales": 0.2,
+    "aleppo_pine": 0.2,
+    "fig": 0.35,
+    "smoketree": 0.35,
 }
 # the low ones, all driven through (no collider): kind -> (least, most) of its `height`, which is a bush's height and,
 # for the others, the width of the patch painted (m)
