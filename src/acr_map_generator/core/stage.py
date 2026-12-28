@@ -521,7 +521,7 @@ class RoadLinesConfig(_Strict):
 
 # The app's choices for [scenery] max_distance_m: metres from the road's edge out to which trees and buildings are
 # placed (the nearer, the fewer objects for the game to draw)
-SCENERY_DISTANCES: tuple[int, ...] = (1, 15, 30, 60, 100, 150, 250)
+SCENERY_DISTANCES: tuple[int, ...] = (15, 30, 60, 100, 150, 250)
 # The app's slider for [scenery] far_trees_m (min, max, step; m): the farther, the more point cloud the scenery step
 # reads (out to about 255 m at 240: several times the work of the near trees alone)
 SCENERY_FAR_TREES: tuple[int, int, int] = (100, 240, 10)
@@ -542,7 +542,7 @@ class SceneryConfig(_Strict):
     trees: bool = True
     buildings: bool = True
     # m beyond the road's edge out to which objects are placed: fewer objects, less for the game to draw
-    max_distance_m: float = Field(default=60.0, ge=1.0, le=250.0)
+    max_distance_m: float = Field(default=60.0, ge=5.0, le=250.0)
     # m beyond the road's edge out to which trees are placed past max_distance_m (the horizon; the game's own meshes
     # by reference, without a collider, after the near ones under the cap); 0: none. 240 at most: within the Stage
     # IR's terrain corridor (250 m from the centre line), so they stand on the ground the game draws. 100 by default:
