@@ -1740,7 +1740,7 @@ function sceneryInside(lon, lat, polygon) {
 function sceneryTreeExcluded(tree, exclusions) {
   return exclusions.some((polygon) => sceneryInside(tree[0], tree[1], polygon));
 }
-function sceneryPointExclusion(lon, lat, radius = 0.45) {
+function sceneryPointExclusion(lon, lat, radius = 0.2) {
   const dLat = radius / 111320;
   const dLon = radius / (111320 * Math.max(0.01, Math.cos((lat * Math.PI) / 180)));
   return Array.from({ length: 16 }, (_, i) => {
