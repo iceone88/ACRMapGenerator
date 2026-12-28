@@ -34,6 +34,29 @@ def _canvas(n=120):
     return top, gsum.astype(np.float32), cnt
 
 
+
+def test_excluded_tree_polygons_remove_only_auto_detected_trees():
+    from pyproj import Transformer
+    from types import SimpleNamespace
+
+    from acr_map_generator.core.stage import SceneryConfig
+
+    transform = Transformer.from_crs("EPSG:4326", "EPSG:3301", always_xy=True)
+    polygon_lonlat = [[2.0, 48.0], [2.001, 48.0], [2.001, 48.001], [2.0, 48.001]]
+    lon, lat = zip(*polygon_lonlat)
+    px, py = transform.transform(lon, lat)
+    inside = {"x": float(np.mean(px)), "y": float(np.mean(py)), "kind": "conifer"}
+    outside_x, outside_y = transform.transform(2.01, 48.01)
+    outside = {"x": outside_x, "y": outside_y, "kind": "broadleaf"}
+    stage = SimpleNamespace(
+        area=SimpleNamespace(crs="EPSG:3301"),
+        config=SimpleNamespace(scenery=SceneryConfig(tree_exclusions=[polygon_lonlat])),
+    )
+
+    remaining, removed = ex._without_excluded_trees(stage, [inside, outside])
+    assert remaining == [outside]
+    assert removed == 1
+
 def test_detect_tile_finds_the_tree_and_the_building():
     top, gsum, cnt = _canvas()
     found, masks = sc.detect_tile(top, gsum, cnt, RES)
