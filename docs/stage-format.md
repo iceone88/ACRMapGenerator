@@ -771,7 +771,7 @@ registered game meshes, regardless of the stage palette. It may also be `bush`, 
 `tall_grass`, `gravel`, `stones`. A bush's `height` is 0.5 to 5 m; a patch's is its width, 0.5 to 8 m. The low ones
 are driven through; only gravel may lie on the road.
 
-At most 5000. Trees are solid as the others; manually planted objects remain at the picked map position.
+At most 10,000 manually placed objects in total (trees, bushes and grass, gravel or stone patches). Trees are solid as the others; manually planted objects remain at the picked map position.
 
 ### `[replay]` (optional)
 

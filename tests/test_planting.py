@@ -27,6 +27,16 @@ def test_the_stage_files_table():
             planting.set_text("", [TREES[0] | bad])
 
 
+def test_manual_trees_and_ground_patches_share_a_10000_item_cap():
+    grass = {"at": [1.002, 41.0], "kind": "grass", "height": 2.0}
+    mixed = [TREES[0], grass]
+    planted = PlantingConfig(trees=mixed * 5000)
+    assert len(planted.trees) == 10_000
+
+    with pytest.raises(ValueError):
+        PlantingConfig(trees=mixed * 5000 + [TREES[0]])
+
+
 class _Flat:
     """Level ground up to 300 m along."""
 
