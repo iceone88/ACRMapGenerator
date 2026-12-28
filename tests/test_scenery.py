@@ -817,3 +817,14 @@ def test_multiscale_peaks_separate_close_short_trees():
         cnt[3][crown] = 6
     found, _ = sc.detect_tile(top, ground * cnt[1], cnt, RES)
     assert len(found["trees"]) == 2
+
+
+def test_adaptive_scenery_randomness_is_stable_and_class_densities_are_ordered():
+    from acr_map_generator.process import adaptive_scenery as adaptive
+
+    x = np.array([10.0, 20.0, 30.0])
+    y = np.array([5.0, 15.0, 25.0])
+    assert np.array_equal(adaptive._rand01(x, y), adaptive._rand01(x, y))
+    assert np.all((adaptive._rand01(x, y) >= 0) & (adaptive._rand01(x, y) < 1))
+    assert adaptive.LANDUSE_DENSITY["forest_conifer"] > adaptive.LANDUSE_DENSITY["forest"]
+    assert adaptive.LANDUSE_DENSITY["forest"] > adaptive.LANDUSE_DENSITY["scrub"]
