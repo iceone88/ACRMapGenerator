@@ -1418,9 +1418,11 @@ def _without_excluded_trees(stage: Stage, trees: list[dict]) -> tuple[list[dict]
     if not trees or not polygons:
         return trees, 0
 
-    from pyproj import Transformer
+    from pyproj import CRS, Transformer
 
-    project = Transformer.from_crs("EPSG:4326", stage.area.crs, always_xy=True)
+    crs = CRS.from_user_input(stage.area.crs)
+    project = Transformer.from_crs("EPSG:4326", crs, always_xy=True)
+    edge_tolerance = 0.05 if not crs.is_geographic else 5e-7
     xy = np.array([[t["x"], t["y"]] for t in trees], dtype=float)
     excluded = np.zeros(len(trees), dtype=bool)
     for ring in polygons:
@@ -1437,7 +1439,7 @@ def _without_excluded_trees(stage: Stage, trees: list[dict]) -> tuple[list[dict]
             inside ^= crosses & (x < x_at)
             dx, dy = x2 - x1, y2 - y1
             u = np.clip(((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy + 1e-30), 0.0, 1.0)
-            on_edge = (x - (x1 + u * dx)) ** 2 + (y - (y1 + u * dy)) ** 2 <= 0.05**2
+            on_edge = (x - (x1 + u * dx)) ** 2 + (y - (y1 + u * dy)) ** 2 <= edge_tolerance**2
             inside |= on_edge
         excluded |= inside
     if not excluded.any():
@@ -1455,9 +1457,9 @@ def build_objects(stage: Stage, ground: Ground, cl: np.ndarray, hw, origin: tupl
     which the ground cover keeps off; without it, off the road found in the imagery and the points (_road_areas)."""
     on = stage.config.scenery.enabled  # off: the trees planted by hand only
     trees, blds = load(stage) if on else ([], [])
-    trees, excluded_trees = _without_excluded_trees(stage, trees)
     cover_pts = load_cover(stage) if on else {}
     found = bool(trees or blds or any(cover_pts.get(k) for k in ("grass", "shrub", "stone")))
+    trees, excluded_trees = _without_excluded_trees(stage, trees)
     by_hand = planted(stage)
     low_by_hand = planted_low(stage)
     if not found and not by_hand and not low_by_hand:
