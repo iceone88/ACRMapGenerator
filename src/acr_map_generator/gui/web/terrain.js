@@ -1953,11 +1953,13 @@ terrain.applyScenery = function () {
   planting.draw();
   const step = onBoxStep();
   const selection = terrain.scenerySelection;
-  const on = (boxOn("scenery") || selection) && step && terrain.sceneryFor === state.stage && terrain.sceneryLayer.getLayers().length > 0;
+  const belongs = step && terrain.sceneryFor === state.stage;
+  const on = (boxOn("scenery") || selection) && belongs && terrain.sceneryLayer.getLayers().length > 0;
   if (on) terrain.sceneryLayer.addTo(map);
   else map.removeLayer(terrain.sceneryLayer);
   const exclusions = terrain.scenery && terrain.scenery.config && terrain.scenery.config.tree_exclusions;
-  if (on && (selection || (exclusions && exclusions.length))) terrain.scenerySelectionLayer.addTo(map);
+  // Keep saved exclusion outlines visible even when the exclusion removed the last tree (and the legend row disappeared).
+  if (belongs && (selection || (exclusions && exclusions.length))) terrain.scenerySelectionLayer.addTo(map);
   else map.removeLayer(terrain.scenerySelectionLayer);
 };
 
