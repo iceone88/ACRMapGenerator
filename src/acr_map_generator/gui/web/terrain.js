@@ -1819,15 +1819,24 @@ terrain.drawScenery = function () {
         interactive: !!(selection && selection.active),
         bubblingMouseEvents: false,
       }).bindTooltip(`${kind || t("terrain.scenery.tree")}${h != null ? ` · ${Math.round(h)} m` : ""}`).addTo(g);
-      if (selection && selection.active)
+      if (selection && selection.active) {
+        marker.on("mousedown", (e) => L.DomEvent.stopPropagation(e));
         marker.on("click", (e) => {
           L.DomEvent.stop(e);
           const current = terrain.scenerySelection;
           if (!current) return;
           if (current.pointIndices.has(index)) current.pointIndices.delete(index);
           else current.pointIndices.add(index);
-          terrain.drawScenery();
+          marker.setStyle({
+            radius: current.pointIndices.has(index) || current.areaIndices.has(index) ? 5 : 3,
+            color: current.pointIndices.has(index) || current.areaIndices.has(index) ? "#b71c1c" : "#1b5e20",
+            weight: current.pointIndices.has(index) || current.areaIndices.has(index) ? 2 : 1,
+            fillColor: current.pointIndices.has(index) || current.areaIndices.has(index) ? "#ff5252" : "#43a047",
+            fillOpacity: current.pointIndices.has(index) || current.areaIndices.has(index) ? 1 : 0.85,
+          });
+          terrain.updateSceneryEditControls();
         });
+      }
     }
   }
   terrain.drawScenerySelection();
