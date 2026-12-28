@@ -1430,6 +1430,7 @@ def _without_excluded_trees(stage: Stage, trees: list[dict]) -> tuple[list[dict]
         px, py = project.transform(lon, lat)
         poly = np.column_stack((px, py))
         inside = np.zeros(len(trees), dtype=bool)
+        on_boundary = np.zeros(len(trees), dtype=bool)
         x, y = xy[:, 0], xy[:, 1]
         for i in range(len(poly)):
             x1, y1 = poly[i - 1]
@@ -1440,8 +1441,8 @@ def _without_excluded_trees(stage: Stage, trees: list[dict]) -> tuple[list[dict]
             dx, dy = x2 - x1, y2 - y1
             u = np.clip(((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy + 1e-30), 0.0, 1.0)
             on_edge = (x - (x1 + u * dx)) ** 2 + (y - (y1 + u * dy)) ** 2 <= edge_tolerance**2
-            inside |= on_edge
-        excluded |= inside
+            on_boundary |= on_edge
+        excluded |= inside | on_boundary
     if not excluded.any():
         return trees, 0
     return [tree for tree, omit in zip(trees, excluded) if not omit], int(excluded.sum())
