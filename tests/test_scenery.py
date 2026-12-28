@@ -37,9 +37,6 @@ def _canvas(n=120):
 
 def test_excluded_tree_polygons_remove_only_auto_detected_trees():
     from pyproj import Transformer
-    from types import SimpleNamespace
-
-    from acr_map_generator.core.stage import SceneryConfig
 
     transform = Transformer.from_crs("EPSG:4326", "EPSG:3301", always_xy=True)
     polygon_lonlat = [[2.0, 48.0], [2.001, 48.0], [2.001, 48.001], [2.0, 48.001]]
