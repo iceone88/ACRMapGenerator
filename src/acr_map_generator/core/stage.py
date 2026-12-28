@@ -558,6 +558,21 @@ class SceneryConfig(_Strict):
     cover_band_m: float = Field(default=12.0, ge=2.0, le=50.0)  # m beyond the road's edge the grass and stones reach
     # how many grass clumps where grass was found: sparse (about 1 per 5 m²), normal (1 per 2.2 m²), dense (1 per m²)
     grass_density: Literal["sparse", "normal", "dense"] = "normal"
+    # WGS84 polygons: automatically detected LiDAR trees whose bases fall inside are omitted; manual planting is untouched.
+    tree_exclusions: list[list[list[float]]] = Field(default_factory=list)
+
+    @field_validator("tree_exclusions")
+    @classmethod
+    def _valid_tree_exclusions(cls, polygons):
+        if len(polygons) > 2000:
+            raise ValueError("at most 2000 tree exclusion areas")
+        for polygon in polygons:
+            if not 3 <= len(polygon) <= 256:
+                raise ValueError("a tree exclusion area needs 3-256 points")
+            for point in polygon:
+                if len(point) != 2 or not (-180 <= point[0] <= 180) or not (-90 <= point[1] <= 90):
+                    raise ValueError("tree exclusion points must be [longitude, latitude] in WGS84")
+        return polygons
 
     @property
     def far_m(self) -> float:
