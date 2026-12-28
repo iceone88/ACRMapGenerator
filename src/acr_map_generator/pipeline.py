@@ -312,9 +312,13 @@ def _scenery(st: Stage):
 
 
 def _scenery_params(st: Stage) -> dict:
+    from .process import adaptive_scenery as ad
     from .process import scenery as sc
 
     consts = {k: getattr(sc, k) for k in dir(sc) if k.isupper() and isinstance(getattr(sc, k), (int, float, tuple))}
+    adaptive = {
+        k: getattr(ad, k) for k in dir(ad) if k.isupper() and isinstance(getattr(ad, k), (int, float, tuple, dict))
+    }
     from .core.road_edges import read_edges
 
     # the road's edges as drawn by hand narrow or widen the road the cover is sampled beside (export/roadside's
@@ -322,7 +326,8 @@ def _scenery_params(st: Stage) -> dict:
     cfg = st.config.scenery
     return {"max_distance_m": cfg.max_distance_m, "cover_band_m": cfg.cover_band_m, "far_trees_m": cfg.far_m,
             "edges": read_edges(st.path), "res": sc._cell(st), **consts,
-            "provider": _provider(st, "pointcloud"), "landcover": _provider(st, "landcover")}  # fmt: skip
+            "provider": _provider(st, "pointcloud"), "landcover": _provider(st, "landcover"),
+            "canopy": _provider(st, "canopy"), "landuse": _provider(st, "landuse"), **adaptive}  # fmt: skip
 
 
 def _by_reference() -> bool:
@@ -550,18 +555,34 @@ STEPS: list[Step] = [
     ),
     Step(
         "scenery",
-        ("centreline", "junctions"),  # reads the point cloud itself ({pointcloud}), not the pointcloud step's output
+        ("centreline", "junctions", "canopy", "ground_classes"),  # LiDAR, canopy and mapped forest are scenery inputs
         _scenery_params,
         _scenery,
         lambda st: [
             st.area.data_dir / "scenery" / f for f in ("index.json", "trees.json", "buildings.json", "cover.json")
         ],
         code=_code(
-            ("process/scenery.py", "{pointcloud}", "{landcover}", "core/laz.py", "process/pointcloud.py"),
+            (
+                "process/scenery.py",
+                "process/adaptive_scenery.py",
+                "{pointcloud}",
+                "{canopy}",
+                "{landcover}",
+                "{landuse}",
+                "process/ground_classes.py",
+                "process/landuse.py",
+                "core/land_cover.py",
+                "core/raster.py",
+                "core/laz.py",
+                "process/pointcloud.py",
+            ),
             CENTRELINE_CODE,
         ),
         doc="trees and buildings beside the road, found in a classified LiDAR point cloud ([scenery])",
-        optional=lambda st: st.config.scenery.enabled and _provider(st, "pointcloud") is not None,
+        optional=lambda st: (
+            st.config.scenery.enabled
+            and any(_provider(st, kind) is not None for kind in ("pointcloud", "canopy", "landuse"))
+        ),
     ),
     Step(
         "package",
@@ -628,6 +649,7 @@ STEPS: list[Step] = [
                 "export/scenery.py",
                 "export/facades.py",
                 "process/scenery.py",
+                "process/adaptive_scenery.py",
                 "process/pointcloud.py",
                 "core/laz.py",
                 "export/game_assets.py",
@@ -641,6 +663,7 @@ STEPS: list[Step] = [
                 "export/menu_images.py",
                 "export/difficulty.py",
                 "core/raster.py",
+                "core/land_cover.py",
                 "core/image.py",
                 "export/dds.py",
             ),

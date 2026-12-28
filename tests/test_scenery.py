@@ -800,3 +800,31 @@ def test_far_trees_and_ground_cover_never_share_a_decor_template():
     trees = {ex.decor_template(n) for n in ex.TREE_MESHES}
     cover = {ex.decor_template(n) for n in ex.GROUND_COVER}
     assert not trees & cover
+
+
+def test_multiscale_peaks_separate_close_short_trees():
+    """A 2.5 m separation is resolvable for short trees; the old 3.5 m fixed window merged them."""
+    yy, xx = np.mgrid[0:100, 0:100] * RES
+    ground = np.full((100, 100), 100.0, np.float32)
+    top = ground.copy()
+    cnt = np.zeros((5, 100, 100), np.uint16)
+    cnt[0] = 10
+    cnt[1] = 4
+    for cx in (20.0, 22.5):
+        radius = np.hypot(xx - cx, yy - 20.0)
+        crown = radius < 1.7
+        top[crown] = np.maximum(top[crown], 100.0 + 6.5 - 1.0 * radius[crown] ** 2)
+        cnt[3][crown] = 6
+    found, _ = sc.detect_tile(top, ground * cnt[1], cnt, RES)
+    assert len(found["trees"]) == 2
+
+
+def test_adaptive_scenery_randomness_is_stable_and_class_densities_are_ordered():
+    from acr_map_generator.process import adaptive_scenery as adaptive
+
+    x = np.array([10.0, 20.0, 30.0])
+    y = np.array([5.0, 15.0, 25.0])
+    assert np.array_equal(adaptive._rand01(x, y), adaptive._rand01(x, y))
+    assert np.all((adaptive._rand01(x, y) >= 0) & (adaptive._rand01(x, y) < 1))
+    assert adaptive.LANDUSE_DENSITY["forest_conifer"] > adaptive.LANDUSE_DENSITY["forest"]
+    assert adaptive.LANDUSE_DENSITY["forest"] > adaptive.LANDUSE_DENSITY["scrub"]
