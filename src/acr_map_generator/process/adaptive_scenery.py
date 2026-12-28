@@ -198,6 +198,66 @@ def _trees_from_landuse(stage, out_dir: Path) -> list[list]:
     return out
 
 
+def _cover_from_landuse(stage) -> dict[str, list[list[float]]]:
+    """Make low vegetation and scrub samples from mapped ground classes, not a uniform roadside carpet."""
+    from ..core import manifest
+    from ..core.land_cover import CLASSES
+    from ..core.raster import load_terrain
+
+    index = manifest.layer_path(stage.area, "ground_classes")
+    empty = {"grass": [], "shrub": [], "stone": [], "verge": []}
+    if index is None or not index.exists():
+        return empty
+    import rasterio
+
+    terrain = load_terrain(stage.area)
+    meadow_id = CLASSES.index("meadow")
+    forest_id = CLASSES.index("forest")
+    conifer_id = CLASSES.index("forest_conifer")
+    scrub_id = CLASSES.index("scrub")
+    step = 2.5
+    out = empty
+    meta = json.loads(index.read_text(encoding="utf-8"))
+    for tile in meta.get("tiles", []):
+        path = index.parent / tile["file"]
+        with rasterio.open(path) as src:
+            classes = src.read(1)
+            tr = src.transform
+            x0, y1, dx, dy = tr.c, tr.f, tr.a, tr.e
+            height, width = classes.shape
+            xs = np.arange(x0 + step / 2, x0 + width * dx, step)
+            ys = np.arange(y1 + height * dy + step / 2, y1, step)
+            if not len(xs) or not len(ys):
+                continue
+            xx, yy = np.meshgrid(xs, ys)
+            xx += (_rand01(xx, yy, 11.0) - 0.5) * 1.0
+            yy += (_rand01(xx, yy, 12.0) - 0.5) * 1.0
+            owner = (np.floor(xx / TILE).astype(int) == int(tile["ix"])) & (
+                np.floor(yy / TILE).astype(int) == int(tile["iy"])
+            )
+            col = np.floor((xx - x0) / dx).astype(int)
+            row = np.floor((yy - y1) / dy).astype(int)
+            inside = owner & (row >= 0) & (row < height) & (col >= 0) & (col < width)
+            sampled = np.zeros(xx.shape, dtype=np.uint8)
+            sampled[inside] = classes[row[inside], col[inside]]
+            meadow = sampled == meadow_id
+            forest = (sampled == forest_id) | (sampled == conifer_id)
+            scrub = sampled == scrub_id
+            # The forest floor gets lighter grass/debris, while scrub also gets bushes.
+            grass_mask = inside & (meadow | forest | scrub)
+            shrub_mask = inside & scrub & (_rand01(xx, yy, 13.0) < 0.32)
+            for kind, mask, obj_h in (("grass", grass_mask, 0.18), ("shrub", shrub_mask, 1.1)):
+                if not mask.any():
+                    continue
+                px, py = xx[mask], yy[mask]
+                ground = np.asarray(terrain.sample(px, py), dtype=float)
+                good = np.isfinite(ground)
+                out[kind].extend(
+                    np.round(np.column_stack([px[good], py[good], ground[good], np.full(good.sum(), obj_h)]), 2).tolist()
+                )
+    return out
+
+
 def build_environment_scenery(stage, ci, out_dir: Path) -> Path:
     """Write the normal scenery outputs from non-LiDAR environment evidence."""
     from ..core.files import write_atomic
@@ -216,9 +276,11 @@ def build_environment_scenery(stage, ci, out_dir: Path) -> Path:
     out_trees, _ = sc._within_reach(edge, trees, [], cfg.max_distance_m, cfg.far_m)
     if not cfg.trees:
         out_trees = []
+    cover = _cover_from_landuse(stage) if cfg.ground_cover else {"grass": [], "shrub": [], "stone": [], "verge": []}
+    cover = sc._cover_within_reach(stage, edge, cover, [False] * len(cover["verge"]))
     write_atomic(out_dir / "trees.json", json.dumps({"crs": stage.area.crs, "trees": out_trees}))
     write_atomic(out_dir / "buildings.json", json.dumps({"crs": stage.area.crs, "buildings": []}))
-    write_atomic(out_dir / "cover.json", json.dumps({"crs": stage.area.crs, "grass": [], "shrub": [], "stone": []}))
+    write_atomic(out_dir / "cover.json", json.dumps({"crs": stage.area.crs, **cover}))
     index = {
         "source": source or "no_usable_environment_data",
         "pointcloud": None,
@@ -234,7 +296,7 @@ def build_environment_scenery(stage, ci, out_dir: Path) -> Path:
         "tree_height_p10_p50_p90": ([round(float(v), 1) for v in np.percentile([t["height"] for t in out_trees], [10, 50, 90])]
                                      if out_trees else []),
         "buildings": 0,
-        "cover_samples": {"grass": 0, "shrub": 0, "stone": 0},
+        "cover_samples": {k: len(v) for k, v in cover.items()},
         "seconds": round(time.time() - t0, 1),
     }
     write_atomic(out_dir / "index.json", json.dumps(index, indent=1))
