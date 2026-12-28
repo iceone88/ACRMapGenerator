@@ -1761,7 +1761,7 @@ terrain.scenerySelectedCount = function () {
 terrain.updateSceneryEditControls = function () {
   const v = terrain.sceneryView;
   const exclusions = (terrain.scenery && terrain.scenery.config && terrain.scenery.config.tree_exclusions) || [];
-  const available = !!(v && v.trees && v.trees.length);
+  const available = terrain.sceneryVisibleTrees().length > 0;
   const row = $("scenery-tree-edit");
   row.hidden = !available && !exclusions.length;
   const active = !!terrain.scenerySelection;
@@ -1935,7 +1935,7 @@ $("scenery-restore-trees").onclick = () => terrain.restoreSceneryTrees();
 // the box in the map's legend (boxes.js), or null when the last build placed none
 terrain.sceneryLegend = function () {
   const v = terrain.sceneryView;
-  const nt = this.sceneryVisibleTrees().length + planting.count();
+  const nt = terrain.sceneryVisibleTrees().length + planting.count();
   const nb = v && v.buildings ? v.buildings.length : 0;
   if (!(nt + nb) || terrain.sceneryFor !== state.stage) return null;
   return boxRow("scenery", boxSwatch("background:#43a047"), t("map.box.scenery", { trees: nt, buildings: nb }), t("map.box.scenery.title"));
