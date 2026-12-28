@@ -16,7 +16,7 @@ TILE = 256.0
 OVERLAP = 2.0
 CANOPY_RES = 1.0
 TREE_MIN_H = 3.0
-CANOPY_WINDOWS = ((8.0, 3.0), (18.0, 5.0), (1e6, 7.0))  # (height ceiling m, peak window m)
+CANOPY_WINDOWS = ((8.0, 3.0), (18.0, 5.0), (80.0, 7.0))  # (height ceiling m, peak window m)
 LANDUSE_CELL = 6.0
 LANDUSE_DENSITY = {"forest": 0.62, "forest_conifer": 0.82, "scrub": 0.24}
 
@@ -88,6 +88,7 @@ def _trees_from_canopy(stage, ci, out_dir: Path) -> list[list]:
             band = valid & (smooth >= lower) & (smooth < ceiling)
             peaks |= band & (smooth >= local_max - 1e-4)
             lower = ceiling
+        # Include the uppermost band without a finite upper bound.
         if not peaks.any():
             continue
         markers, count = ndi.label(peaks)
@@ -158,9 +159,14 @@ def _trees_from_landuse(stage, out_dir: Path) -> list[list]:
             # A small, repeatable jitter avoids a visibly regular plantation grid while retaining spacing.
             xx = xx + (_rand01(xx, yy, 1.0) - 0.5) * 1.4
             yy = yy + (_rand01(xx, yy, 2.0) - 0.5) * 1.4
+            # A 6 m lattice does not divide 256 m tiles evenly. Assign each sample
+            # to one global tile so points near tile borders are never duplicated.
+            owner = (np.floor(xx / TILE).astype(int) == int(tile["ix"])) & (
+                np.floor(yy / TILE).astype(int) == int(tile["iy"])
+            )
             col = np.floor((xx - x0) / dx).astype(int)
             row = np.floor((yy - y1) / dy).astype(int)
-            inside = (row >= 0) & (row < hgt) & (col >= 0) & (col < wid)
+            inside = owner & (row >= 0) & (row < hgt) & (col >= 0) & (col < wid)
             sampled = np.zeros(xx.shape, dtype=np.uint8)
             sampled[inside] = classes[row[inside], col[inside]]
             conifer = sampled == conifer_id
