@@ -34,7 +34,6 @@ def _canvas(n=120):
     return top, gsum.astype(np.float32), cnt
 
 
-
 def test_excluded_tree_polygons_remove_only_auto_detected_trees():
     from pyproj import Transformer
 
