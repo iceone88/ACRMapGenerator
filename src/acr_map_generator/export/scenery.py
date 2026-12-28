@@ -1473,7 +1473,7 @@ def build_objects(stage: Stage, ground: Ground, cl: np.ndarray, hw, origin: tupl
     by_ref = by_reference()
     placed = place(stage, trees, blds, edge, along, by_ref, town_lookup(stage) if blds else None)
     if excluded_trees:
-        placed["left_out"]["excluded by hand"] = excluded_trees
+        placed["left_out"]["excluded by editor"] = excluded_trees
     placed["found"] = found
     on_road = _road_areas(stage) if road_mesh is None else _drawn_roads(road_mesh, edge)
     cover = place_cover(stage, cover_pts, edge, along, by_ref, _ditch_keep_out(roadside), on_road,
