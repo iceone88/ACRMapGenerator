@@ -55,6 +55,7 @@ def test_excluded_tree_polygons_remove_only_auto_detected_trees():
     assert remaining == [outside]
     assert removed == 2
 
+
 def test_detect_tile_finds_the_tree_and_the_building():
     top, gsum, cnt = _canvas()
     found, masks = sc.detect_tile(top, gsum, cnt, RES)
