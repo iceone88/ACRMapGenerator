@@ -42,6 +42,8 @@ def test_excluded_tree_polygons_remove_only_auto_detected_trees():
     lon, lat = zip(*polygon_lonlat)
     px, py = transform.transform(lon, lat)
     inside = {"x": float(np.mean(px)), "y": float(np.mean(py)), "kind": "conifer"}
+    edge_x, edge_y = transform.transform(2.0, 48.0005)
+    boundary = {"x": edge_x, "y": edge_y, "kind": "conifer"}
     outside_x, outside_y = transform.transform(2.01, 48.01)
     outside = {"x": outside_x, "y": outside_y, "kind": "broadleaf"}
     stage = SimpleNamespace(
@@ -49,9 +51,9 @@ def test_excluded_tree_polygons_remove_only_auto_detected_trees():
         config=SimpleNamespace(scenery=SceneryConfig(tree_exclusions=[polygon_lonlat])),
     )
 
-    remaining, removed = ex._without_excluded_trees(stage, [inside, outside])
+    remaining, removed = ex._without_excluded_trees(stage, [inside, boundary, outside])
     assert remaining == [outside]
-    assert removed == 1
+    assert removed == 2
 
 def test_detect_tile_finds_the_tree_and_the_building():
     top, gsum, cnt = _canvas()
