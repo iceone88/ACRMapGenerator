@@ -117,7 +117,7 @@ TILE = 256.0  # m: the grid the points are gathered on (as the corridor's)
 EDGE_STEP = 0.25  # m between the centre line's points the distance to the road's edge is measured from (EdgeDistance)
 NOISE_CLASSES = (7, 18)
 TREE_MIN_H = 3.0  # m above the ground
-PEAK_WINDOW = 3.5  # m: one tree per local maximum of the smoothed height in a window this wide
+TREE_PEAK_WINDOWS = ((8.0, 2.5), (18.0, 3.5), (80.0, 4.5))  # (height ceiling m, crown-separation window m)
 CROWN_CAP = (1.0, 0.45)  # a crown's radius at most a + b x the tree's height (the watershed can run on into a hedge)
 MIN_CROWN_AREA = 0.5  # m²
 BLD_MIN_H = 2.5  # m above the ground
@@ -313,8 +313,18 @@ def detect_tile(top, gsum, cnt, res: float, kinds=None, grass_lc=None, rock_lc=N
     tree = seen & (chm >= TREE_MIN_H) & (cnt[3] > 0) & (bld_share < 0.5) & ~bld
     tree = ndi.binary_opening(tree)
     chs = ndi.gaussian_filter(np.where(tree, chm, 0), 1.0)
-    w = max(3, int(round(PEAK_WINDOW / res)) | 1)
-    peaks = (chs == ndi.maximum_filter(chs, size=w)) & tree & (chs >= TREE_MIN_H)
+    # Shorter trees compete in a smaller neighbourhood; a single wide window misses close crowns
+    # in dense stands. The watershed below assigns each detected crown its own measured cells.
+    peaks = np.zeros(tree.shape, dtype=bool)
+    lower = TREE_MIN_H
+    for ceiling, window_m in TREE_PEAK_WINDOWS:
+        w = max(3, int(round(window_m / res)) | 1)
+        band = tree & (chs >= lower) & (chs < ceiling)
+        if band.any():
+            band_heights = np.where(band, chs, -np.inf)
+            local_max = ndi.maximum_filter(band_heights, size=w, mode="nearest")
+            peaks |= band & (chs >= local_max - 1e-5)
+        lower = ceiling
     markers, nt = ndi.label(peaks)
     trees = []
     if nt:
@@ -670,9 +680,14 @@ def build_scenery(stage: Stage) -> Path:
     area = stage.area
     out_dir = area.kind_dir("scenery")
     sup = data_support(stage)
-    provider = registry.select("pointcloud", area)  # data_support said there is one (the step is optional)
-    res = _cell(stage)
     ci = _road(stage)
+    try:
+        provider = registry.select("pointcloud", area)
+    except (LookupError, ValueError):
+        from .adaptive_scenery import build_environment_scenery
+
+        return build_environment_scenery(stage, ci, out_dir)
+    res = _cell(stage)
     line = ci["cl"][:, :2]
     hw_max = float(np.max([np.max(h) for h in ci["hw"]]) if isinstance(ci["hw"], tuple) else np.max(ci["hw"]))
     reach = hw_max + cfg.max_distance_m + MARGIN
@@ -711,6 +726,17 @@ def build_scenery(stage: Stage) -> Path:
     lcv = _LandCover(area, out_dir, res, check["trees"])
     near = _detect_near(keys, accs, res, check, lcv, out_dir)
     trees = near["trees"] + (_detect_far(accs, far_accs, lcv) if check["trees"] else [])
+    # A point-cloud provider can cover a place without usable vegetation classes. Use the
+    # independent canopy/land-use evidence in that case rather than silently leaving it bare.
+    fallback_source = None
+    if cfg.trees and not trees:
+        from .adaptive_scenery import _trees_from_canopy, _trees_from_landuse
+
+        trees = _trees_from_canopy(stage, ci, out_dir)
+        fallback_source = "canopy_height_model" if trees else None
+        if not trees:
+            trees = _trees_from_landuse(stage, out_dir)
+            fallback_source = "landuse_inferred" if trees else None
     del accs, far_accs
 
     edge = EdgeDistance(ci["cl"], ci["hw"], ci["s"])
@@ -730,6 +756,7 @@ def build_scenery(stage: Stage) -> Path:
         "max_distance_m": cfg.max_distance_m,
         "pointcloud": provider.info.id,
         "landcover": lc.info.id if lc else None,
+        "tree_fallback_source": fallback_source,
         "check": check,
         "support": {k: sup[k] for k in ("trees", "buildings", "classes", "density")},
         "trees": len(out_trees),
