@@ -4,6 +4,8 @@ A canopy-height model gives measured vegetation height but not species; land-use
 classes give a weaker, explicitly inferred fallback. Tree instances retain the same
 world-coordinate format consumed by export/scenery.py.
 """
+
+
 from __future__ import annotations
 
 import json
@@ -172,9 +174,11 @@ def _trees_from_landuse(stage, out_dir: Path) -> list[list]:
             conifer = sampled == conifer_id
             broadleaf = sampled == forest_id
             scrub = sampled == scrub_id
-            probability = np.where(conifer, LANDUSE_DENSITY["forest_conifer"],
-                                   np.where(broadleaf, LANDUSE_DENSITY["forest"],
-                                            np.where(scrub, LANDUSE_DENSITY["scrub"], 0.0)))
+            probability = np.where(
+                conifer,
+                LANDUSE_DENSITY["forest_conifer"],
+                np.where(broadleaf, LANDUSE_DENSITY["forest"], np.where(scrub, LANDUSE_DENSITY["scrub"], 0.0)),
+            )
             keep = inside & (probability > 0) & (_rand01(xx, yy, 3.0) < probability)
             if not keep.any():
                 continue
@@ -182,8 +186,9 @@ def _trees_from_landuse(stage, out_dir: Path) -> list[list]:
             is_conifer = conifer[keep]
             is_scrub = scrub[keep]
             variation = _rand01(px, py, 4.0)
-            heights = np.where(is_scrub, 3.5 + 3.0 * variation,
-                               np.where(is_conifer, 9.0 + 9.0 * variation, 7.0 + 8.0 * variation))
+            heights = np.where(
+                is_scrub, 3.5 + 3.0 * variation, np.where(is_conifer, 9.0 + 9.0 * variation, 7.0 + 8.0 * variation)
+            )
             radii = np.clip(heights * np.where(is_scrub, 0.28, 0.22), 1.0, 4.0)
             kinds = np.where(is_conifer, "conifer", "broadleaf")
             candidates.extend(zip(px.tolist(), py.tolist(), heights.tolist(), radii.tolist(), kinds.tolist()))
@@ -253,7 +258,9 @@ def _cover_from_landuse(stage) -> dict[str, list[list[float]]]:
                 ground = np.asarray(terrain.sample(px, py), dtype=float)
                 good = np.isfinite(ground)
                 out[kind].extend(
-                    np.round(np.column_stack([px[good], py[good], ground[good], np.full(good.sum(), obj_h)]), 2).tolist()
+                    np.round(
+                        np.column_stack([px[good], py[good], ground[good], np.full(good.sum(), obj_h)]), 2
+                    ).tolist()
                 )
     return out
 
@@ -285,16 +292,27 @@ def build_environment_scenery(stage, ci, out_dir: Path) -> Path:
         "source": source or "no_usable_environment_data",
         "pointcloud": None,
         "landcover": None,
-        "check": {"points": 0, "density": 0.0, "classes": {}, "trees": bool(out_trees),
-                  "buildings": False, "notes": ["classified LiDAR unavailable; tree positions are inferred from "
-                                                + (source or "no canopy/forest classification") ]},
+        "check": {
+            "points": 0,
+            "density": 0.0,
+            "classes": {},
+            "trees": bool(out_trees),
+            "buildings": False,
+            "notes": [
+                "classified LiDAR unavailable; tree positions are inferred from "
+                + (source or "no canopy/forest classification")
+            ],
+        },
         "support": {"trees": bool(out_trees), "buildings": False, "classes": None, "density": None},
         "trees": len(out_trees),
         "far_trees": sum(t["edge_m"] - t["crown_r"] > cfg.max_distance_m for t in out_trees),
         "far_trees_m": cfg.far_m,
         "trees_by_kind": {k: sum(t["kind"] == k for t in out_trees) for k in ("conifer", "broadleaf")},
-        "tree_height_p10_p50_p90": ([round(float(v), 1) for v in np.percentile([t["height"] for t in out_trees], [10, 50, 90])]
-                                     if out_trees else []),
+        "tree_height_p10_p50_p90": (
+            [round(float(v), 1) for v in np.percentile([t["height"] for t in out_trees], [10, 50, 90])]
+            if out_trees
+            else []
+        ),
         "buildings": 0,
         "cover_samples": {k: len(v) for k, v in cover.items()},
         "seconds": round(time.time() - t0, 1),

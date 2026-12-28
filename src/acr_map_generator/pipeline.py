@@ -316,7 +316,9 @@ def _scenery_params(st: Stage) -> dict:
     from .process import scenery as sc
 
     consts = {k: getattr(sc, k) for k in dir(sc) if k.isupper() and isinstance(getattr(sc, k), (int, float, tuple))}
-    adaptive = {k: getattr(ad, k) for k in dir(ad) if k.isupper() and isinstance(getattr(ad, k), (int, float, tuple, dict))}
+    adaptive = {
+        k: getattr(ad, k) for k in dir(ad) if k.isupper() and isinstance(getattr(ad, k), (int, float, tuple, dict))
+    }
     from .core.road_edges import read_edges
 
     # the road's edges as drawn by hand narrow or widen the road the cover is sampled beside (export/roadside's
@@ -560,14 +562,25 @@ STEPS: list[Step] = [
             st.area.data_dir / "scenery" / f for f in ("index.json", "trees.json", "buildings.json", "cover.json")
         ],
         code=_code(
-            ("process/scenery.py", "process/adaptive_scenery.py", "{pointcloud}", "{canopy}", "{landcover}",
-             "{landuse}", "process/ground_classes.py", "core/land_cover.py", "core/raster.py", "core/laz.py",
-             "process/pointcloud.py"),
+            (
+                "process/scenery.py",
+                "process/adaptive_scenery.py",
+                "{pointcloud}",
+                "{canopy}",
+                "{landcover}",
+                "{landuse}",
+                "process/ground_classes.py",
+                "core/land_cover.py",
+                "core/raster.py",
+                "core/laz.py",
+                "process/pointcloud.py",
+            ),
             CENTRELINE_CODE,
         ),
         doc="trees and buildings beside the road, found in a classified LiDAR point cloud ([scenery])",
-        optional=lambda st: st.config.scenery.enabled and any(
-            _provider(st, kind) is not None for kind in ("pointcloud", "canopy", "landuse")
+        optional=lambda st: (
+            st.config.scenery.enabled
+            and any(_provider(st, kind) is not None for kind in ("pointcloud", "canopy", "landuse"))
         ),
     ),
     Step(
