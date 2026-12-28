@@ -5,7 +5,6 @@ classes give a weaker, explicitly inferred fallback. Tree instances retain the s
 world-coordinate format consumed by export/scenery.py.
 """
 
-
 from __future__ import annotations
 
 import json
