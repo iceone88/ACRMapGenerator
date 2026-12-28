@@ -74,7 +74,9 @@ const terrain = {
   hl: null, // the run picked in the list or on the map: drawn with a glow (its index in the stage file's runs)
   scenery: null, // scenery() of the selected stage: its [scenery] choices and whether its data can place them
   sceneryView: null, // scenery_view() of the selected stage: the trees and buildings its last build placed
-  sceneryLayer: L.layerGroup(), // those on the map (Show on the map)
+  sceneryLayer: L.layerGroup(), // the trees and buildings from the last build
+  scenerySelectionLayer: L.layerGroup(), // saved exclusion areas and the area currently being selected
+  scenerySelection: null, // {pointIndices, areaIndices, areas, rect}: editing automatically detected trees
   sceneryFor: null, // the stage whose scenery is loaded (Pacenotes loads it when it is another)
 };
 
@@ -1126,6 +1128,10 @@ terrain.undoLast = async function () {
   if (last.rally) return rally.undo(last.rally, last.drive);
   if (last.planting) return planting.undo(last.planting);
   if (last.marks) return terrain.commitMarks(o, last.marks, null, t("terrain.surf.undone"));
+  if (last.sceneryExclusions) {
+    await terrain.setScenery({ tree_exclusions: last.sceneryExclusions }, t("terrain.scenery.edit.undone"));
+    return;
+  }
   try {
     const was = terrain.view.runs;
     terrain.view = await api("set_roadside_runs", o.label, last.runs);
@@ -1230,6 +1236,7 @@ terrain.cancelAdd = function (quiet = false) {
   terrain.cancelCut(quiet);
   rally.cancelAdd(quiet);
   planting.cancelAdd(quiet);
+  if (terrain.cancelScenerySelection) terrain.cancelScenerySelection(true);
   const a = terrain.adding;
   if (!a) return;
   if (a.marker) terrain.layer.removeLayer(a.marker);
@@ -1559,6 +1566,7 @@ const paletteName = (p) => t(`terrain.palette.${p}`, { defaultValue: p });
 const densityName = (d) => t(`terrain.density.${d}`, { defaultValue: d });
 const sceneryCanvas = L.canvas({ padding: 0.5 }); // many trees: drawn on one canvas
 terrain.loadScenery = async function (o) {
+  terrain.cancelScenerySelection(true);
   planting.load(o); // those planted by hand: its own call
   terrain.sceneryFor = o;
   terrain.scenery = null;
@@ -1672,6 +1680,7 @@ terrain.sendScenery = async function (change, what) {
     if (state.stage !== o) return;
     terrain.scenery = s;
     terrain.renderScenery();
+    terrain.drawScenery();
     setStatus(t(s.file ? "terrain.scenery.status" : "terrain.scenery.status.unfetched", { stage: shown(o), what }));
   } catch (e) {
     reportError(e.message);
@@ -1714,13 +1723,74 @@ $("scenery-clearance").onchange = (e) => {
   terrain.setScenery({ clearance_m: v }, t("terrain.scenery.clearance.set", { m: v.toFixed(2) }));
 };
 
-// what the last build placed (scenery_view), on the map when Show on the map is ticked: trees as dots, buildings as
-// their footprints
+// Trees in scenery_view are from the last build. Saved polygons hide unwanted automatic trees at once,
+// and export/scenery.py applies the same exclusions when the next Stage IR is built.
+function sceneryInside(lon, lat, polygon) {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const xi = polygon[i][0], yi = polygon[i][1];
+    const xj = polygon[j][0], yj = polygon[j][1];
+    if ((yi > lat) !== (yj > lat) && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function sceneryTreeExcluded(tree, exclusions) {
+  return exclusions.some((polygon) => sceneryInside(tree[0], tree[1], polygon));
+}
+function sceneryPointExclusion(lon, lat, radius = 0.45) {
+  const dLat = radius / 111320;
+  const dLon = radius / (111320 * Math.max(0.01, Math.cos((lat * Math.PI) / 180)));
+  return Array.from({ length: 16 }, (_, i) => {
+    const a = (2 * Math.PI * i) / 16;
+    return [lon + Math.cos(a) * dLon, lat + Math.sin(a) * dLat];
+  });
+}
+terrain.sceneryVisibleTrees = function () {
+  const v = terrain.sceneryView;
+  const exclusions = (terrain.scenery && terrain.scenery.config && terrain.scenery.config.tree_exclusions) || [];
+  return (v && v.trees ? v.trees : []).map((tree, index) => ({ tree, index }))
+    .filter(({ tree }) => !sceneryTreeExcluded(tree, exclusions));
+};
+terrain.scenerySelectedCount = function () {
+  const s = terrain.scenerySelection;
+  return s ? new Set([...s.pointIndices, ...s.areaIndices]).size : 0;
+};
+terrain.updateSceneryEditControls = function () {
+  const v = terrain.sceneryView;
+  const exclusions = (terrain.scenery && terrain.scenery.config && terrain.scenery.config.tree_exclusions) || [];
+  const available = !!(v && v.trees && v.trees.length);
+  const row = $("scenery-tree-edit");
+  row.hidden = !available && !exclusions.length;
+  const active = !!terrain.scenerySelection;
+  const start = $("scenery-select-trees");
+  start.textContent = t(active ? "terrain.scenery.edit.stop" : "terrain.scenery.edit.start");
+  start.classList.toggle("active", active);
+  start.disabled = !available && !active;
+  const count = terrain.scenerySelectedCount();
+  $("scenery-remove-selected").disabled = !count;
+  $("scenery-remove-selected").textContent = t("terrain.scenery.edit.remove", { count });
+  $("scenery-restore-trees").hidden = !exclusions.length;
+  $("scenery-selection-help").hidden = !active;
+};
+terrain.drawScenerySelection = function () {
+  const layer = terrain.scenerySelectionLayer;
+  layer.clearLayers();
+  const exclusions = (terrain.scenery && terrain.scenery.config && terrain.scenery.config.tree_exclusions) || [];
+  for (const ring of exclusions)
+    L.polygon(ring.map(ll), { renderer: sceneryCanvas, color: "#d32f2f", weight: 1.5, dashArray: "5 4", fillColor: "#e53935", fillOpacity: 0.08, interactive: false }).addTo(layer);
+  const selection = terrain.scenerySelection;
+  if (selection) {
+    for (const area of selection.areas)
+      L.polygon(area.polygon.map(ll), { renderer: sceneryCanvas, color: "#ffd400", weight: 2, dashArray: "5 4", fillColor: "#ffd400", fillOpacity: 0.16, interactive: false }).addTo(layer);
+    if (selection.rect) selection.rect.addTo(layer);
+  }
+};
 terrain.drawScenery = function () {
   const g = terrain.sceneryLayer;
   g.clearLayers();
   const v = terrain.sceneryView;
-  const nt = v && v.trees ? v.trees.length : 0;
+  const trees = terrain.sceneryVisibleTrees();
+  const nt = trees.length;
   const nb = v && v.buildings ? v.buildings.length : 0;
   const on = !!(terrain.scenery && terrain.scenery.config && terrain.scenery.config.enabled);
   $("scenery-stats").textContent = nt + nb
@@ -1732,18 +1802,137 @@ terrain.drawScenery = function () {
   if (nt + nb) {
     for (const b of v.buildings)
       L.polygon(b.map(ll), { renderer: sceneryCanvas, color: "#5d4037", weight: 1, fillColor: "#a1887f", fillOpacity: 0.7, interactive: false }).addTo(g);
-    for (const [lon, lat, h, kind] of v.trees)
-      L.circleMarker([lat, lon], { renderer: sceneryCanvas, radius: 3, color: "#1b5e20", weight: 1, fillColor: "#43a047", fillOpacity: 0.85 })
-        .bindTooltip(`${kind || t("terrain.scenery.tree")}${h != null ? ` · ${Math.round(h)} m` : ""}`)
-        .addTo(g);
+    for (const { tree, index } of trees) {
+      const selection = terrain.scenerySelection;
+      const picked = selection && (selection.pointIndices.has(index) || selection.areaIndices.has(index));
+      const [lon, lat, h, kind] = tree;
+      const marker = L.circleMarker([lat, lon], {
+        renderer: sceneryCanvas,
+        radius: picked ? 5 : 3,
+        color: picked ? "#b71c1c" : "#1b5e20",
+        weight: picked ? 2 : 1,
+        fillColor: picked ? "#ff5252" : "#43a047",
+        fillOpacity: picked ? 1 : 0.85,
+        interactive: !!(selection && selection.active),
+        bubblingMouseEvents: false,
+      }).bindTooltip(`${kind || t("terrain.scenery.tree")}${h != null ? ` · ${Math.round(h)} m` : ""}`).addTo(g);
+      if (selection && selection.active)
+        marker.on("click", (e) => {
+          L.DomEvent.stop(e);
+          const current = terrain.scenerySelection;
+          if (!current) return;
+          if (current.pointIndices.has(index)) current.pointIndices.delete(index);
+          else current.pointIndices.add(index);
+          terrain.drawScenery();
+        });
+    }
   }
+  terrain.drawScenerySelection();
+  terrain.updateSceneryEditControls();
   terrain.applyScenery();
-  queueMicrotask(() => boxes.legend()); // the legend's box (not inside a draw of its own)
+  queueMicrotask(() => boxes.legend());
 };
+terrain.startScenerySelection = function () {
+  if (terrain.scenerySelection) return terrain.cancelScenerySelection();
+  if (!terrain.sceneryVisibleTrees().length) return setStatus(t("terrain.scenery.edit.none"));
+  terrain.cancelAdd(true);
+  rally.closeCard();
+  planting.closeCard();
+  terrain.scenerySelection = { pointIndices: new Set(), areaIndices: new Set(), areas: [], rect: null, start: null, move: null, up: null };
+  map.dragging.disable();
+  map.getContainer().classList.add("scenery-selecting");
+  map.on("mousedown", terrain.scenerySelectionDown);
+  terrain.drawScenery();
+  setStatus(t("terrain.scenery.edit.help"));
+};
+terrain.cancelScenerySelection = function (quiet = false) {
+  const selection = terrain.scenerySelection;
+  if (!selection) return;
+  map.off("mousedown", terrain.scenerySelectionDown);
+  if (selection.move) map.off("mousemove", selection.move);
+  if (selection.up) document.removeEventListener("mouseup", selection.up);
+  map.dragging.enable();
+  map.getContainer().classList.remove("scenery-selecting");
+  terrain.scenerySelection = null;
+  terrain.drawScenery();
+  if (!quiet) setStatus(t("terrain.scenery.edit.stop"));
+};
+terrain.scenerySelectionDown = function (e) {
+  const selection = terrain.scenerySelection;
+  if (!selection || e.originalEvent.button !== 0) return;
+  if (e.originalEvent.target.closest && e.originalEvent.target.closest(".leaflet-interactive")) return;
+  selection.start = e.latlng;
+  selection.rect = L.rectangle([e.latlng, e.latlng], { color: "#ffd400", weight: 2, dashArray: "5 4", fillColor: "#ffd400", fillOpacity: 0.16, interactive: false });
+  terrain.drawScenerySelection();
+  selection.move = (move) => {
+    if (selection.rect) {
+      selection.rect.setBounds(L.latLngBounds(selection.start, move.latlng));
+      terrain.drawScenerySelection();
+    }
+  };
+  selection.up = (up) => {
+    map.off("mousemove", selection.move);
+    const end = map.mouseEventToLatLng(up);
+    const bounds = L.latLngBounds(selection.start, end);
+    if (map.distance(selection.start, end) >= 3) {
+      const polygon = [
+        [bounds.getWest(), bounds.getSouth()],
+        [bounds.getEast(), bounds.getSouth()],
+        [bounds.getEast(), bounds.getNorth()],
+        [bounds.getWest(), bounds.getNorth()],
+      ];
+      const indices = terrain.sceneryVisibleTrees()
+        .filter(({ tree }) => bounds.contains([tree[1], tree[0]]))
+        .map(({ index }) => index);
+      if (indices.length) {
+        selection.areas.push({ polygon, indices });
+        indices.forEach((i) => selection.areaIndices.add(i));
+      }
+    }
+    selection.rect = null;
+    selection.start = null;
+    selection.move = selection.up = null;
+    terrain.drawScenery();
+  };
+  map.on("mousemove", selection.move);
+  document.addEventListener("mouseup", selection.up, { once: true });
+};
+terrain.removeSelectedSceneryTrees = async function () {
+  const selection = terrain.scenerySelection;
+  const stage = state.stage;
+  if (!selection || !stage) return;
+  const indices = new Set([...selection.pointIndices, ...selection.areaIndices]);
+  if (!indices.size) return setStatus(t("terrain.scenery.edit.none"));
+  if (!confirm(t("terrain.scenery.edit.confirm", { count: indices.size }))) return;
+  const current = (terrain.scenery.config && terrain.scenery.config.tree_exclusions) || [];
+  const additions = selection.areas.map((area) => area.polygon);
+  for (const index of selection.pointIndices) {
+    if (selection.areaIndices.has(index)) continue;
+    const tree = terrain.sceneryView.trees[index];
+    if (tree) additions.push(sceneryPointExclusion(tree[0], tree[1]));
+  }
+  const next = [...current, ...additions];
+  if (next.length > 2000) return reportError(t("terrain.scenery.edit.limit"));
+  (terrain.undo[stage.label] = terrain.undo[stage.label] || []).push({ sceneryExclusions: structuredClone(current) });
+  terrain.cancelScenerySelection(true);
+  await terrain.setScenery({ tree_exclusions: next }, t("terrain.scenery.edit.didRemove", { count: indices.size }));
+};
+terrain.restoreSceneryTrees = async function () {
+  const stage = state.stage;
+  const current = (terrain.scenery && terrain.scenery.config && terrain.scenery.config.tree_exclusions) || [];
+  if (!stage || !current.length) return;
+  if (!confirm(t("terrain.scenery.edit.restoreConfirm", { count: current.length }))) return;
+  (terrain.undo[stage.label] = terrain.undo[stage.label] || []).push({ sceneryExclusions: structuredClone(current) });
+  terrain.cancelScenerySelection(true);
+  await terrain.setScenery({ tree_exclusions: [] }, t("terrain.scenery.edit.restored"));
+};
+$("scenery-select-trees").onclick = () => terrain.startScenerySelection();
+$("scenery-remove-selected").onclick = () => terrain.removeSelectedSceneryTrees();
+$("scenery-restore-trees").onclick = () => terrain.restoreSceneryTrees();
 // the box in the map's legend (boxes.js), or null when the last build placed none
 terrain.sceneryLegend = function () {
   const v = terrain.sceneryView;
-  const nt = (v && v.trees ? v.trees.length : 0) + planting.count();
+  const nt = this.sceneryVisibleTrees().length + planting.count();
   const nb = v && v.buildings ? v.buildings.length : 0;
   if (!(nt + nb) || terrain.sceneryFor !== state.stage) return null;
   return boxRow("scenery", boxSwatch("background:#43a047"), t("map.box.scenery", { trees: nt, buildings: nb }), t("map.box.scenery.title"));
@@ -1751,9 +1940,13 @@ terrain.sceneryLegend = function () {
 terrain.applyScenery = function () {
   planting.draw();
   const step = onBoxStep();
-  const on = boxOn("scenery") && step && terrain.sceneryFor === state.stage && terrain.sceneryLayer.getLayers().length > 0;
+  const selection = terrain.scenerySelection;
+  const on = (boxOn("scenery") || selection) && step && terrain.sceneryFor === state.stage && terrain.sceneryLayer.getLayers().length > 0;
   if (on) terrain.sceneryLayer.addTo(map);
   else map.removeLayer(terrain.sceneryLayer);
+  const exclusions = terrain.scenery && terrain.scenery.config && terrain.scenery.config.tree_exclusions;
+  if (on && (selection || (exclusions && exclusions.length))) terrain.scenerySelectionLayer.addTo(map);
+  else map.removeLayer(terrain.scenerySelectionLayer);
 };
 
 // the language changed (Settings): what this file drew, drawn again from what it has (no call to the app)
