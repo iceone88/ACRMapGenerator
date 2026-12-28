@@ -1820,9 +1820,9 @@ terrain.drawScenery = function () {
         bubblingMouseEvents: false,
       }).bindTooltip(`${kind || t("terrain.scenery.tree")}${h != null ? ` · ${Math.round(h)} m` : ""}`).addTo(g);
       if (selection && selection.active) {
-        marker.on("mousedown", (e) => L.DomEvent.stopPropagation(e));
+        marker.on("mousedown", (e) => L.DomEvent.stopPropagation(e.originalEvent));
         marker.on("click", (e) => {
-          L.DomEvent.stop(e);
+          L.DomEvent.stop(e.originalEvent);
           const current = terrain.scenerySelection;
           if (!current) return;
           if (current.pointIndices.has(index)) current.pointIndices.delete(index);
