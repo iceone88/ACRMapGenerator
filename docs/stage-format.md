@@ -597,8 +597,8 @@ houses and ground cover add to the installed stage (the builder copies each one'
 [scenery]
 enabled = true
 # trees = true, buildings = true   # turn one off
-# max_distance_m = 60      # near trees (solid) and buildings within this of the road's edge (1-250; the app's "Near
-                           # trees and buildings out to": 1, 15, 30, 60, 100, 150, 250): fewer objects, a lighter stage
+# max_distance_m = 60      # near trees (solid) and buildings within this of the road's edge (5-250; the app's "Near
+                           # trees and buildings out to": 15, 30, 60, 100, 150, 250): fewer objects, a lighter stage
 # far_trees_m = 100        # past max_distance_m, far trees out to this (0-240; 0: none; the app: "Far trees out to",
                            # 100-240): the horizon, found on a 1 m grid,
                            # the game's trees without a collider, placed by reference only
