@@ -1552,6 +1552,9 @@ const GapCard = L.Control.extend({
 new GapCard().addTo(map);
 map.on("click", () => !terrain.adding && terrain.gap.close()); // beside everything
 addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && terrain.scenerySelection) return terrain.cancelScenerySelection();
+});
+addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || terrain.gap.i === null || terrain.adding || rally.adding || planting.adding) return;
   const field = e.target.closest && e.target.closest("input, textarea, select");
   if (!field || terrain.gap.box.contains(field)) terrain.gap.close();
@@ -1838,7 +1841,7 @@ terrain.startScenerySelection = function () {
   terrain.cancelAdd(true);
   rally.closeCard();
   planting.closeCard();
-  terrain.scenerySelection = { pointIndices: new Set(), areaIndices: new Set(), areas: [], rect: null, start: null, move: null, up: null };
+  terrain.scenerySelection = { active: true, pointIndices: new Set(), areaIndices: new Set(), areas: [], rect: null, start: null, move: null, up: null };
   map.dragging.disable();
   map.getContainer().classList.add("scenery-selecting");
   map.on("mousedown", terrain.scenerySelectionDown);
