@@ -1024,6 +1024,11 @@ button.todo:hover { background: var(--todo-hover); border-color: var(--todo-hove
 .roadside-end span { display: block; width: 8px; height: 8px; border: 2px solid; border-radius: 50%; cursor: grab; }
 /* Terrain: trees and buildings from the LiDAR ([scenery]) */
 #scenery-support { margin: 2px 0 4px; font-size: 12px; }
+#scenery-tree-edit { flex-wrap: wrap; margin-top: 4px; }
+#scenery-tree-edit button.active { background: var(--accent); color: #111; border-color: var(--accent); }
+#scenery-selection-help { margin: 3px 0 5px; }
+#map.scenery-selecting { cursor: crosshair; }
+#map.scenery-selecting .leaflet-interactive { cursor: crosshair; }
 #scenery-support .ok { color: #2e9d47; }
 #scenery-support .warning { color: var(--warn); }
 #scenery-box .field input[type="number"] { width: 6em; }
