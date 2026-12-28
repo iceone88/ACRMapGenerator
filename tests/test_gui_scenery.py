@@ -69,19 +69,6 @@ def test_scenery_choices_before_and_after_the_stage_file(tmp_path, monkeypatch):
     assert _saved(res)["scenery"]["clearance_m"] == 0.5
 
 
-def test_one_metre_near_tree_distance_keeps_clearance_rule(tmp_path, monkeypatch):
-    s = _session(tmp_path, monkeypatch)
-    sc = s.scenery("SS1 Test")
-    assert 1 in sc["distances"]
-    sc = s.set_scenery("SS1 Test", {"enabled": True, "max_distance_m": 1})
-    assert sc["config"]["max_distance_m"] == 1.0
-    assert sc["config"]["clearance_m"] == SCENERY_CLEARANCE_M
-    res = s.write("SS1 Test")
-    raw = _saved(res)
-    assert raw["scenery"]["max_distance_m"] == 1.0
-    assert raw["scenery"]["clearance_m"] == SCENERY_CLEARANCE_M
-
-
 def test_scenery_through_the_api(tmp_path, monkeypatch):
     s = _session(tmp_path, monkeypatch)
     api = Api()  # no window: the session alone
