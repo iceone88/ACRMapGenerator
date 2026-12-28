@@ -85,8 +85,7 @@ def _trees_from_canopy(stage, ci, out_dir: Path) -> list[list]:
         for ceiling, window_m in CANOPY_WINDOWS:
             window = max(3, int(round(window_m / res)) | 1)
             band = valid & (smooth >= lower) & (smooth < ceiling)
-            band_heights = np.where(band, smooth, -np.inf)
-            local_max = ndi.maximum_filter(band_heights, size=window, mode="nearest")
+            local_max = ndi.maximum_filter(smooth, size=window, mode="nearest")
             peaks |= band & (smooth >= local_max - 1e-4)
             lower = ceiling
         # Include the uppermost band without a finite upper bound.

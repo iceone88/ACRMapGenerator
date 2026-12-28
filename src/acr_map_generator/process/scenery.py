@@ -321,8 +321,7 @@ def detect_tile(top, gsum, cnt, res: float, kinds=None, grass_lc=None, rock_lc=N
         w = max(3, int(round(window_m / res)) | 1)
         band = tree & (chs >= lower) & (chs < ceiling)
         if band.any():
-            band_heights = np.where(band, chs, -np.inf)
-            local_max = ndi.maximum_filter(band_heights, size=w, mode="nearest")
+            local_max = ndi.maximum_filter(chs, size=w, mode="nearest")
             peaks |= band & (chs >= local_max - 1e-5)
         lower = ceiling
     markers, nt = ndi.label(peaks)
