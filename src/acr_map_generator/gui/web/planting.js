@@ -8,7 +8,7 @@
 const planting = {
   label: null, // the stage whose trees `trees` are
   trees: [], // [{at: [lon, lat], kind, height}]
-  most: 5000,
+  most: 10000,
   layer: L.layerGroup(),
   drawn: null, // the bounds drawn: a stage can have thousands
   adding: null, // {kind, stroke: [trees], dots} with the tool on
