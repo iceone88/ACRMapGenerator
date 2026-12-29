@@ -26,9 +26,9 @@ def test_start_and_finish_use_the_stock_rally_gantry_at_banner_height():
     markers = VISUALS_CONFIG["markers"]
     assert markers["gate_game_height_m"] == 2.5
     assert markers["gate_height_m"] == markers["gate_game_height_m"]
-    _one(r"const double NativeHeightM = 4\\.0;", GAME_GATES)
-    _one(r"public static double GameGateHeightM\\(Toml cfg\\)", GAME_GATES)
-    _one(r"double zScale = GameGateHeightScale\\(cfg\\), height = GameGateHeightM\\(cfg\\);", GAME_GATES)
+    _one(r"const double NativeHeightM = 4\.0;", GAME_GATES)
+    _one(r"public static double GameGateHeightM\(Toml cfg\)", GAME_GATES)
+    _one(r"double zScale = GameGateHeightScale\(cfg\), height = GameGateHeightM\(cfg\);", GAME_GATES)
     _one(r"0, 0, zScale, 0,", GAME_GATES)
     _one(r'\["height_m"\] = Math.Round\(gate.M\[10\] \* NativeHeightM, 2\)', GAME_GATES)
 
