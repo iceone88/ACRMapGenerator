@@ -70,10 +70,13 @@ class PlantedTree(BaseModel):
             raise ValueError(f"a {self.kind}'s height is {lo} to {hi} m, not {self.height}")
         if self.mesh:
             # Import lazily: export.scenery imports this module for planted()/planted_low().
-            from ..export.scenery import GROUND_COVER, HAND_TREES, SHRUBS, TREE_MESHES, stones
+            from ..export.scenery import GROUND_COVER, HAND_TREES, PALETTES, SHRUBS, stones
 
             if self.kind in CROWN:
-                allowed = set(HAND_TREES.get(self.kind, TREE_MESHES))
+                allowed = set(HAND_TREES.get(
+                    self.kind,
+                    {name for palette in PALETTES.values() for name in palette.get(self.kind, [])},
+                ))
             elif self.kind == "bush":
                 allowed = set(SHRUBS)
             elif self.kind == "gravel":
