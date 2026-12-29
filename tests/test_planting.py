@@ -45,7 +45,9 @@ def test_selected_game_mesh_round_trips_without_touching_tree_exclusions():
 
 
 def test_hand_placed_cover_uses_the_selected_game_mesh(monkeypatch):
-    monkeypatch.setattr(ex, "caps", lambda by_ref=False: {"trees": 800, "distant_trees": 0, "grass": 100, "shrub": 100, "stone": 100})
+    monkeypatch.setattr(
+        ex, "caps", lambda by_ref=False: {"trees": 800, "distant_trees": 0, "grass": 100, "shrub": 100, "stone": 100}
+    )
     items = [{"x": 100.0, "y": 100.0, "size": 2.0, "kind": "grass", "mesh": "Dead_Leaves_01"}]
     placed, left = ex.hand_cover(items, lambda points: np.full(len(points), 100.0), by_ref=True)
     assert placed["grass"]
