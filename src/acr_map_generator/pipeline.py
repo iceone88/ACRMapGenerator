@@ -562,9 +562,10 @@ STEPS: list[Step] = [
         ),
         doc="trees and buildings beside the road, found in a classified LiDAR point cloud ([scenery])",
         optional=lambda st: (
-            (st.config.scenery.enabled or bool(
-                st.config.native_ground and st.config.native_ground.ground_cover_under_trees
-            ))
+            (
+                st.config.scenery.enabled
+                or bool(st.config.native_ground and st.config.native_ground.ground_cover_under_trees)
+            )
             and _provider(st, "pointcloud") is not None
         ),
     ),
