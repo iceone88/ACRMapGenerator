@@ -60,12 +60,30 @@ class PlantedTree(BaseModel):
         "bush", "grass", "dry_grass", "tall_grass", "gravel", "stones",
     ]  # fmt: skip
     height: float = Field(ge=min(v[0] for v in LOW.values()), le=MAX_HEIGHT)
+    # Optional exact game mesh selected in Props. None preserves the old palette/random behaviour.
+    mesh: str | None = None
 
     @model_validator(mode="after")
     def _size(self):
         lo, hi = LOW.get(self.kind, (MIN_HEIGHT, MAX_HEIGHT))
         if not lo <= self.height <= hi:
             raise ValueError(f"a {self.kind}'s height is {lo} to {hi} m, not {self.height}")
+        if self.mesh:
+            # Import lazily: export.scenery imports this module for planted()/planted_low().
+            from ..export.scenery import GROUND_COVER, HAND_TREES, SHRUBS, TREE_MESHES, stones
+
+            if self.kind in CROWN:
+                allowed = set(HAND_TREES.get(self.kind, TREE_MESHES))
+            elif self.kind == "bush":
+                allowed = set(SHRUBS)
+            elif self.kind == "gravel":
+                allowed = {n for n in stones() if n.startswith("PebblesMerge")}
+            elif self.kind == "stones":
+                allowed = set(stones())
+            else:
+                allowed = set(GROUND_COVER)
+            if self.mesh not in allowed:
+                raise ValueError(f"{self.kind} mesh {self.mesh!r} is not available for this kind")
         return self
 
     @field_validator("at")
@@ -86,7 +104,7 @@ class PlantingConfig(BaseModel):
 
 def clean(trees) -> list[dict]:
     """Trees as the map sends them, only the stage file's keys."""
-    return [{k: t[k] for k in ("at", "kind", "height") if k in t} for t in json.loads(json.dumps(trees or []))]
+    return [{k: t[k] for k in ("at", "kind", "height", "mesh") if k in t and t[k] is not None} for t in json.loads(json.dumps(trees or []))]
 
 
 def set_text(text: str, trees: list[dict]) -> str:
@@ -103,7 +121,9 @@ def set_text(text: str, trees: list[dict]) -> str:
     block = ""
     if cfg.trees:
         rows = "".join(
-            f'  {{ at = [{t.at[0]:.7f}, {t.at[1]:.7f}], kind = "{t.kind}", height = {t.height:.1f} }},\n'
+            f'  {{ at = [{t.at[0]:.7f}, {t.at[1]:.7f}], kind = "{t.kind}", height = {t.height:.1f}'
+            + (f', mesh = "{t.mesh}"' if t.mesh else "")
+            + " },\n"
             for t in cfg.trees
         )
         block = f"[planting]  # trees planted by hand (3 · Props; docs/stage-format.md)\ntrees = [\n{rows}]\n\n"
@@ -126,11 +146,14 @@ def planted(stage) -> list[dict]:
     """The trees planted by hand as process/scenery.py's: {x, y (working CRS), height, crown_r, kind, planted}."""
     return [
         {"x": round(a, 2), "y": round(b, 2), "height": t.height, "crown_r": round(CROWN[t.kind] * t.height, 2),
-         "kind": t.kind, "planted": True}
+         "kind": t.kind, "planted": True, **({"mesh": t.mesh} if t.mesh else {})}
         for a, b, t in _placed(stage, CROWN)
     ]  # fmt: skip
 
 
 def planted_low(stage) -> list[dict]:
     """The bushes and patches placed by hand (LOW): {x, y (working CRS), size (their `height`), kind}."""
-    return [{"x": round(a, 2), "y": round(b, 2), "size": t.height, "kind": t.kind} for a, b, t in _placed(stage, LOW)]
+    return [
+        {"x": round(a, 2), "y": round(b, 2), "size": t.height, "kind": t.kind, **({"mesh": t.mesh} if t.mesh else {})}
+        for a, b, t in _placed(stage, LOW)
+    ]
