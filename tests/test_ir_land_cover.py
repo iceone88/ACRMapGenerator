@@ -63,6 +63,20 @@ def _reader(out):
     return m, at
 
 
+def test_lidar_tree_crowns_are_painted_as_forest_floor_classes():
+    grid = np.zeros((50, 50), dtype=np.uint8)
+    classes = list(land_cover.CLASSES)
+    trees = [
+        {"x": 110.5, "y": 189.5, "crown_r": 3.0, "kind": "conifer"},
+        {"x": 130.5, "y": 170.5, "crown_r": 2.0, "kind": "broadleaf"},
+    ]
+    written = lc._overlay_tree_floor(grid, classes, trees, "EPSG:3301", "EPSG:3301", 100, 200, 1.0)
+    assert written > 0
+    assert classes[grid[10, 10]] == "forest_conifer"
+    assert classes[grid[29, 30]] == "forest"
+    assert classes[grid[0, 0]] == ""
+
+
 def test_the_map_lies_where_the_ground_does(stage, use, tmp_path):  # noqa: F811
     _made(stage, LAND, use)
     said = lc.write_land_cover(stage.area, tmp_path, OX, OY, POS, TRI)
