@@ -809,7 +809,8 @@ changes are on their way to the game: not saved yet; saved but not in the last b
 
 The ground in the game drawn with the game's own tiling textures instead of the aerial imagery (the app's
 2 · Terrain, Ground look; `native_terrain_texturing.py`). Only the look: heights, triangles and what the car drives on
-stay the same, so a change needs no new build, only installing the stage again (8 · Install says it is out of date).
+stay the same. Most changes need only installing the stage again (8 · Install); `ground_cover_under_trees` also needs
+Build (7) to detect tree crowns and write their ground mask before Install applies the texture.
 
 The app shows one choice: the aerial photo (`enabled = false`), or the game's textures in a regional style, Wales (the
 defaults), Alsace, Monte Carlo or Greece. A style sets `grass`, `dirt`,
@@ -826,6 +827,7 @@ enabled = true
 # rock = "warm"            # the steepest faces: warm (grey), lichen (grey-brown)
 # verge = "gravel"         # the strip beside the road: gravel (Wales), pebbles (Greece)
 # land_cover = true        # open ground by the land cover map: fields, meadows, forest, ... (below; default: false)
+# ground_cover_under_trees = true  # LiDAR tree crowns get forest-floor textures, even when land_cover is off
 # tile_scale = 1.0         # every texture drawn this much larger (0.25-4; the app: 0.5-2)
 # dirt_slope_deg = 35      # ground at least this steep is dirt,
 # rock_slope_deg = 55      # ... at least this steep rock (steeper than dirt)
@@ -839,6 +841,8 @@ otherwise, takes the class of the land cover map ([data-sources.md](data-sources
 green and ripe fields, bare soil, meadow, forest floor, scrub, yards and wetland (`LAND_COVER` in
 `native_terrain_texturing.py`). Banks, steep faces and the verge stay as they are. The textures go with the regional
 style, with Greece's own soil, meadow and needles and Monte Carlo's needles; for a mix of your own, with the style most of it is from.
+
+**Ground cover under trees** (`ground_cover_under_trees`; the tick box "Ground cover under trees"): Build uses the scenery step's LiDAR-detected tree crowns and paints each crown footprint into the Stage IR's ground map as `forest` or `forest_conifer`. With `land_cover = false`, the map contains only the tree-floor masks; with it on, tree masks are added over the ordinary land-cover map. This is a terrain texture, not grass-clump decoration: it changes neither tree placement nor the car's physics. It requires a classified point-cloud source and a Build (7), followed by Install (8).
 
 **In the 3D view** (6 · Build, 3D; the legend's "ground" buttons, "aerial" or "game": it starts in "game" for a stage with
 `enabled = true`, else in "aerial"): the terrain in
