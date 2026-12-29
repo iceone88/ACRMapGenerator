@@ -1382,7 +1382,7 @@ class Session:
 
         st = self._roadside_stage(key)
         return {
-            "trees": [t.model_dump() for t in st.config.planting.trees],
+            "trees": [t.model_dump(exclude_none=True) for t in st.config.planting.trees],
             "most": MAX_TREES,
             # The edit menu consumes the same measured game-asset catalog as the builder.
             "tree_models": {kind: list(names) for kind, names in HAND_TREES.items()}
