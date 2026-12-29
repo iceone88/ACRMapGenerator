@@ -75,16 +75,17 @@ function setMarks(on) {
 // side: those that follow the road, two clicks along it (Side props), under their own caption on the map apart from
 // those put anywhere (Free props)
 const PROP_SETS = [
-  { id: "road-lines", side: true, name: "Road lines", how: "line", kinds: ["guardrail", "parapet", "wire_fence", "wooden_fence", "barbed_net", "crowd_barrier_line", "tape_line", "barbed_wire", "safety_net"] },
-  { id: "road-objects", side: true, name: "Road objects", how: "point", kinds: [] },
-  { id: "rally-lines", cat: "lines", name: "Rally lines", how: "points" },
+  { id: "road-lines", side: true, name: "Guardrails and fences", how: "line", kinds: ["guardrail", "parapet", "wire_fence", "wooden_fence", "barbed_net"] },
+  { id: "road-tapes", side: true, name: "Roadside tapes and nets", how: "line", kinds: ["crowd_barrier_line", "tape_line", "barbed_wire", "safety_net"] },
+  { id: "rally-lines", cat: "lines", name: "Rally tapes and barriers", how: "points" },
   { id: "control", cat: "control", name: "Control signs", how: "point" },
   { id: "safety", cat: "safety", name: "Safety points", how: "point" },
+  { id: "objects", cat: "objects", name: "Objects", how: "point" },
   { id: "course", cat: "course", name: "Course marking", how: "point" },
   { id: "chicane", cat: "chicane", name: "Chicane", how: "point" },
   { id: "vehicles", cat: "vehicles", name: "Vehicles", how: "point" },
   { id: "spectators", cat: "spectators", name: "Spectators", how: "point" },
-  { id: "scenery", cat: "scenery", name: "Houses and scenery", how: "point" },
+  { id: "scenery", cat: "scenery", name: "Objects and scenery", how: "point" },
   { id: "trees", cat: "trees", name: "Trees and plants", how: "plant" },
 ];
 for (const set of PROP_SETS.filter((s) => s.cat)) {
