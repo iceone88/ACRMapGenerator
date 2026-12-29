@@ -16,9 +16,8 @@ import gzip
 import json
 from pathlib import Path
 
-from affine import Affine
-
 import numpy as np
+from affine import Affine
 from scipy import ndimage as ndi
 
 from ..core import manifest, registry
