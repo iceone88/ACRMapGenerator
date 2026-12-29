@@ -870,7 +870,7 @@ def place(
                 continue
             rng = _rng(t["x"], t["y"])
             hand = t.get("planted") and t["kind"] in HAND_TREES
-            name = pick_mesh(HAND_TREES if hand else kinds, t["kind"], t["height"], t["crown_r"], rng)
+            name = t.get("mesh") or pick_mesh(HAND_TREES if hand else kinds, t["kind"], t["height"], t["crown_r"], rng)
             m = TREE_MESHES[name]
             mh, hx, hy = m.height, m.hx, m.hy
             scale = float(np.clip(t["height"] / mh, *SCALE_RANGE))
@@ -1089,12 +1089,13 @@ def hand_cover(items: list[dict], edge: EdgeDistance, by_ref: bool = False) -> t
         if kind not in LOW:
             continue
         rng = _rng(item["x"], item["y"])
+        selected = item.get("mesh")
         if kind == "bush":
-            key, names = "shrub", SHRUBS
+            key, names = "shrub", (selected,) if selected else SHRUBS
             x, y = np.array([item["x"]]), np.array([item["y"]])
         else:
             key, names, per_m2, scales = HAND_COVER[kind]
-            names = names or tuple(stone_meshes)
+            names = (selected,) if selected else (names or tuple(stone_meshes))
             if not names:
                 continue
             radius = size / 2
