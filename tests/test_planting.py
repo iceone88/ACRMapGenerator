@@ -91,6 +91,7 @@ def test_planted_trees_are_built_where_they_are(monkeypatch, enabled):
     )
     obj, _, placed = ex.build_objects(SimpleNamespace(config=cfg), _Flat(), cl, hw, (0.0, 0.0), 0.0, 400.0)
     assert [(t["x"], t["y"]) for t in placed["trees"]] == at[:3]
+    assert placed["trees"][0]["mesh"] == "Blackpine01"
     assert len(placed["buildings"]) == enabled and placed["found"] == enabled
     trees = [i for i in obj["instances"] if "tree" in i["id"]]
     assert len(trees) == 3 and all(abs(i["transform"]["position"][1] - 5.0) < 0.5 for i in trees)
