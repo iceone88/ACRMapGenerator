@@ -236,15 +236,27 @@ body.resizing { cursor: col-resize; user-select: none; }
 .map-tools a.split .caret { position: absolute; right: 0; top: 0; bottom: 0; width: 15px; display: flex; align-items: center;
   justify-content: center; font-size: 12px; color: #333; border-left: 1px solid #ccc; }
 .map-tools a.split .caret:hover { background: #eee; color: #111; }
-.prop-picker { position: fixed; z-index: 1500; width: 230px; max-height: 70vh; overflow: auto; background: var(--panel);
+.prop-picker { position: fixed; z-index: 1500; width: min(470px, calc(100vw - 24px)); max-height: 70vh; overflow: auto; background: var(--panel);
   color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px; box-shadow: 0 2px 12px rgba(0,0,0,.45);
   font: 12px/1.4 Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 6px; }
 .prop-picker[hidden] { display: none; }
 .prop-head { display: flex; flex-direction: column; gap: 2px; }
 .prop-sub { font: 600 9px/1 system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--muted, #999); }
 .prop-list { display: flex; flex-direction: column; gap: 2px; }
-.prop-item { display: flex; align-items: center; gap: 8px; text-align: left; padding: 4px 6px; }
+.prop-item { display: flex; align-items: center; gap: 8px; text-align: left; padding: 4px 6px; min-width: 0; }
+.prop-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .prop-item svg { width: 18px; height: 18px; flex: none; }
+.prop-columns { display: grid; grid-template-columns: minmax(112px, .8fr) minmax(170px, 1.2fr); gap: 8px; min-height: 0; }
+.prop-categories, .prop-models { display: flex; flex-direction: column; gap: 3px; min-height: 0; overflow-y: auto; max-height: 54vh; }
+.prop-category { text-align: left; padding: 7px 8px; }
+.prop-category::after { content: "›"; float: right; color: var(--muted); }
+.prop-category.on { border-color: var(--accent); background: var(--sel); }
+.prop-model-column { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.prop-model-column input { width: 100%; box-sizing: border-box; }
+@media (max-width: 560px) {
+  .prop-picker { width: min(360px, calc(100vw - 16px)); }
+  .prop-columns { grid-template-columns: minmax(92px, .7fr) minmax(145px, 1.3fr); }
+}
 .map-tools a.split .strip { position: absolute; left: 4px; right: 19px; bottom: 2px; height: 3px; border-radius: 2px; }
 .roadside-card svg { display: block; width: 100%; height: auto; margin: 6px 0; border-radius: 4px; background: #9ec5e8; }
 .roadside-name { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; font-size: 13px; }
