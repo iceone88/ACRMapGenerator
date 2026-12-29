@@ -591,7 +591,35 @@ rally.card = function (i) {
       if (!own) rows.splice(1, 0, el("div", { className: "muted small", textContent: t("props.card.livery.none") }));
     } else if (o.kind === "house" || o.kind === "arch") {
       const pick = el("select");
-      for (const model of names) pick.append(el("option", { value: model, textContent: rally.modelName(model) }));
+      if (o.kind === "house") {
+        const regions = [
+          { label: "Sweden", prefixes: ["SweVar"] },
+          { label: "France / Alsace", prefixes: ["FraSav"] },
+          { label: "Greece", prefixes: ["GreLou", "GreTar"] },
+          { label: "Monte Carlo", prefixes: ["MonBol", "MonCol", "MonSis"] },
+          { label: "Italy / Livigno", prefixes: ["ItaLiv"] },
+          { label: "Wales", prefixes: ["WalCom"] },
+        ];
+        const used = new Set();
+        for (const region of regions) {
+          const found = names.filter((name) => region.prefixes.some((prefix) => name.startsWith(prefix)));
+          if (!found.length) continue;
+          const group = el("optgroup", { label: region.label });
+          for (const model of found) {
+            used.add(model);
+            group.append(el("option", { value: model, textContent: rally.modelName(model) }));
+          }
+          pick.append(group);
+        }
+        const legacy = names.filter((name) => !used.has(name));
+        if (legacy.length) {
+          const group = el("optgroup", { label: "Existing presets" });
+          for (const model of legacy) group.append(el("option", { value: model, textContent: rally.modelName(model) }));
+          pick.append(group);
+        }
+      } else {
+        for (const model of names) pick.append(el("option", { value: model, textContent: rally.modelName(model) }));
+      }
       pick.value = look.model;
       pick.onchange = () => {
         change({ model: pick.value }, "props.did.model");
