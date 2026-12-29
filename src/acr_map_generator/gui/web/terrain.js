@@ -205,12 +205,14 @@ terrain.applyShow = function () {
   terrain.legend(); // the view's own rows gone (the Stage IR's), and back from 3D (it hid the legend) at once
   const built = terrain.view && terrain.view.built;
   terrain.addButtons().forEach((b) => b.classList.toggle("disabled", !built || k === "3d"));
+  if (nativeGround.applyCoverPatches) nativeGround.applyCoverPatches();
 };
 // back to the map alone (leaving the step, or no stage chosen); the choice stays for the next stage
 terrain.clearShow = function () {
   for (const g of Object.values(lidarLayers)) map.removeLayer(g);
   if (terrain.on3d) set3d(false);
   terrain.on3d = false;
+  if (nativeGround.applyCoverPatches) nativeGround.applyCoverPatches();
 };
 for (const b of document.querySelectorAll("#terrain-views button")) b.onclick = () => terrain.setShow(b.dataset.tview);
 
