@@ -378,6 +378,9 @@ COVER_SCALE = {
     "SpruceDebriSweden_01": (6.0, 9.5), "SpruceDebriSweden_02": (6.0, 9.5), "BareBushSweden_02": (5.1, 8.4),
 }  # fmt: skip
 SHRUBS = ("Boxthorn01", "Boxthorn02", "Boxthorn03")  # bushes: the game's boxthorn (MESHES), scaled to their height
+SHRUBS_BY_PALETTE = {
+    "boreal": (*SHRUBS, "Blackpine07", "Blackpine08", "Silverbirch08", "Larch03"),
+}  # small game saplings give the LiDAR's boreal scrub more than one bush shape
 GRASS_SCALE = (0.8, 1.25)
 SHRUB_SCALE = (0.2, 1.0)
 MIN_FIT = 0.5  # a clump too close to the road is made smaller to clear it, down to this of its smallest scale
@@ -1240,10 +1243,11 @@ def place_cover(
             ext = np.array([stone_meshes[n][1:3] for n in mesh_names])[mesh] / 2
             s = (STONE_SIZE[0] + u_scale * (STONE_SIZE[1] - STONE_SIZE[0])) / np.maximum(ext.max(axis=1) * 2, 1e-3)
         else:
-            mesh_names = list(SHRUBS)
-            mesh = np.minimum((u_mesh * len(SHRUBS)).astype(int), len(SHRUBS) - 1)
-            ext = np.array([(TREE_MESHES[n].hx, TREE_MESHES[n].hy) for n in SHRUBS])[mesh]
-            mh = np.array([TREE_MESHES[n].height for n in SHRUBS])[mesh]
+            shrub_names = SHRUBS_BY_PALETTE.get(style, SHRUBS)
+            mesh_names = list(shrub_names)
+            mesh = np.minimum((u_mesh * len(mesh_names)).astype(int), len(mesh_names) - 1)
+            ext = np.array([(TREE_MESHES[n].hx, TREE_MESHES[n].hy) for n in mesh_names])[mesh]
+            mh = np.array([TREE_MESHES[n].height for n in mesh_names])[mesh]
             s = np.clip(np.maximum(q[:, 3], SHRUB_MIN_H) / mh, *SHRUB_SCALE)
         # the box clears the road at the yaw drawn: one query for them all (a clump at 0.5 m, a bush as a tree)
         step = BOX_STEP if kind == "shrub" else 0.5
