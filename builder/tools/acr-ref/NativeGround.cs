@@ -34,7 +34,7 @@ internal static partial class NativeGround   // partial: NativeGround.Relief.cs,
     }
 
     internal sealed record Config(string Path, string Default, double TileScale, int Seed, double PatchM, Dictionary<string, Class> Classes,
-                                  bool LandCover = false, Blend? Blend = null)   // LandCover: NativeGround.Cover.cs; Blend: NativeGround.Blend.cs
+                                  bool LandCover = false, bool TreeFloor = false, Blend? Blend = null)   // Cover: NativeGround.Cover.cs; Blend: NativeGround.Blend.cs
     {
         /// Classes with a slope threshold, steepest first.
         public IEnumerable<Class> BySlope => Classes.Values.Where(c => c.SlopeDeg is not null).OrderByDescending(c => c.SlopeDeg);
@@ -78,7 +78,8 @@ internal static partial class NativeGround   // partial: NativeGround.Relief.cs,
         var blend = BlendOf(t) is { } b && classes[def] is { Material: null, Codes.Length: 0, SlopeDeg: null } ? b : null;
         if (blend is not null) MarkMixed(classes, blend, Num("blend_steepest_deg") ?? 60);
         return _loaded[path] = new Config(path, def, scale, (int)(Num("seed") ?? 1), Math.Max(1, Num("patch_m") ?? 20), classes,
-                                          CoverOn(path, s.GetValueOrDefault("land_cover")), blend);
+                                          CoverOn(path, s.GetValueOrDefault("land_cover")),
+                                          CoverOn(path, s.GetValueOrDefault("tree_floor")), blend);
     }
 
     /// Adds the classes' surface codes to the ground looks (GroundLooks.Target sends a code's triangles to its lining's
