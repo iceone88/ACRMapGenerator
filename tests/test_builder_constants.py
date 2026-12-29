@@ -2,6 +2,7 @@
 thing: read from the builder's source, so that changing one side alone fails here instead of in the game."""
 
 import re
+import tomllib
 from pathlib import Path
 
 from acr_map_generator.core.placement import MIN_AFTER_STOP_M
@@ -10,12 +11,26 @@ from acr_map_generator.install import sky_date
 
 BUILDER = Path(__file__).parents[1] / "builder"
 STAGE_BUILD = (BUILDER / "tools" / "acr-ref" / "StageBuild.cs").read_text(encoding="utf-8")
+VISUALS_CONFIG = tomllib.loads((BUILDER / "config" / "visuals.toml").read_text(encoding="utf-8"))
+GAME_GATES = (BUILDER / "tools" / "acr-ref" / "Visuals.GameGates.cs").read_text(encoding="utf-8")
 
 
 def _one(pattern: str, text: str) -> re.Match:
     found = list(re.finditer(pattern, text))
     assert len(found) == 1, f"{pattern!r}: {len(found)} matches in the builder's source (expected one)"
     return found[0]
+
+
+def test_start_and_finish_use_the_stock_rally_gantry_at_banner_height():
+    """The stock ACR gantry is the start/finish banner; scale only its vertical axis to 2.5 m."""
+    markers = VISUALS_CONFIG["markers"]
+    assert markers["gate_game_height_m"] == 2.5
+    assert markers["gate_height_m"] == markers["gate_game_height_m"]
+    _one(r"const double NativeHeightM = 4\\.0;", GAME_GATES)
+    _one(r"public static double GameGateHeightM\\(Toml cfg\\)", GAME_GATES)
+    _one(r"double zScale = GameGateHeightScale\\(cfg\\), height = GameGateHeightM\\(cfg\\);", GAME_GATES)
+    _one(r"0, 0, zScale, 0,", GAME_GATES)
+    _one(r'\["height_m"\] = Math.Round\(gate.M\[10\] \* NativeHeightM, 2\)', GAME_GATES)
 
 
 def test_the_oodle_library_expected_is_the_one_of_the_cue4parse_used():
