@@ -114,9 +114,9 @@ def _overlay_tree_floor(
     cell: float,
 ) -> int:
     """Paint detected tree crowns into the land-cover grid as forest-floor classes."""
+    from pyproj import CRS, Transformer
     from rasterio.features import rasterize
     from rasterio.transform import from_origin
-    from pyproj import CRS, Transformer
 
     names = {name: i for i, name in enumerate(classes)}
     broadleaf = names.get("forest")
@@ -227,7 +227,7 @@ def write_land_cover(
                 if has_land_cover:
                     grid[beside] = 0
         except (OSError, ValueError, TypeError):
-            trees = []
+            pass
     if not grid.any():
         return None
 
