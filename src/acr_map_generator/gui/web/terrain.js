@@ -859,7 +859,7 @@ terrain.pickerGroups = function (set) {
       const options = Object.keys(models[kind] || {}).map((model) => ({ kind, model, label: model }));
       if (options.length) groups.push({ id, name, items: options });
     }
-    return groups;
+    return groups.length ? groups : null;
   }
   // Other rally categories can also have exact game model variants (vehicles, signs, and course markers).
   // Only make a second pane when the selected category actually has model choices.
