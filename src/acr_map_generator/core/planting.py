@@ -109,7 +109,10 @@ class PlantingConfig(BaseModel):
 
 def clean(trees) -> list[dict]:
     """Trees as the map sends them, only the stage file's keys."""
-    return [{k: t[k] for k in ("at", "kind", "height", "mesh") if k in t and t[k] is not None} for t in json.loads(json.dumps(trees or []))]
+    return [
+        {k: t[k] for k in ("at", "kind", "height", "mesh") if k in t and t[k] is not None}
+        for t in json.loads(json.dumps(trees or []))
+    ]
 
 
 def set_text(text: str, trees: list[dict]) -> str:
