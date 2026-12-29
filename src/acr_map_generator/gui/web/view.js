@@ -252,6 +252,17 @@ const Tools = L.Control.extend({
   },
 });
 new Tools().addTo(map);
+
+// The Props tool sets can exceed a short map viewport (especially Free props: scenery and trees are last).
+// Keep the full toolbar reachable inside the map and update its height when the map/profile is resized.
+const mapToolsElement = document.querySelector(".map-tools");
+const fitMapTools = () => {
+  if (!mapToolsElement) return;
+  mapToolsElement.style.maxHeight = `${Math.max(80, map.getSize().y - 20)}px`;
+};
+fitMapTools();
+map.on("resize", fitMapTools);
+new ResizeObserver(fitMapTools).observe(map.getContainer());
 // the map tools' captions and titles in the language chosen (those set as things change: updateTools)
 function labelTools() {
   for (const c of document.querySelectorAll(".map-tools .tools-cap")) c.textContent = t(c.dataset.cap);
