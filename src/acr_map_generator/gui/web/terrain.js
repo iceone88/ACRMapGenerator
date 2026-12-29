@@ -768,6 +768,13 @@ terrain.closePicker = function () {
   terrain.picker.hidden = true;
   terrain.rowCard.hidden = true;
   document.removeEventListener("mousedown", terrain.pickerAway, true);
+  document.removeEventListener("keydown", terrain.pickerKeydown, true);
+};
+terrain.pickerKeydown = (e) => {
+  if (e.key !== "Escape" || terrain.picker.hidden) return;
+  e.preventDefault();
+  e.stopPropagation();
+  terrain.closePicker();
 };
 terrain.pickerAway = (e) => {
   if (!terrain.picker.contains(e.target) && !e.target.closest(".caret")) terrain.closePicker();
@@ -941,6 +948,7 @@ terrain.openPicker = function (set, at) {
   const q = p.querySelector("input");
   if (q) q.focus();
   document.addEventListener("mousedown", terrain.pickerAway, true);
+  document.addEventListener("keydown", terrain.pickerKeydown, true);
 };
 
 // the kinds an older stage file has the build place by the rules (turned on, none placed)
