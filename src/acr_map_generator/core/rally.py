@@ -78,6 +78,9 @@ HAND_KINDS = (
     "corner_cut",
     "service_car",
 )  # kinds with no rule in a group that has them: placing it keeps these
+# The measured game house catalog also validates exact mesh names selected in the Props editor.
+from ..export.game_assets import HOUSES as GAME_HOUSES
+
 # the kinds there are several of: kind -> model (a board's number, an arrow's way) -> the colours the game has it in. Without a model or a
 # color: the first; an ambulance without a model: LIVERY's
 MODELS: dict[str, dict[str, tuple[str, ...]]] = {
@@ -119,6 +122,14 @@ MODELS: dict[str, dict[str, tuple[str, ...]]] = {
             "wales_stable",
         )
     },  # fmt: skip
+    # The exact game mesh names make every build-safe measured building selectable without replacing old aliases.
+    "house": {
+        **{
+            name: ()
+            for name, mesh in GAME_HOUSES.items()
+            if mesh.tris <= 10000 and not name.startswith("SpaSav")
+        },
+    },
     # the gantry over the road, in one of the game's looks; its width follows the road's
     "arch": {v: () for v in ("acr", "sweden", "sweden_crest", "wales", "alsace", "monte_carlo", "greece")},
     "boulder": {v: () for v in ("1m", "2m", "3m")},  # across
