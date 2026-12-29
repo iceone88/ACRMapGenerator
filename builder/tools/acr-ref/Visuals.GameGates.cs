@@ -17,14 +17,29 @@ internal static partial class Visuals
     /// the game's meshes (6m: legs at |x| 3..4 m, |y| <= 0.25 m; 9m: 4.5..5.5 m).
     const double LegWidthCm = 100, LegDepthCm = 25;
 
+    // The stock rally gantry beam is about 4 m above its feet. The requested fly banner is lower,
+    // so scale only mesh Z; the road-spanning width and both leg footprints stay unchanged.
+    const double NativeHeightM = 4.0;
+
     /// EdgeZ: the gate's lower edge (cm); M's origin starts there, AddGameGates lowers it to the ground under the legs.
     /// Clear: half the clear width in mesh X (cm).
     public sealed record GameGate(string Id, string Mesh, string Material, double[] M, string Fit, double EdgeZ, double Clear);
 
     public static bool GameGatesOn(Toml cfg) => cfg["markers"].ContainsKey("gate_game_mesh");
 
+    /// Desired height of the stock ACR start/finish gantry. Old configs without this key keep its native height.
+    public static double GameGateHeightM(Toml cfg)
+    {
+        double height = cfg["markers"].ContainsKey("gate_game_height_m") ? cfg.Num("markers", "gate_game_height_m") : NativeHeightM;
+        if (double.IsNaN(height) || double.IsInfinity(height) || height < 1.5 || height > NativeHeightM)
+            throw new InvalidDataException("[markers] gate_game_height_m must be between 1.5 and 4.0 m");
+        return height;
+    }
+
+    public static double GameGateHeightScale(Toml cfg) => GameGateHeightM(cfg) / NativeHeightM;
+
     /// How far below the gate's lower edge the feet may go to reach the ground under the lower leg ([markers]
-    /// gate_game_max_sink_m, cm): the beam (4 m above the feet) stays that much less above the road.
+    /// gate_game_max_sink_m, cm): the beam stays that much less above the road; its height uses gate_game_height_m.
     public static double MaxSinkCm(Toml cfg) => cfg["markers"].ContainsKey("gate_game_max_sink_m") ? cfg.Num("markers", "gate_game_max_sink_m") * 100 : 0;
 
     /// The gantry at the start and at the finish gate: the narrowest [markers] gate_game_widths_m whose clear width takes
@@ -46,10 +61,13 @@ internal static partial class Visuals
             double need = len / 100 + 2 * margin;
             double w = widths.FirstOrDefault(x => x >= need, widths[^1]);
             double sx = Math.Max(1, need / w), ux = dx / len, uy = dy / len, edge = Math.Min(L.Z, R.Z);
-            // Y = Z x X keeps the determinant positive (the placer takes no mirrored instance)
-            double[] m = [sx * ux, sx * uy, 0, 0, -uy, ux, 0, 0, 0, 0, 1, 0, (L.X + R.X) / 2, (L.Y + R.Y) / 2, edge, 1];
+            double zScale = GameGateHeightScale(cfg), height = GameGateHeightM(cfg);
+            // Y = Z x X keeps the determinant positive (the placer takes no mirrored instance).
+            // Scale only Z: the gate width, orientation, leg spacing and ground-footprint stay unchanged.
+            double[] m = [sx * ux, sx * uy, 0, 0, -uy, ux, 0, 0, 0, 0, zScale, 0, (L.X + R.X) / 2, (L.Y + R.Y) / 2, edge, 1];
             list.Add(new(GatePrefix + type, string.Format(CultureInfo.InvariantCulture, pattern, w), mat, m,
-                         $"gate {len / 100:0.0} m + 2 x {margin:0.0} m -> {w:0} m gantry" + (sx > 1 ? $" stretched x{sx:0.00}" : ""), edge, w * 50));
+                         $"gate {len / 100:0.0} m + 2 x {margin:0.0} m -> {w:0} m gantry; {height:0.0} m high (Z x{zScale:0.000})" +
+                         (sx > 1 ? $" stretched X x{sx:0.00}" : ""), edge, w * 50));
         }
         return list;
     }
@@ -95,6 +113,7 @@ internal static partial class Visuals
             rep[gate.Id] = new JsonObject
             {
                 ["mesh"] = gate.Mesh, ["material"] = gate.Material, ["fit"] = gate.Fit,
+                ["height_m"] = Math.Round(gate.M[10] * NativeHeightM, 2), ["vertical_scale"] = Math.Round(gate.M[10], 3),
                 ["foot_z_cm"] = Math.Round(foot, 1),
                 ["feet"] = $"{(gate.EdgeZ - foot) / 100:0.00} m below the gate's lower edge (at most {maxSink / 100:0.0}); left leg {Leg(under[0])}, right leg {Leg(under[1])}",
                 ["placed"] = ok ? "by reference" : $"NOT placed: {why}",
