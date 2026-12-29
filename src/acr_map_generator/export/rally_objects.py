@@ -292,7 +292,9 @@ HOUSE_MODELS = {
 }  # fmt: skip
 # Keep the compact legacy aliases above for existing stage files, and expose every other measured, build-safe
 # whole-building mesh by its exact game asset name. Background-only and over-budget meshes stay out.
-HOUSE_MODELS.update({name: name for name, mesh in HOUSES.items() if mesh.tris <= 10000 and not name.startswith("SpaSav")})
+HOUSE_MODELS.update(
+    {name: name for name, mesh in HOUSES.items() if mesh.tris <= 10000 and not name.startswith("SpaSav")}
+)
 HOUSE_SINK = 0.1  # m a house's foundation reaches below the lowest ground under its corners
 GANTRIES = PROPS + "Gantries/"
 # MODELS["arch"] -> the gantry's material (MI_RallyGantry...), as the builder's start and finish gates have them
