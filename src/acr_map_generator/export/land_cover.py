@@ -139,10 +139,7 @@ def _overlay_tree_floor(
         cls = conifer if any(word in kind for word in ("conifer", "pine", "spruce", "fir")) else broadleaf
         if cls is None:
             cls = conifer
-        ring = [
-            [x + radius * np.cos(a), y + radius * np.sin(a)]
-            for a in np.linspace(0.0, 2.0 * np.pi, 25)
-        ]
+        ring = [[x + radius * np.cos(a), y + radius * np.sin(a)] for a in np.linspace(0.0, 2.0 * np.pi, 25)]
         shapes.append(({"type": "Polygon", "coordinates": [ring]}, cls))
     if not shapes:
         return 0
@@ -235,7 +232,11 @@ def write_land_cover(
     folder.mkdir(parents=True, exist_ok=True)
     data = gzip.compress(grid.tobytes(), 9, mtime=0)
     (folder / "cover.u8.gz").write_bytes(data)
-    source = {"provider": "LiDAR tree crowns", "title": "Detected LiDAR tree crowns", "attribution": "Tree crown footprints"}
+    source = {
+        "provider": "LiDAR tree crowns",
+        "title": "Detected LiDAR tree crowns",
+        "attribution": "Tree crown footprints",
+    }
     if has_land_cover:
         layer = manifest.load(area)["layers"]["landuse"]
         source = {"provider": layer["provider"], "title": layer["title"], "attribution": layer["attribution"]}
@@ -256,5 +257,7 @@ def write_land_cover(
     if tree_floor_cells:
         print(f"  land cover: tree-floor mask {tree_floor_cells} cells")
     if by:
-        print(f"  land cover: {', '.join(f'{k} {v / 10000:.1f} ha' for k, v in by.items())} ({len(data) / 1024:.0f} KB)")
+        print(
+            f"  land cover: {', '.join(f'{k} {v / 10000:.1f} ha' for k, v in by.items())} ({len(data) / 1024:.0f} KB)"
+        )
     return {"manifest": "render/land_cover/manifest.json", "source": source["provider"], "area_m2": by}
