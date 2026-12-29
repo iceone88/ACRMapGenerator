@@ -92,6 +92,27 @@ def test_every_kind_has_a_group_and_a_piece():
     assert set(KINDS) - {"tape", "spectator"} - set(rally.MODELS) | several == set(ro.PIECES)
 
 
+def test_all_build_safe_game_buildings_are_selectable_and_reach_stage_ir():
+    from acr_map_generator.export.game_assets import HOUSES
+
+    eligible = {name for name, mesh in HOUSES.items() if mesh.tris <= 10000 and not name.startswith("SpaSav")}
+    assert eligible <= set(rally.MODELS["house"])
+    assert eligible <= set(ro.HOUSE_MODELS)
+    assert all(f"house_{name}" in ro.PIECES for name in eligible)
+    for name in ("SweVarBarnB", "FraSavBldCabinB", "MonBolHouseD", "ItaLivGeneric02", "GreLouBldShedA"):
+        assert name in eligible
+        assert RallyObject(kind="house", at=(2.0, 48.0), model=name).model == name
+
+    objects, _ = ro.build(
+        [{"kind": "house", "xy": (150.0, 12.0), "heading": 180.0, "model": "SweVarBarnB"}],
+        road(),
+        (0.0, 0.0),
+    )
+    assert objects is not None
+    assert len(objects["instances"]) == 1
+    assert objects["instances"][0]["template"] == ro.PREFIX + "house_SweVarBarnB"
+
+
 def test_the_scenery_put_by_hand_stands_on_the_ground_and_an_arch_across_the_road():
     s = np.arange(0, 201.0)
     cl = np.column_stack([s, np.zeros_like(s), np.full(len(s), 100.0)])
