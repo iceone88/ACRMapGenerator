@@ -128,11 +128,9 @@ MODELS: dict[str, dict[str, tuple[str, ...]]] = {
     "fallen_branch": {v: () for v in ("2m", "3m")},  # long
 }
 # Add measured, build-safe game house meshes without replacing the legacy aliases used by old stages.
-MODELS["house"].update({
-    name: ()
-    for name, mesh in GAME_HOUSES.items()
-    if mesh.tris <= 10000 and not name.startswith("SpaSav")
-})
+MODELS["house"].update(
+    {name: () for name, mesh in GAME_HOUSES.items() if mesh.tris <= 10000 and not name.startswith("SpaSav")}
+)
 # the countries whose ambulance the game has, and the nearest in looks for others
 OWN_LIVERY = {
     "FR": "france", "MC": "monte_carlo", "GR": "greece", "ES": "spain", "GB": "wales", "FI": "finland", "SE": "sweden",
