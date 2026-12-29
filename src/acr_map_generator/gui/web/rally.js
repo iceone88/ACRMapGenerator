@@ -305,7 +305,12 @@ const rallyPicture = (kind) =>
     ? `<svg viewBox="2 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${SIGN_ART[kind]}</svg>`
     : `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[kind]}</svg>`;
 rally.last = {}; // kind -> {model, color} chosen last on a card
-rally.modelName = (model) => (/^\d/.test(model) ? model : t(`props.model.${model}`)); // a board's number is its name
+rally.modelName = (model) => {
+  if (/^\d/.test(model)) return model; // a board's number is its name
+  const key = `props.model.${model}`;
+  const label = t(key);
+  return label && label !== key ? label : model; // untranslated game assets keep their exact mesh name
+};
 // an object's size, shape and colour from above: its model's and its paint's where its kind has several
 rally.looks = function (o) {
   const d = RALLY[o.kind];
