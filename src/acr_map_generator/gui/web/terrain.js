@@ -853,6 +853,20 @@ terrain.pickerGroups = function (set) {
     }
     return groups;
   }
+  // Other rally categories can also have exact game model variants (vehicles, signs, and course markers).
+  // Only make a second pane when the selected category actually has model choices.
+  if (set.cat && rally.data?.models) {
+    const modelCatalog = rally.data.models;
+    const groups = set.kinds
+      .map((kind) => {
+        const models = Object.keys(modelCatalog[kind] || {});
+        return models.length
+          ? { id: kind, name: ROADSIDE[kind].name, items: meshItems(kind, models) }
+          : null;
+      })
+      .filter(Boolean);
+    if (groups.length) return groups;
+  }
   return null;
 };
 terrain.openPicker = function (set, at) {
