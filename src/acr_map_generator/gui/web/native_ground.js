@@ -21,6 +21,8 @@ nativeGround.render = function (o) {
   if (!o) return;
   if (nativeGround.label !== o.label) {
     nativeGround.cancelCoverPaint(true);
+    map.removeLayer(nativeGround.coverLayer);
+    nativeGround.coverLayer.clearLayers();
     nativeGround.label = o.label;
     nativeGround.data = null;
     nativeGround.load(o);
@@ -235,7 +237,11 @@ function ngPaint(d, c) {
     kind.append(el("option", { value, textContent: t(`terrain.ground.paint.${value}`) }));
   kind.value = nativeGround.paintKind;
   kind.onchange = () => { nativeGround.paintKind = kind.value; };
-  const start = el("button", { type: "button", textContent: t(active ? "terrain.ground.paint.stop" : "terrain.ground.paint.start") });
+  const start = el("button", {
+    type: "button",
+    textContent: t(active ? "terrain.ground.paint.stop" : "terrain.ground.paint.start"),
+    disabled: terrain.show === "3d",
+  });
   start.classList.toggle("active", active);
   start.onclick = () => active ? nativeGround.cancelCoverPaint() : nativeGround.startCoverPaint();
   const clear = el("button", { type: "button", textContent: t("terrain.ground.paint.clear"), disabled: !patches.length });
@@ -358,12 +364,14 @@ nativeGround.coverDown = function (e) {
 
 nativeGround.addCoverPatch = function (patch) {
   const o = state.stage;
-  nativeGround.coverQueue = nativeGround.coverQueue.then(async () => {
+  nativeGround.coverQueue = nativeGround.coverQueue.catch(() => {}).then(async () => {
     if (!o || state.stage !== o) return;
     const current = (nativeGround.data && nativeGround.data.config && nativeGround.data.config.cover_patches) || [];
     if (current.length >= 500) return reportError(t("terrain.ground.paint.limit"));
-    (terrain.undo[o.label] = terrain.undo[o.label] || []).push({ groundPatches: structuredClone(current) });
     await nativeGround.set({ enabled: true, land_cover: true, cover_patches: [...current, patch] }, o);
+    const saved = (nativeGround.data && nativeGround.data.config && nativeGround.data.config.cover_patches) || [];
+    if (saved.length !== current.length + 1) return;
+    (terrain.undo[o.label] = terrain.undo[o.label] || []).push({ groundPatches: structuredClone(current) });
     setStatus(t("terrain.ground.paint.saved"));
   });
   return nativeGround.coverQueue;
@@ -374,11 +382,14 @@ nativeGround.clearCoverPatches = function () {
   const current = (nativeGround.data && nativeGround.data.config && nativeGround.data.config.cover_patches) || [];
   if (!o || !current.length) return;
   if (!confirm(t("terrain.ground.paint.clearConfirm", { count: current.length }))) return;
-  nativeGround.coverQueue = nativeGround.coverQueue.then(async () => {
+  nativeGround.coverQueue = nativeGround.coverQueue.catch(() => {}).then(async () => {
     if (state.stage !== o) return;
     const latest = (nativeGround.data && nativeGround.data.config && nativeGround.data.config.cover_patches) || [];
-    (terrain.undo[o.label] = terrain.undo[o.label] || []).push({ groundPatches: structuredClone(latest) });
+    if (!latest.length) return;
     await nativeGround.set({ cover_patches: [] }, o);
+    const saved = (nativeGround.data && nativeGround.data.config && nativeGround.data.config.cover_patches) || [];
+    if (saved.length) return;
+    (terrain.undo[o.label] = terrain.undo[o.label] || []).push({ groundPatches: structuredClone(latest) });
   });
 };
 
