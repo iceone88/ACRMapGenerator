@@ -12,7 +12,7 @@ paint_codes = ["RoadLine"]
 spacing_m = 15          # edge posts along both gate edges
 post_width_m = 0.3
 post_height_m = 1.2
-gate_height_m = 5       # start / finish gate posts and banner
+gate_height_m = 2.5     # procedural fallback: start / finish posts and banner, matching the requested fly-banner height
 # fork extension, IR stages with [objects] game_mesh_by_reference: the start and finish gates are the game's own rally
 # gantry placed by reference instead of the posts and banner (DR2 stages unaffected). gate_game_mesh: {0} = the clear
 # width between its legs (m), the narrowest of gate_game_widths_m that takes the gate plus gate_game_margin_m each side
@@ -21,7 +21,8 @@ gate_height_m = 5       # start / finish gate posts and banner
 gate_game_mesh = "/Game/Props/RallyProps/Gantries/SM_RallyGantry{0}m"
 gate_game_widths_m = [6, 7, 8, 9]
 gate_game_margin_m = 0.5
-gate_game_max_sink_m = 1.5   # the feet go down to the ground under the lower leg, at most this below the road's lower edge (the beam is 4 m above them)
+gate_game_height_m = 2.5   # stock ACR RallyGantry target height (m); builder scales only its vertical axis
+gate_game_max_sink_m = 1.5   # the feet go down to the ground under the lower leg, at most this below the road's lower edge
 gate_game_material = "/Game/Props/RallyProps/Gantries/MI_RallyGantryAcr"
 
 [materials]
