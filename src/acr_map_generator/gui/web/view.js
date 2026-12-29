@@ -240,7 +240,7 @@ const Tools = L.Control.extend({
     for (const [id, caption, side] of [["tools-props-side", "map.tools.propsSide", true], ["tools-props", "map.tools.propsFree", false]]) {
       group(id, caption);
       for (const set of PROP_SETS.filter((s) => s.kinds.length && !!s.side === side)) {
-        const b = mk(`tool-set-${set.id}`, set.kinds[0], "", "", (e) => (e.target.closest(".caret") ? terrain.openPicker(set, b) : terrain.startAdd(b.dataset.add)));
+        const b = mk(`tool-set-${set.id}`, set.kinds[0], "", "", (e) => (e.target.closest(".caret") ? terrain.openPicker(set, b) : terrain.startAdd(b.dataset.add, b.dataset.model || null)));
         b.dataset.set = set.id;
         b.classList.add("split");
       }
