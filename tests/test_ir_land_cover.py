@@ -96,6 +96,25 @@ def test_the_map_lies_where_the_ground_does(stage, use, tmp_path):  # noqa: F811
     assert set(said["area_m2"]) == {"crop", "forest", "yard"}
 
 
+def test_tree_floor_option_can_write_only_tree_crowns(stage, use, tmp_path):  # noqa: F811
+    _made(stage, LAND, use)
+    folder = stage.area.data_dir / "scenery"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "trees.json").write_text(
+        json.dumps({
+            "crs": stage.area.crs,
+            "trees": [{"x": 1200.0, "y": 1000.0, "crown_r": 8.0, "kind": "conifer"}],
+        }),
+        encoding="utf-8",
+    )
+    lc.write_land_cover(
+        stage.area, tmp_path, OX, OY, POS, TRI, include_land_cover=False, tree_floor=True
+    )
+    _, at = _reader(tmp_path)
+    assert at(1200, 1000) == "forest_conifer"
+    assert at(925, 950) == ""  # the surrounding field map is not applied in tree-floor-only mode
+
+
 def test_the_same_map_is_the_same_file(stage, use, tmp_path):  # noqa: F811
     _made(stage, LAND, use)
     for n in "ab":
