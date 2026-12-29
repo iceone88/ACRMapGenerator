@@ -110,7 +110,8 @@ def test_props_picker_separates_the_game_assets_by_what_they_are():
     assert category("bales") == {"hay_bale", "hay_bale_standing", "straw_bale", "straw_bale_standing"}
     assert category("branches") == {"fallen_branch"}
     assert category("chicane") == {"bale_left", "bale_right", "chevron_left", "chevron_right", "cone"}
-    assert category("lines") == {"tape", "crowd_barrier"}
+    assert category("tapes") == {"tape"}
+    assert category("crowd_barriers") == {"crowd_barrier"}
     assert "no_public" in category("control")
     assert rally.MODELS["fallen_branch"] == {"2m": (), "3m": ()}
 
