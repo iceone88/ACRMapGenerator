@@ -721,8 +721,9 @@ terrain.placeRowCard = function (at) {
 // --- Props' split buttons (view.js PROP_SETS): the button places the kind used last (kept from session to session),
 // ▾ opens the set's picker: its kinds (the recent ones first), each with its picture on the mouse over ---
 const PROP_LAST = "acrmg.props.last.";
+const PROP_MODEL = "acrmg.props.model.";
 const PROP_RECENT = "acrmg.props.recent.";
-const PROP_SEARCH_FROM = 9; // a search field once a set has this many kinds
+const PROP_SEARCH_FROM = 9;
 const toolIcon = (kind) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[kind]}</svg>`;
 const stored = (key, fallback) => {
   try {
@@ -731,29 +732,29 @@ const stored = (key, fallback) => {
     return fallback;
   }
 };
-// the button shows (and places) this kind: its icon, its category's colour under it (rally_kinds.js), and caret; no
-// text (set at load, before the language is in)
-terrain.setKind = function (set, kind) {
+// The tool button keeps the last category and exact mesh separately, preserving old localStorage entries.
+terrain.setKind = function (set, kind, model = null) {
   const b = document.getElementById(`tool-set-${set.id}`);
   if (!b) return;
   b.dataset.add = kind;
+  b.dataset.model = model || "";
   const cat = RALLY_CATEGORIES[rallyCategory(kind)];
   b.innerHTML = `${toolIcon(kind)}${cat ? `<span class="strip" style="background:${cat.color}"></span>` : ""}<span class="caret">▾</span>`;
 };
-// the button's title in the language chosen (the language hook, the mouse over, a kind picked)
 terrain.setKindTitle = function (set) {
   const b = document.getElementById(`tool-set-${set.id}`);
   if (!b) return;
-  b.title = t("terrain.set.title", { set: set.name, kind: ROADSIDE[b.dataset.add].name });
+  const model = b.dataset.model ? ` · ${b.dataset.model}` : "";
+  b.title = `${t("terrain.set.title", { set: set.name, kind: ROADSIDE[b.dataset.add].name })}${model}`;
   const caret = b.querySelector(".caret");
-  if (caret) caret.title = ""; // not the button's: its card says what it opens
+  if (caret) caret.title = "";
 };
 for (const set of PROP_SETS.filter((s) => s.kinds.length)) {
-  const last = stored(PROP_LAST + set.id, null);
-  terrain.setKind(set, set.kinds.includes(last) ? last : set.kinds[0]);
+  const savedKind = stored(PROP_LAST + set.id, null);
+  const kind = set.kinds.includes(savedKind) ? savedKind : set.kinds[0];
+  terrain.setKind(set, kind, stored(PROP_MODEL + set.id, null));
   const b = document.getElementById(`tool-set-${set.id}`);
-  b.addEventListener("mouseenter", () => terrain.setKindTitle(set)); // in the language chosen now
-  // the kind it places, or over ▾ the category where it has several kinds; mouseover: from one to the other too
+  b.addEventListener("mouseenter", () => terrain.setKindTitle(set));
   b.addEventListener("mouseover", (e) => {
     if (!terrain.picker.hidden) return;
     if (set.kinds.length > 1 && e.target.closest(".caret")) terrain.showSetCard(set, b);
@@ -771,26 +772,86 @@ terrain.closePicker = function () {
 terrain.pickerAway = (e) => {
   if (!terrain.picker.contains(e.target) && !e.target.closest(".caret")) terrain.closePicker();
 };
-// a kind picked: the set's button shows it, it goes to the recent ones, and placing it starts
-terrain.pickKind = function (set, kind) {
+// A picked item records both its public kind and its exact game mesh. A null mesh means the legacy auto choice.
+terrain.pickKind = function (set, kind, model = null) {
   terrain.closePicker();
-  terrain.setKind(set, kind);
+  terrain.setKind(set, kind, model);
   terrain.setKindTitle(set);
   localStorage.setItem(PROP_LAST + set.id, JSON.stringify(kind));
+  if (model) localStorage.setItem(PROP_MODEL + set.id, JSON.stringify(model));
+  else localStorage.removeItem(PROP_MODEL + set.id);
   localStorage.setItem(PROP_RECENT + set.id, JSON.stringify([kind, ...stored(PROP_RECENT + set.id, []).filter((k) => k !== kind)].slice(0, 6)));
-  terrain.startAdd(kind);
+  terrain.startAdd(kind, model);
 };
-// A two-stage picker keeps long asset lists out of one panel. The first column is a
-// stable category; the second contains only that category's selectable game props.
+
+const meshItems = (kind, models, labelPrefix = "") => [
+  { kind, model: null, label: "Auto / game default" },
+  ...models.map((model) => ({ kind, model, label: labelPrefix ? `${labelPrefix}${model}` : model })),
+];
+// Two-stage browser: column one is a manageable family/region, column two only materializes the chosen family's models.
 terrain.pickerGroups = function (set) {
-  if (set.id === "trees") return [
-    { id: "trees", name: "Trees", kinds: set.kinds.filter((k) => TREES[k] && !TREES[k].patch) },
-    { id: "cover", name: "Ground cover", kinds: set.kinds.filter((k) => TREES[k] && TREES[k].patch) },
-  ].filter((g) => g.kinds.length);
-  if (set.id === "scenery") return [
-    { id: "buildings", name: "Buildings", kinds: set.kinds.filter((k) => ["house"].includes(k)) },
-    { id: "natural", name: "Natural props", kinds: set.kinds.filter((k) => !["house"].includes(k)) },
-  ].filter((g) => g.kinds.length);
+  if (set.id === "trees") {
+    const groups = [];
+    for (const [key, spec] of Object.entries(TREES)) {
+      if (spec.patch || spec.kind === "bush") continue;
+      const models = planting.modelsFor(spec.kind);
+      groups.push({ id: key, name: spec.name, items: meshItems(key, models) });
+    }
+    groups.push({
+      id: "bushes", name: "Bushes",
+      items: meshItems("tree_bush", planting.modelsFor("bush")),
+    });
+    const cover = planting.catalog?.cover_models || [];
+    const inCatalog = (names) => names.filter((name) => cover.includes(name));
+    const coverGroups = [
+      { id: "green-grass", name: "Green grass", kind: "tree_grass",
+        models: ["HighGrass_01", "FieldGrass_01", "FieldGrass_02", "WildGrass01", "WildGrass02", "Ribwort_01", "GrassClump_01", "GrassTall_01"] },
+      { id: "dry-grass", name: "Dry grass", kind: "tree_dry_grass",
+        models: ["Drygrass04", "Drygrass05", "Drygrass07", "DryStrawGrass_01", "WildGrass03", "WildGrass05"] },
+      { id: "flowers", name: "Flowers & low plants", kind: "tree_grass",
+        models: ["Starwort_01", "Flowerplant01", "Willow_01", "WillowFlower_01", "WillowFlower_02", "BareBushSweden_02", "Sorrel_01", "BroomCreeper01", "BroomCreeper02", "BroomCreeper04"] },
+      { id: "forest-floor", name: "Forest floor & debris", kind: "tree_grass",
+        models: ["Dead_Leaves_01", "Dead_Leaves_02", "PlantDebri_01", "PlantDebri_02", "BranchDebri_01", "BranchDebri_03", "SpruceDebriSweden_01", "SpruceDebriSweden_02"] },
+    ];
+    for (const group of coverGroups) {
+      const models = inCatalog(group.models);
+      if (models.length) groups.push({ id: group.id, name: group.name, items: meshItems(group.kind, models) });
+    }
+    const gravel = planting.catalog?.gravel_models || [];
+    const stones = planting.catalog?.stone_models || [];
+    if (gravel.length) groups.push({ id: "gravel", name: "Gravel & pebbles", items: meshItems("tree_gravel", gravel) });
+    if (stones.length) groups.push({ id: "stones", name: "Loose stones", items: meshItems("tree_stones", stones) });
+    return groups.filter((g) => g.items.length);
+  }
+  if (set.id === "scenery") {
+    const models = rally.data?.models || {};
+    const houses = Object.keys(models.house || {});
+    const regions = [
+      { id: "sweden", name: "Sweden", prefix: ["SweVar"] },
+      { id: "france", name: "France / Alsace", prefix: ["FraSav"] },
+      { id: "greece", name: "Greece", prefix: ["GreLou", "GreTar"] },
+      { id: "monte-carlo", name: "Monte Carlo", prefix: ["MonBol", "MonCol", "MonSis"] },
+      { id: "italy", name: "Italy / Livigno", prefix: ["ItaLiv"] },
+      { id: "wales", name: "Wales", prefix: ["WalCom"] },
+    ];
+    const groups = regions.map((region) => ({
+      id: region.id, name: region.name,
+      items: houses.filter((name) => region.prefix.some((prefix) => name.startsWith(prefix)))
+        .map((model) => ({ kind: "house", model, label: model })),
+    })).filter((g) => g.items.length);
+    const legacy = houses.filter((name) => !/^(SweVar|FraSav|GreLou|GreTar|MonBol|MonCol|MonSis|ItaLiv|WalCom)/.test(name));
+    if (legacy.length) groups.push({ id: "legacy-houses", name: "Existing house presets",
+      items: legacy.map((model) => ({ kind: "house", model, label: model })) });
+    for (const [kind, id, name] of [
+      ["arch", "gantries", "Rally gantries"],
+      ["boulder", "boulders", "Large boulders"],
+      ["fallen_branch", "branches", "Fallen branches"],
+    ]) {
+      const options = Object.keys(models[kind] || {}).map((model) => ({ kind, model, label: model }));
+      if (options.length) groups.push({ id, name, items: options });
+    }
+    return groups;
+  }
   return null;
 };
 terrain.openPicker = function (set, at) {
@@ -798,12 +859,13 @@ terrain.openPicker = function (set, at) {
   if (!p.hidden) return terrain.closePicker();
   terrain.rowCard.hidden = true;
   const how = t(`terrain.picker.${set.how}`);
-  const item = (kind) => {
-    const b = el("button", { className: "prop-item", title: pictureText(kind) });
-    b.innerHTML = `${toolIcon(kind)}<span>${ROADSIDE[kind].name}</span>`;
-    b.onclick = () => terrain.pickKind(set, kind);
-    b.onmouseenter = () => terrain.showRowCard(kind, p);
-    b.onmouseleave = () => (terrain.rowCard.hidden = true);
+  const item = (entry) => {
+    const kind = typeof entry === "string" ? entry : entry.kind;
+    const model = typeof entry === "string" ? null : entry.model || null;
+    const label = typeof entry === "string" ? ROADSIDE[kind].name : entry.label;
+    const b = el("button", { className: "prop-item", title: model || pictureText(kind) });
+    b.innerHTML = `${toolIcon(kind)}<span>${label}</span>`;
+    b.onclick = () => terrain.pickKind(set, kind, model);
     return b;
   };
   const groups = terrain.pickerGroups(set);
@@ -815,7 +877,7 @@ terrain.openPicker = function (set, at) {
     const models = el("div", { className: "prop-models" });
     const search = el("input", { type: "search", placeholder: t("terrain.picker.search"), spellcheck: false });
     const fillModels = (q = "") => {
-      const hit = active.kinds.filter((k) => ROADSIDE[k].name.toLowerCase().includes(q.toLowerCase()));
+      const hit = active.items.filter((entry) => entry.label.toLowerCase().includes(q.toLowerCase()));
       models.replaceChildren(...(hit.length ? hit.map(item) : [el("div", { className: "muted small", textContent: t("terrain.picker.none") })]));
     };
     for (const group of groups) {
@@ -845,14 +907,20 @@ terrain.openPicker = function (set, at) {
       parts.push(q);
     }
     const recent = stored(PROP_RECENT + set.id, []).filter((k) => set.kinds.includes(k));
-    if (recent.length && set.kinds.length >= PROP_SEARCH_FROM) parts.push(el("div", { className: "prop-sub", textContent: t("terrain.picker.recent") }), el("div", { className: "prop-list" }, ...recent.map(item)), el("div", { className: "prop-sub", textContent: t("terrain.picker.all") }));
+    if (recent.length && set.kinds.length >= PROP_SEARCH_FROM) {
+      parts.push(el("div", { className: "prop-sub", textContent: t("terrain.picker.recent") }),
+        el("div", { className: "prop-list" }, ...recent.map(item)),
+        el("div", { className: "prop-sub", textContent: t("terrain.picker.all") }));
+    }
     fill();
     parts.push(list);
   }
   p.replaceChildren(...parts);
   p.hidden = false;
   const r = at.getBoundingClientRect();
-  p.style.left = `${r.right + 8}px`;
+  const width = Math.min(p.offsetWidth, innerWidth - 16);
+  const right = r.right + 8;
+  p.style.left = `${right + width > innerWidth ? Math.max(8, r.left - width - 8) : right}px`;
   p.style.top = `${Math.max(6, Math.min(r.top, innerHeight - p.offsetHeight - 6))}px`;
   const q = p.querySelector("input");
   if (q) q.focus();
