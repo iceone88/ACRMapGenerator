@@ -561,7 +561,12 @@ STEPS: list[Step] = [
             CENTRELINE_CODE,
         ),
         doc="trees and buildings beside the road, found in a classified LiDAR point cloud ([scenery])",
-        optional=lambda st: st.config.scenery.enabled and _provider(st, "pointcloud") is not None,
+        optional=lambda st: (
+            (st.config.scenery.enabled or bool(
+                st.config.native_ground and st.config.native_ground.ground_cover_under_trees
+            ))
+            and _provider(st, "pointcloud") is not None
+        ),
     ),
     Step(
         "package",
@@ -600,6 +605,10 @@ STEPS: list[Step] = [
             "roadside": st.config.roadside.model_dump(),
             "road_lines": st.config.road_lines.model_dump(),
             "scenery": st.config.scenery.model_dump(),
+            "native_ground_land_cover": bool(st.config.native_ground and st.config.native_ground.land_cover),
+            "native_ground_tree_floor": bool(
+                st.config.native_ground and st.config.native_ground.ground_cover_under_trees
+            ),
             **({"planting": st.config.planting.model_dump()} if st.config.planting.trees else {}),
             "rally": st.config.rally.model_dump(exclude=set(rally_mod.INSTALL_ONLY)),  # the marshals: the install's
             # the builder places the game's meshes by reference: the scenery's caps (export/scenery.caps)
