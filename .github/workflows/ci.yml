@@ -29,6 +29,14 @@ jobs:
           v=$(uv run --no-project python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
           grep -q "^## \[$v\]" CHANGELOG.md || { echo "CHANGELOG.md has no '## [$v]' section"; exit 1; }
 
+      - name: Frontend JavaScript syntax
+        run: |
+          node --check src/acr_map_generator/gui/web/terrain.js
+          node --check src/acr_map_generator/gui/web/view.js
+          node --check src/acr_map_generator/gui/web/planting.js
+          node --check src/acr_map_generator/gui/web/rally.js
+          node --check src/acr_map_generator/gui/web/rally_kinds.js
+
       - name: Lint
         run: |
           uv run ruff check .
