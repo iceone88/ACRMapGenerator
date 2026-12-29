@@ -82,11 +82,14 @@ const PROP_SETS = [
   { id: "control", cat: "control", name: "Control signs", how: "point" },
   { id: "safety", cat: "safety", name: "Safety points", how: "point" },
   { id: "objects", cat: "objects", name: "Objects", how: "point" },
+  { id: "barriers", cat: "barriers", name: "Barriers", how: "point" },
   { id: "course", cat: "course", name: "Course marking", how: "point" },
   { id: "chicane", cat: "chicane", name: "Chicane", how: "point" },
+  { id: "bales", cat: "bales", name: "Hay and straw bales", how: "point" },
   { id: "vehicles", cat: "vehicles", name: "Vehicles", how: "point" },
   { id: "spectators", cat: "spectators", name: "Spectators", how: "point" },
   { id: "scenery", cat: "scenery", name: "Objects and scenery", how: "point" },
+  { id: "branches", cat: "branches", name: "Fallen branches", how: "point" },
   { id: "trees", cat: "trees", name: "Trees and plants", how: "plant" },
 ];
 for (const set of PROP_SETS.filter((s) => s.cat)) {
