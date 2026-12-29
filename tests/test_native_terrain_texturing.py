@@ -94,7 +94,7 @@ def test_manually_painted_ground_areas_round_trip_through_the_terrain_draft(stag
     assert stage_mod.save_terrain("ss1")
     table = tomllib.loads(stage_file.read_text(encoding="utf-8"))["native_ground"]
     assert table["cover_patches"] == areas
-    saved = stage_mod.parse_stage_file(stage_file.read_text(encoding="utf-8"), stage_file)
+    saved = stage_mod.StageConfig.model_validate(tomllib.loads(stage_file.read_text(encoding="utf-8")))
     assert [p.model_dump() for p in saved.native_ground.cover_patches] == areas
 
 
