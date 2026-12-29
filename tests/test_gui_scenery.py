@@ -71,6 +71,21 @@ def test_scenery_choices_before_and_after_the_stage_file(tmp_path, monkeypatch):
     assert _saved(res)["scenery"]["clearance_m"] == 0.5
 
 
+def test_props_asset_catalogs_come_from_measured_game_meshes(tmp_path, monkeypatch):
+    from acr_map_generator.export.game_assets import HOUSES
+    from acr_map_generator.export.scenery import GROUND_COVER
+
+    s = _session(tmp_path, monkeypatch)
+    s.write("SS1 Test")
+    catalog = s.planting("SS1 Test")
+    assert "Silverbirch08" in catalog["tree_models"]["silverbirch"]
+    assert "SpruceSweden07" in catalog["tree_models"]["conifer"]
+    assert set(catalog["cover_models"]) == set(GROUND_COVER)
+    assert {"Boxthorn01", "Boxthorn02", "Boxthorn03"} <= set(catalog["shrub_models"])
+    assert {"PebblesMerge_00", "PebblesMerge_02"} <= set(catalog["gravel_models"])
+    assert set(catalog["stone_models"]) <= set(HOUSES) | set(catalog["stone_models"])
+
+
 def test_tree_exclusion_areas_round_trip_through_the_terrain_draft(tmp_path, monkeypatch):
     s = _session(tmp_path, monkeypatch)
     s.write("SS1 Test")
