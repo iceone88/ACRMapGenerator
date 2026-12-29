@@ -4,7 +4,7 @@ name: Builder CI
 
 on:
   push:
-    branches: [main, Main-New-Test]
+    branches: [main, Main-New-Test, Main-test-New-Objects]
   pull_request:
   workflow_dispatch:
 
