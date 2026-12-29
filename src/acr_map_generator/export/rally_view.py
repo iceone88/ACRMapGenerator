@@ -20,6 +20,7 @@ from ..core.rally import (
     RallyConfig,
     livery_of,
 )
+from .game_assets import HOUSES
 from .rally_objects import copied_drive, generate, generate_drive
 
 NEAR_PUBLIC = 4.0  # m: a tape this near a spectator is the one in front of them
@@ -40,7 +41,7 @@ def view(stage, drive: str | None = None) -> dict:
         "config": {k: getattr(cfg, k) for k in SETTINGS},
         "groups": {k: list(v) for k, v in GROUPS.items()},
         "models": {k: {m: list(c) for m, c in v.items()} for k, v in MODELS.items()},
-        "house_sizes": {n: [m.ex, m.ey] for n, m in __import__("acr_map_generator.export.game_assets", fromlist=["HOUSES"]).HOUSES.items()},
+        "house_sizes": {n: [m.ex, m.ey] for n, m in HOUSES.items()},
         # the ambulance's without a model; own: the country's, so there is nothing to choose
         "livery": {"model": livery_of(country), "own": country in OWN_LIVERY},
         "most_spectators": MAX_SPECTATORS,
