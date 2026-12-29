@@ -84,7 +84,9 @@ def test_planted_trees_are_built_where_they_are(monkeypatch, enabled):
     ]
     found = [{"x": 200.0, "y": 20.0, "ground": 5.0, "height": 9.0, "crown_r": 2.0, "kind": "conifer"}]
     house = {"x": 150.0, "y": 14.0, "length": 10.0, "width": 7.0, "angle": 0.0, "height": 6.0, "ground": 5.0}
+    low_by_hand = [{"x": 250.0, "y": 8.0, "size": 2.0, "kind": "grass", "mesh": "Dead_Leaves_01"}]
     monkeypatch.setattr(ex, "planted", lambda st: by_hand)
+    monkeypatch.setattr(ex, "planted_low", lambda st: low_by_hand)
     monkeypatch.setattr(ex, "load", lambda st: (found, [house]))
     monkeypatch.setattr(ex, "load_cover", lambda st: {})
     monkeypatch.setattr(ex, "town_lookup", lambda st: None)
@@ -99,5 +101,7 @@ def test_planted_trees_are_built_where_they_are(monkeypatch, enabled):
     assert [(t["x"], t["y"]) for t in placed["trees"]] == at[:3]
     assert placed["trees"][0]["mesh"] == "Blackpine01"
     assert len(placed["buildings"]) == enabled and placed["found"] == enabled
-    trees = [i for i in obj["instances"] if "tree" in i["id"]]
+    trees = [i for i in obj["instances"] if i["id"].startswith("tree_")]
     assert len(trees) == 3 and all(abs(i["transform"]["position"][1] - 5.0) < 0.5 for i in trees)
+    assert trees[0]["template"] == ex.tree_template("Blackpine01")
+    assert any(i["template"] == ex.decor_template("Dead_Leaves_01") for i in obj["instances"])
