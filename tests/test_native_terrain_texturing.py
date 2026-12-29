@@ -153,6 +153,27 @@ def test_the_builder_gets_the_land_covers_textures_only_with_it():
     assert not ng.spec_matches({"NativeGround": ng.spec_entry(off)}, on)
 
 
+def test_tree_floor_uses_only_lidar_crowns_when_land_cover_is_off():
+    assert ng.DEFAULTS["ground_cover_under_trees"] is False
+    value = ng.builder_value({"enabled": True, "ground_cover_under_trees": True})
+    parts = dict(p.split("=", 1) for p in value.split(";"))
+    assert parts["tree_floor"] == "1"
+    assert "land_cover" not in parts
+    assert "class_forest" in parts and "class_forest_conifer" in parts
+    assert "class_crop" not in parts and "class_meadow" not in parts
+    cfg = tomllib.loads(BUILDER_CONFIG.read_text(encoding="utf-8"))["native_ground"]
+    assert cfg["tree_floor"] is False
+
+
+def test_tree_floor_setting_round_trips_through_the_terrain_draft(stage_file):
+    got = ng.set_settings("ss1", {"enabled": True, "ground_cover_under_trees": True})
+    assert got["config"]["ground_cover_under_trees"] is True
+    assert stage_mod.save_terrain("ss1")
+    saved = tomllib.loads(stage_file.read_text(encoding="utf-8"))["native_ground"]
+    assert saved["ground_cover_under_trees"] is True
+    assert saved["land_cover"] is True  # the first Ground look setup keeps the existing country map enabled
+
+
 def test_the_ground_is_mixed_unless_switched_off(stage_file):
     on = ng.builder_value({"enabled": True})
     assert ng.DEFAULTS["mixed"] is True and "ground_blend" not in on  # the builder's own default
