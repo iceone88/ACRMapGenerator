@@ -1128,6 +1128,10 @@ terrain.undoLast = async function () {
   if (last.rally) return rally.undo(last.rally, last.drive);
   if (last.planting) return planting.undo(last.planting);
   if (last.marks) return terrain.commitMarks(o, last.marks, null, t("terrain.surf.undone"));
+  if (last.groundPatches) {
+    await nativeGround.set({ cover_patches: last.groundPatches }, o);
+    return;
+  }
   if (last.sceneryExclusions) {
     await terrain.setScenery({ tree_exclusions: last.sceneryExclusions }, t("terrain.scenery.edit.undone"));
     return;
@@ -1237,6 +1241,7 @@ terrain.cancelAdd = function (quiet = false) {
   rally.cancelAdd(quiet);
   planting.cancelAdd(quiet);
   if (terrain.cancelScenerySelection) terrain.cancelScenerySelection(true);
+  if (nativeGround.cancelCoverPaint) nativeGround.cancelCoverPaint(true);
   const a = terrain.adding;
   if (!a) return;
   if (a.marker) terrain.layer.removeLayer(a.marker);
