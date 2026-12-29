@@ -16,6 +16,9 @@ from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+# The measured game house catalog validates exact mesh names selected in the Props editor.
+from ..export.game_assets import HOUSES as GAME_HOUSES
+
 # the kinds by group: what the app lists, places by the rules and clears together
 Kind = Literal[
     "start", "time_control", "zone_end", "finish_warning", "finish", "stop_3", "stop_2", "stop_1", "stop", "canopy_tent",
@@ -78,9 +81,6 @@ HAND_KINDS = (
     "corner_cut",
     "service_car",
 )  # kinds with no rule in a group that has them: placing it keeps these
-# The measured game house catalog also validates exact mesh names selected in the Props editor.
-from ..export.game_assets import HOUSES as GAME_HOUSES
-
 # the kinds there are several of: kind -> model (a board's number, an arrow's way) -> the colours the game has it in. Without a model or a
 # color: the first; an ambulance without a model: LIVERY's
 MODELS: dict[str, dict[str, tuple[str, ...]]] = {
