@@ -609,6 +609,8 @@ enabled = true
 # cover_band_m = 12        # grass within this of the road's edge (2-50; the app: 6, 12, 25, 50)
 # grass_density = "normal" # sparse (about 1 clump per 5 m² of grass), normal (1 per 2.2 m²), dense (1 per m²);
                            # low plants among them on 0.1, 0.25, 0.4 of the grass
+# tree_exclusions = []    # WGS84 polygons ([longitude, latitude]); automatically found LiDAR trees inside are omitted.
+                          # The Terrain map editor writes these when you select individual trees or drag an area.
 ```
 
 **How far the trees go, and how many.** Two settings say where trees go; caps in the code say how many at most.

@@ -1412,6 +1412,42 @@ def _low_points(grass: list, share: float) -> np.ndarray:
     return q
 
 
+def _without_excluded_trees(stage: Stage, trees: list[dict]) -> tuple[list[dict], int]:
+    """Filter automatically detected tree bases against the stage's saved WGS84 exclusion polygons."""
+    polygons = stage.config.scenery.tree_exclusions
+    if not trees or not polygons:
+        return trees, 0
+
+    from pyproj import CRS, Transformer
+
+    crs = CRS.from_user_input(stage.area.crs)
+    project = Transformer.from_crs("EPSG:4326", crs, always_xy=True)
+    edge_tolerance = 0.05 if not crs.is_geographic else 5e-7
+    xy = np.array([[t["x"], t["y"]] for t in trees], dtype=float)
+    excluded = np.zeros(len(trees), dtype=bool)
+    for ring in polygons:
+        lon, lat = zip(*ring)
+        px, py = project.transform(lon, lat)
+        poly = np.column_stack((px, py))
+        inside = np.zeros(len(trees), dtype=bool)
+        on_boundary = np.zeros(len(trees), dtype=bool)
+        x, y = xy[:, 0], xy[:, 1]
+        for i in range(len(poly)):
+            x1, y1 = poly[i - 1]
+            x2, y2 = poly[i]
+            crosses = (y1 > y) != (y2 > y)
+            x_at = (x2 - x1) * (y - y1) / (y2 - y1 + 1e-30) + x1
+            inside ^= crosses & (x < x_at)
+            dx, dy = x2 - x1, y2 - y1
+            u = np.clip(((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy + 1e-30), 0.0, 1.0)
+            on_edge = (x - (x1 + u * dx)) ** 2 + (y - (y1 + u * dy)) ** 2 <= edge_tolerance**2
+            on_boundary |= on_edge
+        excluded |= inside | on_boundary
+    if not excluded.any():
+        return trees, 0
+    return [tree for tree, omit in zip(trees, excluded) if not omit], int(excluded.sum())
+
+
 def build_objects(stage: Stage, ground: Ground, cl: np.ndarray, hw, origin: tuple[float, float], s0: float, s1: float,
                   roadside=None, mesh=None, loose=None, road_mesh=None):  # fmt: skip
     """The IR `objects` block of the trees and buildings (None when there are none), the render prototypes
@@ -1424,6 +1460,7 @@ def build_objects(stage: Stage, ground: Ground, cl: np.ndarray, hw, origin: tupl
     trees, blds = load(stage) if on else ([], [])
     cover_pts = load_cover(stage) if on else {}
     found = bool(trees or blds or any(cover_pts.get(k) for k in ("grass", "shrub", "stone")))
+    trees, excluded_trees = _without_excluded_trees(stage, trees)
     by_hand = planted(stage)
     low_by_hand = planted_low(stage)
     if not found and not by_hand and not low_by_hand:
@@ -1436,6 +1473,8 @@ def build_objects(stage: Stage, ground: Ground, cl: np.ndarray, hw, origin: tupl
     along = (s0 - cfg.max_distance_m, s1 + cfg.max_distance_m)
     by_ref = by_reference()
     placed = place(stage, trees, blds, edge, along, by_ref, town_lookup(stage) if blds else None)
+    if excluded_trees:
+        placed["left_out"]["excluded by editor"] = excluded_trees
     placed["found"] = found
     on_road = _road_areas(stage) if road_mesh is None else _drawn_roads(road_mesh, edge)
     cover = place_cover(stage, cover_pts, edge, along, by_ref, _ditch_keep_out(roadside), on_road,

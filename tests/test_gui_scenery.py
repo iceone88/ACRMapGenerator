@@ -29,6 +29,7 @@ def test_scenery_choices_before_and_after_the_stage_file(tmp_path, monkeypatch):
         "ground_cover": True,
         "cover_band_m": 12.0,
         "grass_density": "normal",
+        "tree_exclusions": [],
     }
     assert sc["distances"] == list(SCENERY_DISTANCES) and sc["clearance_min"] == SCENERY_CLEARANCE_M
     assert sc["file"] is False
@@ -57,6 +58,7 @@ def test_scenery_choices_before_and_after_the_stage_file(tmp_path, monkeypatch):
         "ground_cover": True,
         "cover_band_m": 12.0,
         "grass_density": "normal",
+        "tree_exclusions": [],
     }
     assert set(sc["support"]) >= {"ok", "trees", "buildings", "pointcloud", "pointcloud_title", "notes"}
     with pytest.raises(StageError, match="clearance"):
@@ -67,6 +69,30 @@ def test_scenery_choices_before_and_after_the_stage_file(tmp_path, monkeypatch):
     # the stage file written again from the route: the choices stay
     s.write("SS1 Test")
     assert _saved(res)["scenery"]["clearance_m"] == 0.5
+
+
+def test_tree_exclusion_areas_round_trip_through_the_terrain_draft(tmp_path, monkeypatch):
+    s = _session(tmp_path, monkeypatch)
+    s.write("SS1 Test")
+    areas = [
+        [[2.0, 48.0], [2.001, 48.0], [2.001, 48.001], [2.0, 48.001]],
+        [[2.002, 48.002], [2.003, 48.002], [2.003, 48.003], [2.002, 48.003]],
+    ]
+    sc = s.set_scenery("SS1 Test", {"tree_exclusions": areas})
+    assert sc["config"]["tree_exclusions"] == areas
+    saved = s.write("SS1 Test")
+    assert _saved(saved)["scenery"]["tree_exclusions"] == areas
+
+
+def test_tree_exclusion_validation_requires_wgs84_polygons():
+    with pytest.raises(ValueError, match="3-256 points"):
+        from acr_map_generator.core.stage import SceneryConfig
+
+        SceneryConfig(tree_exclusions=[[[2.0, 48.0], [2.001, 48.0]]])
+    with pytest.raises(ValueError, match="WGS84"):
+        from acr_map_generator.core.stage import SceneryConfig
+
+        SceneryConfig(tree_exclusions=[[[200.0, 48.0], [2.001, 48.0], [2.0, 48.001]]])
 
 
 def test_scenery_through_the_api(tmp_path, monkeypatch):
