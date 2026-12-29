@@ -806,9 +806,16 @@ def export_stage_ir(
     cover_patches = stage.config.native_ground.cover_patches if stage.config.native_ground else []
     land_cover = (
         write_land_cover(
-            area, out, ox, oy, pos, np.vstack(drawn) if drawn else np.zeros((0, 3), np.int32), cover_patches
+            area,
+            out,
+            ox,
+            oy,
+            pos,
+            np.vstack(drawn) if drawn else np.zeros((0, 3), np.int32),
+            cover_patches,
         )
-        if drawn or cover_patches else None
+        if drawn or cover_patches
+        else None
     )
 
     # Self-checks (same intent as the DR2 exporter's validation block)
