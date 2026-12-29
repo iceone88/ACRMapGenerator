@@ -100,36 +100,143 @@ def _read(index: Path, meta: dict, west: int, north: int, shape: tuple[int, int]
     return grid
 
 
-def write_land_cover(area: Area, out: Path, ox: float, oy: float, pos: np.ndarray, road: np.ndarray) -> dict | None:
-    """Writes out/render/land_cover/ over the collision mesh: pos its (n, 3) positions in the IR's frame, road the
-    triangles of its road. Returns the stage.json summary, or None where there is no map (nothing written then)."""
-    try:
-        registry.select("landuse", area)
-    except LookupError:  # what an earlier line or source left is not this stage's
-        return None
+def _overlay_tree_floor(
+    grid: np.ndarray,
+    classes: list[str],
+    trees: list[dict],
+    source_crs: str,
+    target_crs: str,
+    west: int,
+    north: int,
+    cell: float,
+) -> int:
+    """Paint detected tree crowns into the land-cover grid as forest-floor classes."""
+    from pyproj import CRS, Transformer
+    from rasterio.features import rasterize
+    from rasterio.transform import from_origin
+
+    names = {name: i for i, name in enumerate(classes)}
+    broadleaf = names.get("forest")
+    conifer = names.get("forest_conifer")
+    if broadleaf is None and conifer is None:
+        return 0
+    transform = None
+    if CRS.from_user_input(source_crs) != CRS.from_user_input(target_crs):
+        transform = Transformer.from_crs(source_crs, target_crs, always_xy=True)
+    shapes = []
+    for tree in trees:
+        try:
+            x, y = float(tree["x"]), float(tree["y"])
+            radius = min(max(float(tree.get("crown_r", 1.0)), 0.5), 15.0)
+        except (KeyError, TypeError, ValueError):
+            continue
+        if transform is not None:
+            x, y = transform.transform(x, y)
+        kind = str(tree.get("kind", "")).lower()
+        cls = conifer if any(word in kind for word in ("conifer", "pine", "spruce", "fir")) else broadleaf
+        if cls is None:
+            cls = conifer
+        ring = [[x + radius * np.cos(a), y + radius * np.sin(a)] for a in np.linspace(0.0, 2.0 * np.pi, 25)]
+        shapes.append(({"type": "Polygon", "coordinates": [ring]}, cls))
+    if not shapes:
+        return 0
+    before = int(np.count_nonzero(grid))
+    rasterize(
+        shapes,
+        out=grid,
+        transform=from_origin(west * cell, north * cell, cell, cell),
+        all_touched=True,
+    )
+    return int(np.count_nonzero(grid)) - before
+
+
+def write_land_cover(
+    area: Area,
+    out: Path,
+    ox: float,
+    oy: float,
+    pos: np.ndarray,
+    road: np.ndarray,
+    *,
+    include_land_cover: bool = True,
+    tree_floor: bool = False,
+) -> dict | None:
+    """Write the Stage IR's ground-class grid, optionally limiting it to detected tree crowns."""
     index = manifest.layer_path(area, "ground_classes")
-    if index is None:
+    has_land_cover = include_land_cover and index is not None and index.is_file()
+    if has_land_cover:
+        try:
+            registry.select("landuse", area)
+        except LookupError:
+            has_land_cover = False
+    if not has_land_cover and not tree_floor:
         return None
-    meta = json.loads(index.read_text(encoding="utf-8"))
-    if not meta["tiles"]:
-        return None
-    cell = float(meta["cell_m"])
+
+    if has_land_cover:
+        meta = json.loads(index.read_text(encoding="utf-8"))
+        if not meta.get("tiles"):
+            has_land_cover = False
+    if has_land_cover:
+        cell = float(meta["cell_m"])
+        classes = list(meta["classes"])
+    elif index is not None and index.is_file():
+        meta = json.loads(index.read_text(encoding="utf-8"))
+        cell = float(meta.get("cell_m", 1.0))
+        classes = list(meta.get("classes") or ())
+    else:
+        from ..core.land_cover import CLASSES
+
+        meta = {"classes": list(CLASSES)}
+        cell = 1.0
+        classes = list(CLASSES)
+    if not classes:
+        from ..core.land_cover import CLASSES
+
+        classes = list(CLASSES)
+
     lo, hi = pos.min(axis=0), pos.max(axis=0)
     west, east = int(np.floor((ox + lo[0]) / cell)), int(np.ceil((ox + hi[0]) / cell))
     south, north = int(np.floor((oy - hi[2]) / cell)), int(np.ceil((oy - lo[2]) / cell))
     min_x, min_z = west * cell - ox, oy - north * cell
-    grid = _read(index, meta, west, north, (north - south, east - west))
-    beside = _near(_road_points(pos, road) - (min_x, min_z), grid.shape, cell, ROAD_M)
-    grid[beside] = 0
-    grid = _drop_small(grid, MIN_M2 / cell**2)
-    grid[beside] = 0  # a short piece of road among the small areas
+    shape = (north - south, east - west)
+    if min(shape) <= 0:
+        return None
+    grid = _read(index, meta, west, north, shape) if has_land_cover else np.zeros(shape, np.uint8)
+    if has_land_cover:
+        beside = _near(_road_points(pos, road) - (min_x, min_z), grid.shape, cell, ROAD_M)
+        grid[beside] = 0
+        grid = _drop_small(grid, MIN_M2 / cell**2)
+        grid[beside] = 0  # a short piece of road among the small areas
+
+    tree_floor_cells = 0
+    if tree_floor:
+        trees_file = area.data_dir / "scenery" / "trees.json"
+        try:
+            tree_doc = json.loads(trees_file.read_text(encoding="utf-8"))
+            trees = tree_doc.get("trees", [])
+            if trees:
+                tree_floor_cells = _overlay_tree_floor(
+                    grid, classes, trees, tree_doc.get("crs", area.crs), area.crs, west, north, cell
+                )
+                if has_land_cover:
+                    grid[beside] = 0
+        except (OSError, ValueError, TypeError):
+            pass
     if not grid.any():
         return None
-    layer = manifest.load(area)["layers"]["landuse"]
+
     folder = out / "render" / "land_cover"
     folder.mkdir(parents=True, exist_ok=True)
-    data = gzip.compress(grid.tobytes(), 9, mtime=0)  # no time in it: the same map, the same file
+    data = gzip.compress(grid.tobytes(), 9, mtime=0)
     (folder / "cover.u8.gz").write_bytes(data)
+    source = {
+        "provider": "LiDAR tree crowns",
+        "title": "Detected LiDAR tree crowns",
+        "attribution": "Tree crown footprints",
+    }
+    if has_land_cover:
+        layer = manifest.load(area)["layers"]["landuse"]
+        source = {"provider": layer["provider"], "title": layer["title"], "attribution": layer["attribution"]}
     m = {
         "schema": SCHEMA,
         "grid": "cover.u8.gz",
@@ -138,11 +245,16 @@ def write_land_cover(area: Area, out: Path, ox: float, oy: float, pos: np.ndarra
         "cell_m": cell,
         "min_x": min_x,
         "min_z": min_z,
-        "classes": meta["classes"],
-        "source": {"provider": layer["provider"], "title": layer["title"], "attribution": layer["attribution"]},
+        "classes": classes,
+        "source": source,
     }
     (folder / "manifest.json").write_text(json.dumps(m, indent=1, ensure_ascii=False), encoding="utf-8")
-    cells = np.bincount(grid.ravel(), minlength=len(meta["classes"]))
-    by = {name: round(int(n) * cell * cell) for name, n in zip(meta["classes"], cells) if name and n}
-    print(f"  land cover: {', '.join(f'{k} {v / 10000:.1f} ha' for k, v in by.items())} ({len(data) / 1024:.0f} KB)")
-    return {"manifest": "render/land_cover/manifest.json", "source": layer["provider"], "area_m2": by}
+    cells = np.bincount(grid.ravel(), minlength=len(classes))
+    by = {name: round(int(n) * cell * cell) for name, n in zip(classes, cells) if name and n}
+    if tree_floor_cells:
+        print(f"  land cover: tree-floor mask {tree_floor_cells} cells")
+    if by:
+        print(
+            f"  land cover: {', '.join(f'{k} {v / 10000:.1f} ha' for k, v in by.items())} ({len(data) / 1024:.0f} KB)"
+        )
+    return {"manifest": "render/land_cover/manifest.json", "source": source["provider"], "area_m2": by}

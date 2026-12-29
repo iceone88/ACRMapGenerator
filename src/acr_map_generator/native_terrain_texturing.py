@@ -70,12 +70,15 @@ STYLES: dict[str, dict[str, str]] = {
     "alsace": {"grass": "lush", "dirt": "mud", "rock": "warm", "verge": "gravel"},
     "monte_carlo": {"grass": "green", "dirt": "light", "rock": "warm", "verge": "gravel"},
     "greece": {"grass": "dry", "dirt": "soil", "rock": "warm", "verge": "pebbles"},
+    # Estonia: green open grass, with moss and low grass on forest floors and scrub.
+    "estonia": {"grass": "mossy", "dirt": "soil", "rock": "warm", "verge": "gravel"},
 }
 # the region nearest in looks to a country (ISO 3166-1 alpha-2); any other: wales, the defaults
 COUNTRY_STYLE = {
     **dict.fromkeys(("FR", "DE", "BE", "LU", "NL", "CH", "AT", "CZ", "PL", "SI"), "alsace"),
     **dict.fromkeys(("MC", "IT"), "monte_carlo"),
     **dict.fromkeys(("GR", "CY", "ES", "AD", "PT", "HR"), "greece"),
+    "EE": "estonia",
 }
 
 # The land cover map's classes (core/land_cover.CLASSES): the game's textures and the metres of one repeat, as the
@@ -100,6 +103,12 @@ LAND_COVER_STYLES: dict[str, dict[str, tuple[tuple[str, ...], float]]] = {
         "forest": ((_GR + "T_PineNeedles_BC",), 2),
         "forest_conifer": ((_GR + "T_PineNeedles_BC",), 2),
     },
+    # Estonia's forest floor and scrub are green, mossy ground rather than the brown Alsace leaf/earth textures.
+    "estonia": {
+        "forest": ((_W + "T_MossyGround_00_BC", _W + "T_TallGrass_00_BC"), 4),
+        "forest_conifer": ((_W + "T_MossyGround_00_BC",), 4),
+        "scrub": ((_W + "T_TallGrass_00_BC", _MC + "T_Uncut_Grass_B"), 3),
+    },
 }
 
 TILE_SCALES = (0.5, 0.75, 1.0, 1.25, 1.5, 2.0)  # the app's Texture size choices (x the builder's metres per repeat)
@@ -116,6 +125,7 @@ class NativeGroundConfig(BaseModel):
     rock: str = "warm"  # faces at least rock_slope_deg steep
     verge: str = "gravel"  # the strip beside the road the generator makes (code DB0+)
     land_cover: bool = False  # open ground by the stage's land cover map, where it has one (LAND_COVER)
+    ground_cover_under_trees: bool = False  # use detected LiDAR tree crowns to texture their ground as forest floor
     tile_scale: float = Field(1.0, ge=0.25, le=4.0)  # every texture's repeat times this (bigger: larger texture)
     dirt_slope_deg: float = Field(35.0, ge=10.0, le=89.0)
     rock_slope_deg: float = Field(55.0, ge=10.0, le=89.0)
@@ -240,6 +250,19 @@ def land_cover_map(st) -> str:
     return "ready" if ir and (ir / "render" / "land_cover" / "manifest.json").is_file() else "build"
 
 
+def tree_floor_available(st) -> bool:
+    """Whether classified LiDAR covers the stage, so the scenery step can find tree crowns for a ground-floor mask."""
+    if st is None:
+        return False
+    from .core import registry
+
+    try:
+        registry.select("pointcloud", st.area)
+    except (LookupError, ValueError):
+        return False
+    return True
+
+
 SLIDERS = ("dirt_slope_deg", "rock_slope_deg", "patch_m")  # the app's sliders: their range is the model's
 
 
@@ -270,6 +293,7 @@ def settings(stage_id: str) -> dict:
         "style": style_of(config),
         "style_here": style_for(_country(st)),
         "land_cover_map": land_cover_map(st) if st is not None else "none",
+        "ground_cover_under_trees_available": tree_floor_available(st),
         "file": has,
     }
 
@@ -323,7 +347,12 @@ def builder_value(cfg: NativeGroundConfig | dict | None) -> str | None:
         parts.append("ground_blend=0")
     if c.land_cover:
         parts.append("land_cover=1")
-        for k, (textures, tile) in land_cover_textures(nearest_style(c.model_dump())).items():
+    if c.ground_cover_under_trees:
+        parts.append("tree_floor=1")
+    if c.land_cover or c.ground_cover_under_trees:
+        covers = land_cover_textures(nearest_style(c.model_dump()))
+        names = covers if c.land_cover else {k: covers[k] for k in ("forest", "forest_conifer")}
+        for k, (textures, tile) in names.items():
             parts.append(f"class_{k}=" + "|".join(textures))
             if tile != LAND_COVER[k][1]:
                 parts.append(f"tile_{k}_m={tile:g}")
