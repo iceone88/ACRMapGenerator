@@ -248,6 +248,7 @@ const Tools = L.Control.extend({
       }
     }
     L.DomEvent.disableClickPropagation(d);
+    L.DomEvent.disableScrollPropagation(d); // scrolling the long Props toolbar must not zoom the map
     return d;
   },
 });
