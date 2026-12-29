@@ -361,7 +361,7 @@
   "terrain.ground.paint.clearConfirm": "Remove all {{count}} manually painted ground areas?",
   "terrain.ground.paint.help": "Choose a texture, then drag a rectangle on the map. It changes the ground material, not its height or driving surface.",
   "terrain.ground.paint.count": "{{count}} painted areas",
-  "terrain.ground.paint.saved": "Ground area saved. Build (7), then Install (8), to see it in the game.",
+  "terrain.ground.paint.saved": "Ground area saved to the Terrain draft. Save (Ctrl+S), Build (7), then Install (8) to see it in the game.",
   "terrain.ground.paint.none": "Drag a rectangle over the map to paint this ground texture.",
   "terrain.ground.paint.enableFirst": "Turn on the game's Ground look before painting ground textures.",
   "terrain.ground.paint.limit": "A stage can store at most 500 painted ground areas."
