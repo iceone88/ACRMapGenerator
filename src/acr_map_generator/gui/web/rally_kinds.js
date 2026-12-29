@@ -80,7 +80,8 @@ const RALLY_CATEGORIES = {
   bales: { color: "#d4a94a", kinds: ["hay_bale", "hay_bale_standing", "straw_bale", "straw_bale_standing"] },
   vehicles: { color: "#546e7a", kinds: ["ambulance", "intervention_car", "service_car", "parked_car", "crew_van", "recovery_tractor"] },
   spectators: { color: "#fbc02d", ink: "#212121", kinds: ["spectator_group", "spectator"] },
-  lines: { color: "#c62828", kinds: ["tape", "crowd_barrier"] },
+  tapes: { color: "#c62828", kinds: ["tape"] },
+  crowd_barriers: { color: "#e0e0e0", kinds: ["crowd_barrier"] },
   scenery: { color: "#6d4c41", kinds: ["house", "arch", "boulder"] },
   branches: { color: "#8d6e3f", kinds: ["fallen_branch"] },
   trees: { color: "#2e7d32", kinds: ["tree_broadleaf", "tree_conifer", "tree_olive", "tree_cypress", "tree_blackmaple", "tree_blackpine", "tree_cypress_wild", "tree_larch", "tree_silverbirch", "tree_spruce", "tree_spruce_monte_carlo", "tree_spruce_sweden", "tree_spruce_wales", "tree_aleppo_pine", "tree_fig", "tree_smoketree", "tree_bush", "tree_grass", "tree_dry_grass", "tree_tall_grass", "tree_gravel", "tree_stones"] }, // not the rally day's: planting.js
@@ -124,7 +125,7 @@ const rallyCategory = (kind) => Object.keys(RALLY_CATEGORIES).find((c) => RALLY_
 // a tape's colours on the map (core/rally.py RallyObject.color; "": red and white), chosen on its card
 const TAPE_COLORS = { "": "#d50000", red: "#b71c1c", green: "#2e7d32" };
 // drawn as a line, point by point (core/rally.py LINES); the others are put at a place
-const RALLY_LINES = RALLY_CATEGORIES.lines.kinds;
+const RALLY_LINES = [...RALLY_CATEGORIES.tapes.kinds, ...RALLY_CATEGORIES.crowd_barriers.kinds];
 const RALLY_BY_HAND = ["chicane", "crowd_barriers", "parked", "scenery"]; // the groups no rule places (core/rally.py BY_HAND)
 const RALLY_ROUND = ["bale_left", "bale_right", "cone", "spectator", "corner_cut", "hay_bale_standing", "straw_bale_standing"];
 const RALLY_CARS = RALLY_CATEGORIES.vehicles.kinds;
