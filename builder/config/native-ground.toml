@@ -79,6 +79,9 @@ codes_verge = ["DB0+"]
 # road_edge_open_codes); a class of the map that is not here is drawn as the default. false: the map is not used.
 # Only the map draws the classes below, so without it they change nothing
 land_cover = false
+# tree_floor (NativeGround.Cover.cs): use the LiDAR tree crowns in render/land_cover as forest-floor material, even
+# when land_cover is off. The map then contains only the tree-crown mask, not fields or meadows.
+tree_floor = false
 
 # ploughed or bare soil: Greece's trampled soil
 class_soil = ["/Game/Environments/GreeceShared/TerrainTextures/T_TrampledSoil_BC"]
