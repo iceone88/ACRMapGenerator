@@ -69,8 +69,15 @@ def test_planted_trees_are_built_where_they_are(monkeypatch, enabled):
     hw = (np.full(len(s), 3.0), np.full(len(s), 3.0))
     at = [(50.0, 3.2), (100.0, 90.0), (150.0, 14.0), (350.0, 10.0)]
     by_hand = [
-        {"x": x, "y": y, "height": 9.0, "crown_r": 1.8, "kind": "conifer", "planted": True,
-         **({"mesh": "Blackpine01"} if i == 0 else {})}
+        {
+            "x": x,
+            "y": y,
+            "height": 9.0,
+            "crown_r": 1.8,
+            "kind": "conifer",
+            "planted": True,
+            **({"mesh": "Blackpine01"} if i == 0 else {}),
+        }
         for i, (x, y) in enumerate(at)
     ]
     found = [{"x": 200.0, "y": 20.0, "ground": 5.0, "height": 9.0, "crown_r": 2.0, "kind": "conifer"}]
