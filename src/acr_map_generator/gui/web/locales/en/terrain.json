@@ -302,6 +302,7 @@
   "terrain.ground.style.alsace": "Alsace",
   "terrain.ground.style.monte_carlo": "Monte Carlo",
   "terrain.ground.style.greece": "Greece",
+  "terrain.ground.style.estonia": "Estonia",
   "terrain.ground.style.custom": "Your own (Advanced)",
   "terrain.ground.cover": "Fields, meadows and forest as on the map",
   "terrain.ground.cover.title": "Each field, meadow, forest floor and yard in a game texture of its own, where the country's topographic map has them (the map's Land cover view shows them), instead of one grass for all. Banks, steep faces and the verge stay as they are. Only the look",
