@@ -70,12 +70,15 @@ STYLES: dict[str, dict[str, str]] = {
     "alsace": {"grass": "lush", "dirt": "mud", "rock": "warm", "verge": "gravel"},
     "monte_carlo": {"grass": "green", "dirt": "light", "rock": "warm", "verge": "gravel"},
     "greece": {"grass": "dry", "dirt": "soil", "rock": "warm", "verge": "pebbles"},
+    # Estonia: green open grass, with moss and low grass on forest floors and scrub.
+    "estonia": {"grass": "green", "dirt": "soil", "rock": "warm", "verge": "gravel"},
 }
 # the region nearest in looks to a country (ISO 3166-1 alpha-2); any other: wales, the defaults
 COUNTRY_STYLE = {
     **dict.fromkeys(("FR", "DE", "BE", "LU", "NL", "CH", "AT", "CZ", "PL", "SI"), "alsace"),
     **dict.fromkeys(("MC", "IT"), "monte_carlo"),
     **dict.fromkeys(("GR", "CY", "ES", "AD", "PT", "HR"), "greece"),
+    "EE": "estonia",
 }
 
 # The land cover map's classes (core/land_cover.CLASSES): the game's textures and the metres of one repeat, as the
@@ -99,6 +102,12 @@ LAND_COVER_STYLES: dict[str, dict[str, tuple[tuple[str, ...], float]]] = {
         "meadow": ((_GR + "T_GrassDried_01_BC",), 4),
         "forest": ((_GR + "T_PineNeedles_BC",), 2),
         "forest_conifer": ((_GR + "T_PineNeedles_BC",), 2),
+    },
+    # Estonia's forest floor and scrub are green, mossy ground rather than the brown Alsace leaf/earth textures.
+    "estonia": {
+        "forest": ((_W + "T_MossyGround_00_BC", _W + "T_TallGrass_00_BC"), 4),
+        "forest_conifer": ((_W + "T_MossyGround_00_BC",), 4),
+        "scrub": ((_W + "T_TallGrass_00_BC", _MC + "T_Uncut_Grass_B"), 3),
     },
 }
 
