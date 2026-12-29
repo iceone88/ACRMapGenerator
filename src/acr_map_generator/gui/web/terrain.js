@@ -890,6 +890,18 @@ terrain.pickerGroups = function (set) {
           : null;
       })
       .filter(Boolean);
+    // Course marking also has a single-mesh tool (corner_cut) with no selectable model variants.
+    // Keep it visible alongside the model-driven signs instead of filtering it out of the picker.
+    if (set.id === "course") {
+      const simple = set.kinds.filter((kind) => !Object.keys(modelCatalog[kind] || {}).length);
+      if (simple.length) {
+        groups.push({
+          id: "other-course-marking",
+          name: "Other course marking",
+          items: simple.map((kind) => ({ kind, model: null, label: ROADSIDE[kind].name })),
+        });
+      }
+    }
     if (groups.length) return groups;
   }
   return null;
