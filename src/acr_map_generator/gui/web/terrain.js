@@ -789,6 +789,7 @@ const meshItems = (kind, models, labelPrefix = "") => [
   ...models.map((model) => ({ kind, model, label: labelPrefix ? `${labelPrefix}${model}` : model })),
 ];
 // Two-stage browser: column one is a manageable family/region, column two only materializes the chosen family's models.
+// Rally groups without model variants keep the existing single-list picker; only real multi-model groups cascade.
 terrain.pickerGroups = function (set) {
   if (set.id === "trees") {
     const groups = [];
