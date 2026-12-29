@@ -1387,7 +1387,8 @@ class Session:
             "most": MAX_TREES,
             # The edit menu consumes the same measured game-asset catalog as the builder.
             "tree_models": {kind: list(names) for kind, names in HAND_TREES.items()} | {
-                kind: sorted(TREE_MESHES) for kind in ("broadleaf", "conifer")
+                kind: sorted(HAND_TREES["blackpine"] + HAND_TREES["blackmaple"] + HAND_TREES["silverbirch"])
+                for kind in ("broadleaf", "conifer")
             },
             "cover_models": list(GROUND_COVER),
             "shrub_models": list(SHRUBS),
