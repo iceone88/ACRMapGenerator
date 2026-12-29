@@ -72,7 +72,7 @@ def test_scenery_choices_before_and_after_the_stage_file(tmp_path, monkeypatch):
 
 
 def test_props_asset_catalogs_come_from_measured_game_meshes(tmp_path, monkeypatch):
-    from acr_map_generator.export.game_assets import HOUSES, STONES
+    from acr_map_generator.export.game_assets import STONES
     from acr_map_generator.export.scenery import GROUND_COVER
 
     s = _session(tmp_path, monkeypatch)
