@@ -71,7 +71,11 @@ def test_planted_trees_are_built_where_they_are(monkeypatch, enabled):
     cl = np.column_stack([s, np.zeros(len(s)), np.zeros(len(s))])
     hw = (np.full(len(s), 3.0), np.full(len(s), 3.0))
     at = [(50.0, 3.2), (100.0, 90.0), (150.0, 14.0), (350.0, 10.0)]
-    by_hand = [{"x": x, "y": y, "height": 9.0, "crown_r": 1.8, "kind": "conifer", "planted": True} for x, y in at]
+    by_hand = [
+        {"x": x, "y": y, "height": 9.0, "crown_r": 1.8, "kind": "conifer", "planted": True,
+         **({"mesh": "Blackpine01"} if i == 0 else {})}
+        for i, (x, y) in enumerate(at)
+    ]
     found = [{"x": 200.0, "y": 20.0, "ground": 5.0, "height": 9.0, "crown_r": 2.0, "kind": "conifer"}]
     house = {"x": 150.0, "y": 14.0, "length": 10.0, "width": 7.0, "angle": 0.0, "height": 6.0, "ground": 5.0}
     monkeypatch.setattr(ex, "planted", lambda st: by_hand)
