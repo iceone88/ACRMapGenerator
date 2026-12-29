@@ -803,7 +803,20 @@ def export_stage_ir(
     # What the ground is, a class per cell (only where a country's map is read), clear of the drawn road and its lines
     road_codes = {surfaces[m] for m in (*(x.mesh_material for x in SURFACES.values()), "road_line")}
     drawn = [v for code, v in prims.items() if code in road_codes - {surfaces["terrain"]}]
-    land_cover = write_land_cover(area, out, ox, oy, pos, np.vstack(drawn)) if drawn else None
+    native_ground = stage.config.native_ground
+    land_cover = (
+        write_land_cover(
+            area,
+            out,
+            ox,
+            oy,
+            pos,
+            np.vstack(drawn),
+            include_land_cover=native_ground is None or native_ground.land_cover,
+            tree_floor=bool(native_ground and native_ground.ground_cover_under_trees),
+        )
+        if drawn else None
+    )
 
     # Self-checks (same intent as the DR2 exporter's validation block)
     up = []
