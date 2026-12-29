@@ -732,11 +732,14 @@ const stored = (key, fallback) => {
     return fallback;
   }
 };
-// Preserve a saved tape/net selection from the former combined Road lines picker.
-const ROAD_TAPE_KINDS = ["crowd_barrier_line", "tape_line", "barbed_wire", "safety_net"];
+// Preserve saved roadside selections from the former combined Road lines picker.
+const ROAD_TAPE_KINDS = ["tape_line", "barbed_wire", "safety_net"];
 const legacyRoadKind = stored(PROP_LAST + "road-lines", null);
-if (ROAD_TAPE_KINDS.includes(legacyRoadKind) && !stored(PROP_LAST + "road-tapes", null)) {
-  localStorage.setItem(PROP_LAST + "road-tapes", JSON.stringify(legacyRoadKind));
+const legacyRoadSet = legacyRoadKind === "crowd_barrier_line"
+  ? "road-barriers"
+  : ROAD_TAPE_KINDS.includes(legacyRoadKind) ? "road-tapes" : null;
+if (legacyRoadSet && !stored(PROP_LAST + legacyRoadSet, null)) {
+  localStorage.setItem(PROP_LAST + legacyRoadSet, JSON.stringify(legacyRoadKind));
 }
 // The tool button keeps the last category and exact mesh separately, preserving old localStorage entries.
 terrain.setKind = function (set, kind, model = null) {
