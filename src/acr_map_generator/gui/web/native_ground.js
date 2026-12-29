@@ -277,7 +277,11 @@ nativeGround.drawCoverPatches = function () {
 };
 
 nativeGround.applyCoverPatches = function () {
-  const here = state.stage && nativeGround.label === state.stage.label && terrain.part() === "terrain";
+  const here = state.stage && nativeGround.label === state.stage.label && terrain.part() === "terrain" && terrain.show !== "3d";
+  if (!here && nativeGround.coverPainting) {
+    nativeGround.cancelCoverPaint(true);
+    return;
+  }
   const patches = nativeGround.data && nativeGround.data.config && nativeGround.data.config.cover_patches;
   if (here && ((patches && patches.length) || nativeGround.coverPainting))
     nativeGround.coverLayer.addTo(map);
