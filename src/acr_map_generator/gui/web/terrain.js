@@ -805,9 +805,10 @@ terrain.pickerGroups = function (set) {
     const inCatalog = (names) => names.filter((name) => cover.includes(name));
     const coverGroups = [
       { id: "green-grass", name: "Green grass", kind: "tree_grass",
-        models: ["HighGrass_01", "FieldGrass_01", "FieldGrass_02", "WildGrass01", "WildGrass02", "Ribwort_01", "GrassClump_01", "GrassTall_01"] },
+        models: ["FieldGrass_01", "FieldGrass_02", "WildGrass01", "WildGrass02", "Ribwort_01", "GrassClump_01", "GrassTall_01"] },
+      { id: "tall-grass", name: "Tall grass", kind: "tree_tall_grass", models: ["HighGrass_01", "Drygrass07"] },
       { id: "dry-grass", name: "Dry grass", kind: "tree_dry_grass",
-        models: ["Drygrass04", "Drygrass05", "Drygrass07", "DryStrawGrass_01", "WildGrass03", "WildGrass05"] },
+        models: ["Drygrass04", "Drygrass05", "DryStrawGrass_01", "WildGrass03", "WildGrass05"] },
       { id: "flowers", name: "Flowers & low plants", kind: "tree_grass",
         models: ["Starwort_01", "Flowerplant01", "Willow_01", "WillowFlower_01", "WillowFlower_02", "BareBushSweden_02", "Sorrel_01", "BroomCreeper01", "BroomCreeper02", "BroomCreeper04"] },
       { id: "forest-floor", name: "Forest floor & debris", kind: "tree_grass",
