@@ -68,11 +68,12 @@ internal static partial class Visuals
     static NativeGround.Cover? LandCover(NativeGround.Config ng, StageBuild.Ir ir, StageBuild.Placement pl, out JsonObject? rep)
     {
         rep = null;
-        if (!ng.LandCover) return null;
+        if (!ng.LandCover && !ng.TreeFloor) return null;
         string manifest = NativeGround.Cover.ManifestIn(ir.Dir);
         if (!File.Exists(manifest))
         {
-            Console.WriteLine($"WARNING: visuals: native ground: land_cover is on but the IR has no land cover map ({manifest}): drawn without one");
+            string what = ng.TreeFloor && !ng.LandCover ? "tree_floor" : "land_cover";
+            Console.WriteLine($"WARNING: visuals: native ground: {what} is on but the IR has no ground-cover map ({manifest}): drawn without one");
             rep = new JsonObject { ["manifest"] = null };
             return null;
         }
