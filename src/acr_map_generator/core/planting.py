@@ -73,10 +73,12 @@ class PlantedTree(BaseModel):
             from ..export.scenery import GROUND_COVER, HAND_COVER, HAND_TREES, PALETTES, SHRUBS, stones
 
             if self.kind in CROWN:
-                allowed = set(HAND_TREES.get(
-                    self.kind,
-                    {name for palette in PALETTES.values() for name in palette.get(self.kind, [])},
-                ))
+                allowed = set(
+                    HAND_TREES.get(
+                        self.kind,
+                        {name for palette in PALETTES.values() for name in palette.get(self.kind, [])},
+                    )
+                )
             elif self.kind == "bush":
                 allowed = set(SHRUBS)
             elif self.kind == "gravel":
