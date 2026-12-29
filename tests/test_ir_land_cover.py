@@ -98,7 +98,12 @@ def test_hand_painted_ground_cover_works_without_a_land_cover_provider(st, tmp_p
     polygon = [[float(x), float(y)] for x, y in zip(lon, lat)]
 
     result = lc.write_land_cover(
-        st.area, tmp_path, ox, oy, pos, np.zeros((0, 3), np.int32),
+        st.area,
+        tmp_path,
+        ox,
+        oy,
+        pos,
+        np.zeros((0, 3), np.int32),
         patches=[{"kind": "wetland", "polygon": polygon}],
     )
     meta, at = _reader(tmp_path)
