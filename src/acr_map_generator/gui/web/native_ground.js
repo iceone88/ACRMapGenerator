@@ -222,6 +222,26 @@ nativeGround.defaults = function () {
   return { ...Object.fromEntries(NG_NUMBERS.map((k) => [k, null])), style: d.style === "custom" ? d.style_here : d.style };
 };
 
+// the detected tree crowns: an automatic forest-floor texture mask, separate from decorative grass clumps
+function ngTreeFloor(d, c) {
+  const unavailable = !d.ground_cover_under_trees_available && !c.ground_cover_under_trees;
+  const title = t(unavailable ? "terrain.ground.treeFloor.none" : "terrain.ground.treeFloor.title");
+  const box = el("input", {
+    type: "checkbox",
+    id: "ground-tree-floor",
+    checked: c.ground_cover_under_trees,
+    disabled: unavailable || !d.file,
+  });
+  box.onchange = () => nativeGround.set({ ground_cover_under_trees: box.checked });
+  const rows = [
+    el("label", { className: unavailable ? "row tight muted unavailable" : "row tight", title },
+      box, el("span", { textContent: t("terrain.ground.treeFloor") }))
+  ];
+  if (c.ground_cover_under_trees)
+    rows.push(el("p", { className: "muted small", textContent: t("terrain.ground.treeFloor.build") }));
+  return rows;
+}
+
 // the land cover map (fields, forest floor, ...): off and struck through, the reason in its tooltip, where no source serves the stage
 function ngCover(d, c) {
   const none = d.land_cover_map === "none";
@@ -257,7 +277,7 @@ nativeGround.draw = function () {
   };
   const rows = [el("label", { className: "field", title: t("terrain.ground.style.title") }, t("terrain.ground.style"), look)];
   if (!d.file) rows.push(el("p", { className: "muted small", textContent: t("terrain.ground.noFile") }));
-  if (c.enabled && d.file) rows.push(...ngCover(d, c));
+  if (c.enabled && d.file) rows.push(...ngTreeFloor(d, c), ...ngCover(d, c));
   if (c.enabled) $("ground-advanced-rows").replaceChildren(...ngAdvanced(d, c));
   if (d.file) rows.push(el("p", { className: "muted small", textContent: t("terrain.ground.install") }));
   box.replaceChildren(...rows);
