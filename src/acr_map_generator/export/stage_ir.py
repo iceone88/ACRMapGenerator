@@ -815,7 +815,8 @@ def export_stage_ir(
             include_land_cover=native_ground is None or native_ground.land_cover,
             tree_floor=bool(native_ground and native_ground.ground_cover_under_trees),
         )
-        if drawn else None
+        if drawn
+        else None
     )
 
     # Self-checks (same intent as the DR2 exporter's validation block)
