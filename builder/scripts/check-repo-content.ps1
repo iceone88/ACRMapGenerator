@@ -22,6 +22,7 @@ $forbidden = @('.usmap', '.pak', '.ucas', '.utoc', '.uasset', '.uexp', '.ubulk',
 # This is now a monorepo: these PNGs are source assets, not generated stage/game data.
 $allowedPngPrefixes = @(
     'docs/media/',
+    'assets/icon/',
     'builder/assets/',
     'src/acr_map_generator/core/markers/',
     'src/acr_map_generator/gui/web/vendor/leaflet/images/'
