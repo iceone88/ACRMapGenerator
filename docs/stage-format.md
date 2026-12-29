@@ -813,10 +813,10 @@ stay the same. Most changes need only installing the stage again (8 · Install);
 Build (7) to detect tree crowns and write their ground mask before Install applies the texture.
 
 The app shows one choice: the aerial photo (`enabled = false`), or the game's textures in a regional style, Wales (the
-defaults), Alsace, Monte Carlo or Greece. A style sets `grass`, `dirt`,
+defaults), Alsace, Monte Carlo, Greece or Estonia. A style sets `grass`, `dirt`,
 `rock` and `verge` together, and is not in the file itself: textures that make none of the four show as "Your own". The
-list marks the style nearest to the stage's country (France and central Europe Alsace, Italy and Monaco
-Monte Carlo; Greece, Cyprus, Spain, Andorra, Portugal and Croatia Greece; any other Wales). Turned off, the table stays with
+list marks the style nearest to the stage's country (Estonia gets its mossy green forest-floor palette; France and central
+Europe Alsace, Italy and Monaco Monte Carlo; Greece, Cyprus, Spain, Andorra, Portugal and Croatia Greece; any other Wales). Turned off, the table stays with
 `enabled = false`, so it comes back as it was. The rest is in Advanced settings.
 
 ```toml
