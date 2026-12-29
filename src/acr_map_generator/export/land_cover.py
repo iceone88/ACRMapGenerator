@@ -100,9 +100,6 @@ def _read(index: Path, meta: dict, west: int, north: int, shape: tuple[int, int]
     return grid
 
 
-
-
-
 def _overlay_tree_floor(
     grid: np.ndarray,
     classes: list[str],
