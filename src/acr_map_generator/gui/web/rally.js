@@ -676,7 +676,7 @@ rally.startAdd = function (kind, heading = null, { model, color } = {}) {
   if (!rally.data || !rally.data.config || !terrain.view || !terrain.view.built) return setStatus(t("props.status.fetchFirst"));
   if (!rally.on()) return setStatus(t("props.status.turnOn"));
   if (rally.shared(kind)) return setStatus(t("props.status.sharedOnFull", { name: RALLY[kind].plural }));
-  if (rally.adding && rally.adding.kind === kind && heading === null) return terrain.cancelAdd();
+  if (rally.adding && rally.adding.kind === kind && rally.adding.model === model && heading === null) return terrain.cancelAdd();
   terrain.cancelAdd(true);
   terrain.gap.close();
   rally.closeCard();
