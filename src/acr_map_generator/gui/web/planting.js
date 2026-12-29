@@ -9,6 +9,7 @@ const planting = {
   label: null, // the stage whose trees `trees` are
   trees: [], // [{at: [lon, lat], kind, height}]
   most: 5000,
+  catalog: { tree_models: {}, cover_models: [], shrub_models: [], stone_models: [], gravel_models: [] },
   layer: L.layerGroup(),
   drawn: null, // the bounds drawn: a stage can have thousands
   adding: null, // {kind, stroke: [trees], dots} with the tool on
@@ -22,6 +23,14 @@ planting.has = (kind) => kind in TREES;
 const treeOf = (kind) => TREES[`tree_${kind}`];
 const heightFor = (kind) => planting.height[kind] ?? treeOf(kind).size[2];
 const gapFor = (kind) => planting.gap[kind] ?? treeOf(kind).gap;
+planting.modelsFor = function (kind) {
+  const catalog = planting.catalog || {};
+  if (kind in (catalog.tree_models || {})) return catalog.tree_models[kind];
+  if (kind === "bush") return catalog.shrub_models || [];
+  if (kind === "gravel") return catalog.gravel_models || [];
+  if (kind === "stones") return catalog.stone_models || [];
+  return catalog.cover_models || [];
+};
 planting.here = () => state.stepNo === STEP.props && terrain.view && terrain.view.built && terrain.show !== "3d";
 planting.count = () => (state.stage && planting.label === state.stage.label ? planting.trees.length : 0);
 
@@ -29,7 +38,17 @@ planting.load = async function (o) {
   if (planting.label !== o.label) Object.assign(planting, { label: o.label, trees: [], hl: null });
   const d = await api("planting", o.label).catch(() => null); // no stage file yet: none
   if (planting.label !== o.label || !d) return planting.draw();
-  Object.assign(planting, { trees: d.trees, most: d.most });
+  Object.assign(planting, {
+    trees: d.trees,
+    most: d.most,
+    catalog: {
+      tree_models: d.tree_models || {},
+      cover_models: d.cover_models || [],
+      shrub_models: d.shrub_models || [],
+      stone_models: d.stone_models || [],
+      gravel_models: d.gravel_models || [],
+    },
+  });
   planting.draw();
   boxes.legend();
 };
@@ -97,7 +116,7 @@ planting.draw = function () {
     if (span && !variants.insideAt(L_, tree.at[0], tree.at[1])) mk.setStyle({ opacity: 0.3, fillOpacity: 0.3 });
     if (!mk.options.interactive) return;
     const { name } = TREES[`tree_${tree.kind}`];
-    mk.bindTooltip(`${name} · ${Math.round(tree.height)} m<br><span class="muted">${t("props.map.tree")}</span>`, { sticky: true });
+    mk.bindTooltip(`${name}${tree.mesh ? ` · ${tree.mesh}` : ""} · ${Math.round(tree.height)} m<br><span class="muted">${t("props.map.tree")}</span>`, { sticky: true });
     mk.on("contextmenu", (e) => {
       L.DomEvent.preventDefault(e.originalEvent);
       planting.remove(i);
@@ -164,6 +183,22 @@ planting.card = function () {
     if (!tool) planting.change((a) => (a[planting.hl].height = treeHeight(h, kind)), t("props.tree.did.height", { m: h }));
   });
   rows.push(el("label", { className: "row tight" }, t(label), " ", high, " m"));
+  const models = planting.modelsFor(kind);
+  const modelPick = el("select", {},
+    el("option", { value: "", textContent: "Auto / game default" }),
+    ...models.map((model) => el("option", { value: model, textContent: model }))
+  );
+  modelPick.value = (tool ? tool.mesh : tree.mesh) || "";
+  modelPick.onchange = () => {
+    const mesh = modelPick.value || null;
+    if (tool) {
+      tool.mesh = mesh;
+      return;
+    }
+    planting.change((a) => mesh ? (a[planting.hl].mesh = mesh) : delete a[planting.hl].mesh,
+      t("props.did.model", { name: mesh || treeOf(kind).name }));
+  };
+  rows.push(el("label", { className: "row tight" }, "Game mesh", " ", modelPick));
   if (tool) {
     rows.push(el("label", { className: "row tight" }, t("props.tree.gap"), " ", num(gapFor(kind), 0.5, 50, t("props.tree.gap.title"), (m) => (planting.gap[kind] = m)), " m"));
     const all = el("button", { textContent: t("props.tree.clear"), disabled: !planting.trees.length });
@@ -177,11 +212,12 @@ planting.card = function () {
     const pick = el("select", {}, ...Object.values(TREES).map((d) => el("option", { value: d.kind, textContent: d.name, selected: d.kind === kind })));
     pick.onchange = () => {
       const to = pick.value;
-      // a tree's height and a patch's width are not the same thing: the new kind's own across the two
+      // A different vegetation kind must not retain a mesh from the previous kind.
       const keep = !treeOf(to).patch === !patch;
       planting.change((a) => {
         a[planting.hl].kind = to;
         a[planting.hl].height = treeHeight(keep ? a[planting.hl].height : treeOf(to).size[2], to);
+        delete a[planting.hl].mesh;
       }, t("props.did.model", { name: treeOf(to).name }));
       planting.card();
     };
@@ -199,9 +235,9 @@ planting.card = function () {
 };
 
 // --- planting: the kind stays picked; Esc ends. The left button plants, so the right one moves the map while the tool is on ---
-planting.startAdd = function (kind) {
+planting.startAdd = function (kind, mesh = null) {
   if (!terrain.view || !terrain.view.built) return setStatus(t("props.status.fetchFirst"));
-  if (planting.adding && planting.adding.kind === TREES[kind].kind) return terrain.cancelAdd();
+  if (planting.adding && planting.adding.kind === TREES[kind].kind && planting.adding.mesh === mesh) return terrain.cancelAdd();
   terrain.cancelAdd(true);
   terrain.gap.close();
   rally.closeCard();
@@ -210,7 +246,7 @@ planting.startAdd = function (kind) {
     saveView();
     boxes.apply("scenery");
   }
-  planting.adding = { kind: TREES[kind].kind, stroke: null, dots: [] };
+  planting.adding = { kind: TREES[kind].kind, mesh, stroke: null, dots: [] };
   terrain.addButtons().forEach((b) => b.classList.toggle("active", b.dataset.add === kind));
   map.getContainer().style.cursor = "crosshair";
   map.getContainer().classList.add("planting"); // nothing else on the map takes the mouse (style.css)
@@ -232,7 +268,7 @@ planting.drop = function (latlng) {
   if (map.distance(latlng, [L_.lat[i], L_.lon[i]]) > TREE_FAR) return setStatus(t("props.status.tooFar"));
   // no two the same height
   const vary = treeOf(a.kind).patch ? 1 : 0.85 + Math.random() * 0.3;
-  const tree = { at: [latlng.lng, latlng.lat], kind: a.kind, height: treeHeight(heightFor(a.kind) * vary, a.kind) };
+  const tree = { at: [latlng.lng, latlng.lat], kind: a.kind, height: treeHeight(heightFor(a.kind) * vary, a.kind), ...(a.mesh ? { mesh: a.mesh } : {}) };
   a.stroke.push(tree);
   a.dots.push(planting.dot(tree).addTo(map));
 };
