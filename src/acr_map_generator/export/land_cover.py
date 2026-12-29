@@ -16,6 +16,8 @@ import gzip
 import json
 from pathlib import Path
 
+from affine import Affine
+
 import numpy as np
 from scipy import ndimage as ndi
 
@@ -100,36 +102,103 @@ def _read(index: Path, meta: dict, west: int, north: int, shape: tuple[int, int]
     return grid
 
 
-def write_land_cover(area: Area, out: Path, ox: float, oy: float, pos: np.ndarray, road: np.ndarray) -> dict | None:
-    """Writes out/render/land_cover/ over the collision mesh: pos its (n, 3) positions in the IR's frame, road the
-    triangles of its road. Returns the stage.json summary, or None where there is no map (nothing written then)."""
+def write_land_cover(
+    area: Area,
+    out: Path,
+    ox: float,
+    oy: float,
+    pos: np.ndarray,
+    road: np.ndarray,
+    patches: list | None = None,
+) -> dict | None:
+    """Write the terrain's land-cover grid, combining the automatic map with hand-painted WGS84 areas.
+
+    Hand-painted areas can stand alone where no national land-cover provider exists. They are applied after
+    small automatic regions are merged, so even a small brush area remains visible; the drawn road is always clear.
+    """
+    from pyproj import Transformer
+    from rasterio.features import rasterize
+
+    from ..core.land_cover import CLASSES
+
+    patches = patches or []
+    manual = bool(patches)
+    layer = None
+    index = None
     try:
-        registry.select("landuse", area)
-    except LookupError:  # what an earlier line or source left is not this stage's
-        return None
-    index = manifest.layer_path(area, "ground_classes")
-    if index is None:
-        return None
-    meta = json.loads(index.read_text(encoding="utf-8"))
-    if not meta["tiles"]:
-        return None
-    cell = float(meta["cell_m"])
+        layer = registry.select("landuse", area)
+        index = manifest.layer_path(area, "ground_classes")
+    except LookupError:
+        pass
+    if index is not None:
+        meta = json.loads(index.read_text(encoding="utf-8"))
+        cell = float(meta["cell_m"])
+        classes = list(meta["classes"])
+        has_auto = bool(meta["tiles"])
+        if not has_auto and not manual:
+            return None
+    else:
+        if not manual:
+            return None
+        cell = 1.0
+        classes = list(CLASSES)
+        meta = {"tiles": [], "cell_m": cell}
+        has_auto = False
+
     lo, hi = pos.min(axis=0), pos.max(axis=0)
     west, east = int(np.floor((ox + lo[0]) / cell)), int(np.ceil((ox + hi[0]) / cell))
     south, north = int(np.floor((oy - hi[2]) / cell)), int(np.ceil((oy - lo[2]) / cell))
     min_x, min_z = west * cell - ox, oy - north * cell
-    grid = _read(index, meta, west, north, (north - south, east - west))
+    shape = (north - south, east - west)
+    if shape[0] < 1 or shape[1] < 1:
+        return None
+
+    grid = _read(index, meta, west, north, shape) if has_auto else np.zeros(shape, np.uint8)
     beside = _near(_road_points(pos, road) - (min_x, min_z), grid.shape, cell, ROAD_M)
+    if has_auto:
+        grid[beside] = 0
+        grid = _drop_small(grid, MIN_M2 / cell**2)
+
+    if manual:
+        transform = Transformer.from_crs("EPSG:4326", area.crs, always_xy=True)
+        shapes = []
+        for patch in patches:
+            kind = patch.kind if hasattr(patch, "kind") else patch["kind"]
+            polygon = patch.polygon if hasattr(patch, "polygon") else patch["polygon"]
+            if kind not in ("meadow", "wetland") or kind not in classes:
+                raise ValueError(f"unsupported ground-cover patch kind: {kind!r}")
+            lon, lat = zip(*polygon)
+            easting, northing = transform.transform(lon, lat)
+            ring = [[float(e - ox), float(oy - n)] for e, n in zip(easting, northing)]
+            if ring[0] != ring[-1]:
+                ring.append(ring[0])
+            shapes.append(({"type": "Polygon", "coordinates": [ring]}, classes.index(kind)))
+        if shapes:
+            rasterize(
+                shapes,
+                out=grid,
+                transform=Affine(cell, 0, min_x, 0, cell, min_z),
+                all_touched=True,
+            )
+
+    # Neither automatic nor manually painted ground can cover the road mesh itself.
     grid[beside] = 0
-    grid = _drop_small(grid, MIN_M2 / cell**2)
-    grid[beside] = 0  # a short piece of road among the small areas
     if not grid.any():
         return None
-    layer = manifest.load(area)["layers"]["landuse"]
+
     folder = out / "render" / "land_cover"
     folder.mkdir(parents=True, exist_ok=True)
-    data = gzip.compress(grid.tobytes(), 9, mtime=0)  # no time in it: the same map, the same file
+    data = gzip.compress(grid.tobytes(), 9, mtime=0)
     (folder / "cover.u8.gz").write_bytes(data)
+    if layer is not None:
+        layer_info = manifest.load(area)["layers"]["landuse"]
+        source = {
+            "provider": layer_info["provider"],
+            "title": layer_info["title"],
+            "attribution": layer_info["attribution"],
+        }
+    else:
+        source = {"provider": "editor", "title": "Manually painted ground", "attribution": ""}
     m = {
         "schema": SCHEMA,
         "grid": "cover.u8.gz",
@@ -138,11 +207,11 @@ def write_land_cover(area: Area, out: Path, ox: float, oy: float, pos: np.ndarra
         "cell_m": cell,
         "min_x": min_x,
         "min_z": min_z,
-        "classes": meta["classes"],
-        "source": {"provider": layer["provider"], "title": layer["title"], "attribution": layer["attribution"]},
+        "classes": classes,
+        "source": source,
     }
     (folder / "manifest.json").write_text(json.dumps(m, indent=1, ensure_ascii=False), encoding="utf-8")
-    cells = np.bincount(grid.ravel(), minlength=len(meta["classes"]))
-    by = {name: round(int(n) * cell * cell) for name, n in zip(meta["classes"], cells) if name and n}
+    cells = np.bincount(grid.ravel(), minlength=len(classes))
+    by = {name: round(int(n) * cell * cell) for name, n in zip(classes, cells) if name and n}
     print(f"  land cover: {', '.join(f'{k} {v / 10000:.1f} ha' for k, v in by.items())} ({len(data) / 1024:.0f} KB)")
-    return {"manifest": "render/land_cover/manifest.json", "source": layer["provider"], "area_m2": by}
+    return {"manifest": "render/land_cover/manifest.json", "source": source["provider"], "area_m2": by}
