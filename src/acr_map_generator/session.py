@@ -1379,7 +1379,7 @@ class Session:
         """The stage's trees planted by hand: {"trees": [{at, kind, height}], "most": how many it may have}."""
         from .core.planting import MAX_TREES
         from .export.game_assets import TREE_MESHES
-        from .export.scenery import GROUND_COVER, HAND_TREES, SHRUBS, stones
+        from .export.scenery import GROUND_COVER, HAND_COVER, HAND_TREES, SHRUBS, stones
 
         st = self._roadside_stage(key)
         return {
