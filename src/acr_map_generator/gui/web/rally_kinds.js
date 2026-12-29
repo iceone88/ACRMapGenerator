@@ -71,15 +71,18 @@ for (const [kind, d] of Object.entries(RALLY)) {
 // the colour it has on the map (a badge's, a dot's, a footprint's edge: rally.icon) and under its button. What a
 // kind is for shows by its colour, which one it is by its picture (view.js ICONS); ink: the picture's colour on it
 const RALLY_CATEGORIES = {
-  control: { color: "#e53935", kinds: ["start", "time_control", "zone_end", "finish_warning", "finish", "stop_3", "stop_2", "stop_1", "stop"] },
+  control: { color: "#e53935", kinds: ["start", "time_control", "zone_end", "finish_warning", "finish", "stop_3", "stop_2", "stop_1", "stop", "no_public"] },
   safety: { color: "#1e88e5", kinds: ["radio_warning", "radio_point", "medical_warning", "medical_point"] },
-  objects: { color: "#607d8b", kinds: ["canopy_tent", "no_public", "plastic_barrier"] },
+  objects: { color: "#607d8b", kinds: ["canopy_tent"] },
+  barriers: { color: "#78909c", kinds: ["plastic_barrier"] },
   course: { color: "#8e24aa", kinds: ["junction_arrow", "distance_sign", "jump_measure", "corner_cut"] },
-  chicane: { color: "#fb8c00", kinds: ["bale_left", "bale_right", "chevron_left", "chevron_right", "cone", "hay_bale", "hay_bale_standing", "straw_bale", "straw_bale_standing"] },
+  chicane: { color: "#fb8c00", kinds: ["bale_left", "bale_right", "chevron_left", "chevron_right", "cone"] },
+  bales: { color: "#d4a94a", kinds: ["hay_bale", "hay_bale_standing", "straw_bale", "straw_bale_standing"] },
   vehicles: { color: "#546e7a", kinds: ["ambulance", "intervention_car", "service_car", "parked_car", "crew_van", "recovery_tractor"] },
   spectators: { color: "#fbc02d", ink: "#212121", kinds: ["spectator_group", "spectator"] },
   lines: { color: "#c62828", kinds: ["tape", "crowd_barrier"] },
-  scenery: { color: "#6d4c41", kinds: ["house", "arch", "boulder", "fallen_branch"] },
+  scenery: { color: "#6d4c41", kinds: ["house", "arch", "boulder"] },
+  branches: { color: "#8d6e3f", kinds: ["fallen_branch"] },
   trees: { color: "#2e7d32", kinds: ["tree_broadleaf", "tree_conifer", "tree_olive", "tree_cypress", "tree_blackmaple", "tree_blackpine", "tree_cypress_wild", "tree_larch", "tree_silverbirch", "tree_spruce", "tree_spruce_monte_carlo", "tree_spruce_sweden", "tree_spruce_wales", "tree_aleppo_pine", "tree_fig", "tree_smoketree", "tree_bush", "tree_grass", "tree_dry_grass", "tree_tall_grass", "tree_gravel", "tree_stones"] }, // not the rally day's: planting.js
 };
 for (const c of Object.values(RALLY_CATEGORIES)) c.ink = c.ink || "#fff";
