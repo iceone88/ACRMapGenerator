@@ -343,6 +343,19 @@ def test_ground_cover_masks():
     assert m["open"].any() and not (m["open"] & m["grass"]).any()  # the verge's open ground: grass sampled once
 
 
+def test_boreal_ground_cover_uses_small_local_saplings_for_scrub():
+    st = _stage(max_distance_m=30)
+    st.config.location.country = "EE"
+    cl, hw = _road()
+    edge = ex.EdgeDistance(cl, hw)
+    shrubs = [[float(x), float(y), 0.0, 1.4] for x, y in zip(np.linspace(20, 380, 500), np.linspace(6, 12, 500))]
+    out = ex.place_cover(st, {"grass": [], "shrub": shrubs, "stone": []}, edge, (0, 400), by_ref=True)
+    assert out["shrub"]
+    used = {v["mesh"] for v in out["shrub"]}
+    assert used <= set(ex.SHRUBS_BY_PALETTE["boreal"])
+    assert used & {"Blackpine07", "Blackpine08", "Silverbirch08", "Larch03"}
+
+
 def test_ground_cover_placed_clear_of_the_road():
     cl, hw = _road()
     edge = ex.EdgeDistance(cl, hw)

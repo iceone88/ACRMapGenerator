@@ -82,6 +82,31 @@ def test_refused_as_the_build_would(stage_file, change):
     assert stage_file.read_text(encoding="utf-8") == STAGE
 
 
+def test_manually_painted_ground_areas_round_trip_through_the_terrain_draft(stage_file):
+    areas = [
+        {"kind": "meadow", "polygon": [[26.0, 58.0], [26.001, 58.0], [26.001, 58.001], [26.0, 58.001]]},
+        {"kind": "wetland", "polygon": [[26.002, 58.002], [26.003, 58.002], [26.003, 58.003], [26.002, 58.003]]},
+    ]
+    got = ng.set_settings("ss1", {"cover_patches": areas})
+    assert got["config"]["enabled"] and got["config"]["land_cover"]
+    assert [p.model_dump() if hasattr(p, "model_dump") else p for p in got["config"]["cover_patches"]] == areas
+    assert stage_file.read_text(encoding="utf-8") == STAGE  # saved with the Terrain draft, not the stage yet
+    assert stage_mod.save_terrain("ss1")
+    table = tomllib.loads(stage_file.read_text(encoding="utf-8"))["native_ground"]
+    assert table["cover_patches"] == areas
+    saved = stage_mod.StageConfig.model_validate(tomllib.loads(stage_file.read_text(encoding="utf-8")))
+    assert [p.model_dump() for p in saved.native_ground.cover_patches] == areas
+
+
+def test_ground_cover_patch_validation_rejects_bad_coordinates():
+    from acr_map_generator.native_terrain_texturing import GroundCoverPatch
+
+    with pytest.raises(ValueError, match="three distinct"):
+        GroundCoverPatch(kind="meadow", polygon=[[26.0, 58.0], [26.0, 58.0], [26.0, 58.0]])
+    with pytest.raises(ValueError, match="WGS84"):
+        GroundCoverPatch(kind="wetland", polygon=[[200.0, 58.0], [26.001, 58.0], [26.0, 58.001]])
+
+
 def test_a_stage_without_a_file_cannot_be_set(monkeypatch):
     monkeypatch.setattr(stage_mod, "stage_exists", lambda stage_id: False)
     assert ng.settings("ss1")["file"] is False
@@ -335,6 +360,19 @@ def test_the_first_time_on_takes_the_countrys_style(stage_file, monkeypatch):
     ng.set_settings("ss1", {"style": "wales"})  # every class's default
     ng.set_settings("ss1", {"enabled": False})
     assert ng.set_settings("ss1", {"enabled": True})["style"] == "wales"
+
+
+def test_estonia_starts_with_the_boreal_style_and_mossy_forest_floor(stage_file, monkeypatch):
+    monkeypatch.setattr(ng, "_country", lambda st: "EE")
+    assert ng.settings("ss1")["style_here"] == "boreal"
+    got = ng.set_settings("ss1", {"enabled": True})
+    assert got["style"] == "boreal"
+    assert got["config"]["grass"] == "green" and got["config"]["rock"] == "lichen"
+    textures = ng.land_cover_textures("boreal")
+    moss = ("/Game/Environments/WalesShared/TerrainTextures/T_MossyGround_00_BC",)
+    assert textures["forest"][0] == moss
+    assert textures["forest_conifer"][0] == moss
+    assert textures["scrub"][0] == moss
 
 
 def test_a_stage_set_up_before_the_styles_keeps_its_look(stage_file, monkeypatch):

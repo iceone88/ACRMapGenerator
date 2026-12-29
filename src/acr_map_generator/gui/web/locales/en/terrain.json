@@ -314,6 +314,7 @@
   "terrain.ground.style.alsace": "Alsace",
   "terrain.ground.style.monte_carlo": "Monte Carlo",
   "terrain.ground.style.greece": "Greece",
+  "terrain.ground.style.boreal": "Boreal",
   "terrain.ground.style.custom": "Your own (Advanced)",
   "terrain.ground.cover": "Fields, meadows and forest as on the map",
   "terrain.ground.cover.title": "Each field, meadow, forest floor and yard in a game texture of its own, where the country's topographic map has them (the map's Land cover view shows them), instead of one grass for all. Banks, steep faces and the verge stay as they are. Only the look",
@@ -350,5 +351,18 @@
   "terrain.ground.shuffle": "Shuffle",
   "terrain.ground.shuffle.title": "Another seed: the patches elsewhere",
   "terrain.ground.defaults.title": "Only Ground look: its settings here back to their defaults, the textures to the regional style's",
-  "terrain.ground.install": "Install (8) uses it: install the stage again to see it in the game."
+  "terrain.ground.install": "Install (8) uses it: install the stage again to see it in the game.",
+  "terrain.ground.paint.type": "Ground texture",
+  "terrain.ground.paint.meadow": "Green grass ground",
+  "terrain.ground.paint.wetland": "Mossy forest floor",
+  "terrain.ground.paint.start": "Paint area",
+  "terrain.ground.paint.stop": "Finish painting",
+  "terrain.ground.paint.clear": "Clear painted areas",
+  "terrain.ground.paint.clearConfirm": "Remove all {{count}} manually painted ground areas?",
+  "terrain.ground.paint.help": "Choose a texture, then drag a rectangle on the map. It changes the ground material, not its height or driving surface.",
+  "terrain.ground.paint.count": "{{count}} painted areas",
+  "terrain.ground.paint.saved": "Ground area saved to the Terrain draft. Save (Ctrl+S), Build (7), then Install (8) to see it in the game.",
+  "terrain.ground.paint.none": "Drag a rectangle over the map to paint this ground texture.",
+  "terrain.ground.paint.enableFirst": "Turn on the game's Ground look before painting ground textures.",
+  "terrain.ground.paint.limit": "A stage can store at most 500 painted ground areas."
 }

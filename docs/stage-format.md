@@ -811,14 +811,15 @@ changes are on their way to the game: not saved yet; saved but not in the last b
 
 The ground in the game drawn with the game's own tiling textures instead of the aerial imagery (the app's
 2 · Terrain, Ground look; `native_terrain_texturing.py`). Only the look: heights, triangles and what the car drives on
-stay the same, so a change needs no new build, only installing the stage again (8 · Install says it is out of date).
+stay the same. The regional slope textures take effect on Install (8); land-cover changes, including painted areas,
+are written to the Stage IR on Build (7) and take effect on Install.
 
 The app shows one choice: the aerial photo (`enabled = false`), or the game's textures in a regional style, Wales (the
-defaults), Alsace, Monte Carlo or Greece. A style sets `grass`, `dirt`,
+defaults), Alsace, Monte Carlo, Greece or Boreal. A style sets `grass`, `dirt`,
 `rock` and `verge` together, and is not in the file itself: textures that make none of the four show as "Your own". The
 list marks the style nearest to the stage's country (France and central Europe Alsace, Italy and Monaco
-Monte Carlo; Greece, Cyprus, Spain, Andorra, Portugal and Croatia Greece; any other Wales). Turned off, the table stays with
-`enabled = false`, so it comes back as it was. The rest is in Advanced settings.
+Monte Carlo; Greece, Cyprus, Spain, Andorra, Portugal and Croatia Greece; Estonia, Finland, Sweden, Norway and Latvia
+Boreal; any other Wales). Turned off, the table stays with `enabled = false`, so it comes back as it was. The rest is in Advanced settings.
 
 ```toml
 [native_ground]
@@ -837,10 +838,18 @@ enabled = true
 ```
 
 **Land cover** (`land_cover`; the tick box "Fields, meadows and forest as on the map"): the open ground, all of it `grass`
-otherwise, takes the class of the land cover map ([data-sources.md](data-sources.md#land-cover)) there, each drawn in its own texture:
+otherwise, takes the class of the land-cover map ([data-sources.md](data-sources.md#land-cover)) there, each drawn in its own texture:
 green and ripe fields, bare soil, meadow, forest floor, scrub, yards and wetland (`LAND_COVER` in
-`native_terrain_texturing.py`). Banks, steep faces and the verge stay as they are. The textures go with the regional
-style, with Greece's own soil, meadow and needles and Monte Carlo's needles; for a mix of your own, with the style most of it is from.
+`native_terrain_texturing.py`). Banks, steep faces and the verge stay as they are. The Boreal style draws forest,
+conifer forest and scrub with a moss-green ground texture, instead of the brown forest-floor and scrub textures used
+by the other regional styles.
+
+**Painted ground** (`cover_patches`): in Terrain → Ground look, choose "Green grass ground" (`meadow`) or
+"Mossy forest floor" (`wetland`), press "Paint area", and drag rectangles on the map. These polygons are stored in
+WGS84 (longitude, latitude), up to 500 areas of 3–256 points each. They override the automatic land-cover class where
+they overlap; the road mesh is always kept clear. They can also be used without a national land-cover source. The tool
+changes only the ground texture, not the LiDAR heights, collision mesh or road grip. Save (Ctrl+S), Build (7), then
+Install (8) to see the change in game.
 
 **In the 3D view** (6 · Build, 3D; the legend's "ground" buttons, "aerial" or "game": it starts in "game" for a stage with
 `enabled = true`, else in "aerial"): the terrain in
@@ -856,8 +865,7 @@ them. It follows the Terrain step's settings as they are, before a new build; un
   this says, so turning it on or off needs only an install. A stage built before needs Fetch and Build once.
 - The app writes `land_cover = true` when it turns the game's textures on in a stage for the first time. A stage whose
   table was there before stays without, until it is ticked.
-- Where no source serves the stage (today all but [France and Estonia](data-sources.md#land-cover)) the box is struck through, its tooltip says why, and the key changes nothing: the builder
-  warns that there is no map and draws the ground as without it.
+- Where no source serves the stage (today all but [France and Estonia](data-sources.md#land-cover)), automatic land-cover classes are unavailable and the checkbox is struck through. The manual Paint area tool still works: it creates a small land-cover grid containing only the areas you painted.
 
 Install passes it to the builder (`gen-ir-spec.ps1 -NativeGround`, the builder's `config/native-ground.toml`,
 [ir-stages.md](../builder/docs/ir-stages.md)): each terrain triangle of the collision ground is drawn by its surface

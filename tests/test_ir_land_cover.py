@@ -82,6 +82,37 @@ def test_the_map_lies_where_the_ground_does(stage, use, tmp_path):  # noqa: F811
     assert set(said["area_m2"]) == {"crop", "forest", "yard"}
 
 
+def test_hand_painted_ground_cover_works_without_a_land_cover_provider(st, tmp_path, monkeypatch):
+    from pyproj import Transformer
+
+    def no_provider(*_):
+        raise LookupError("no land-cover source")
+
+    monkeypatch.setattr(registry, "select", no_provider)
+    ox, oy = OX, OY
+    pos = np.array([[0.0, 0, 0], [30.0, 0, 0], [30.0, 0, 30.0], [0.0, 0, 30.0]])
+    to_wgs84 = Transformer.from_crs(st.area.crs, "EPSG:4326", always_xy=True)
+    e = [ox + 5, ox + 25, ox + 25, ox + 5]
+    n = [oy - 5, oy - 5, oy - 25, oy - 25]
+    lon, lat = to_wgs84.transform(e, n)
+    polygon = [[float(x), float(y)] for x, y in zip(lon, lat)]
+
+    result = lc.write_land_cover(
+        st.area,
+        tmp_path,
+        ox,
+        oy,
+        pos,
+        np.zeros((0, 3), np.int32),
+        patches=[{"kind": "wetland", "polygon": polygon}],
+    )
+    meta, at = _reader(tmp_path)
+    assert result["source"] == "editor"
+    assert meta["classes"] == list(land_cover.CLASSES)
+    assert at(ox + 10, oy - 10) == "wetland"
+    assert at(ox + 2, oy - 2) == ""
+
+
 def test_the_same_map_is_the_same_file(stage, use, tmp_path):  # noqa: F811
     _made(stage, LAND, use)
     for n in "ab":

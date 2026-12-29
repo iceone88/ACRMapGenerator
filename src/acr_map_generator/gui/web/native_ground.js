@@ -8,7 +8,10 @@
 // stage needs no new build). terrain.render calls nativeGround.render. Uses the globals of app.js and the files loaded after it (api, el, $, state, ...).
 "use strict";
 
-const nativeGround = { label: null, data: null, explain: false };
+const nativeGround = {
+  label: null, data: null, explain: false, paintKind: "meadow",
+  coverLayer: L.layerGroup(), coverPainting: null, coverQueue: Promise.resolve(),
+};
 
 // the classes, and each one's [name, what it covers] in the language chosen (terrain.ground.<class>, .title)
 const NG_CLASSES = ["grass", "dirt", "rock", "verge"];
@@ -17,6 +20,9 @@ const ngClass = (cls) => [t(`terrain.ground.${cls}`), t(`terrain.ground.${cls}.t
 nativeGround.render = function (o) {
   if (!o) return;
   if (nativeGround.label !== o.label) {
+    nativeGround.cancelCoverPaint(true);
+    map.removeLayer(nativeGround.coverLayer);
+    nativeGround.coverLayer.clearLayers();
     nativeGround.label = o.label;
     nativeGround.data = null;
     nativeGround.load(o);
@@ -223,6 +229,33 @@ nativeGround.defaults = function () {
 };
 
 // the land cover map (fields, forest floor, ...): off and struck through, the reason in its tooltip, where no source serves the stage
+function ngPaint(d, c) {
+  const patches = c.cover_patches || [];
+  const active = !!nativeGround.coverPainting;
+  const kind = el("select", { title: t("terrain.ground.paint.type") });
+  for (const value of ["meadow", "wetland"])
+    kind.append(el("option", { value, textContent: t(`terrain.ground.paint.${value}`) }));
+  kind.value = nativeGround.paintKind;
+  kind.onchange = () => { nativeGround.paintKind = kind.value; };
+  const start = el("button", {
+    type: "button",
+    textContent: t(active ? "terrain.ground.paint.stop" : "terrain.ground.paint.start"),
+    disabled: terrain.show === "3d",
+  });
+  start.classList.toggle("active", active);
+  start.onclick = () => active ? nativeGround.cancelCoverPaint() : nativeGround.startCoverPaint();
+  const clear = el("button", { type: "button", textContent: t("terrain.ground.paint.clear"), disabled: !patches.length });
+  clear.onclick = () => nativeGround.clearCoverPatches();
+  const rows = [
+    el("label", { className: "field", title: t("terrain.ground.paint.type") }, t("terrain.ground.paint.type"), kind),
+    el("div", { className: "row tight" }, start, clear),
+    el("p", { className: "muted small", textContent: t("terrain.ground.paint.help") }),
+  ];
+  if (patches.length)
+    rows.push(el("p", { className: "muted small", textContent: t("terrain.ground.paint.count", { count: patches.length }) }));
+  return rows;
+}
+
 function ngCover(d, c) {
   const none = d.land_cover_map === "none";
   const title = t(none ? "terrain.ground.cover.none" : "terrain.ground.cover.title");
@@ -232,6 +265,137 @@ function ngCover(d, c) {
   if (!none && c.land_cover && d.land_cover_map === "build") rows.push(el("p", { className: "muted small", textContent: t("terrain.ground.cover.build") }));
   return rows;
 }
+
+nativeGround.drawCoverPatches = function () {
+  const layer = nativeGround.coverLayer;
+  layer.clearLayers();
+  const d = nativeGround.data;
+  const patches = d && d.config && d.config.cover_patches ? d.config.cover_patches : [];
+  for (const patch of patches) {
+    const coords = patch.polygon.map(([lon, lat]) => [lat, lon]);
+    const color = patch.kind === "wetland" ? "#38764b" : "#79b95a";
+    L.polygon(coords, {
+      color, weight: 1.5, dashArray: "5 4", fillColor: color, fillOpacity: 0.28, interactive: false,
+    }).addTo(layer);
+  }
+  if (nativeGround.coverPainting && nativeGround.coverPainting.rect)
+    nativeGround.coverPainting.rect.addTo(layer);
+};
+
+nativeGround.applyCoverPatches = function () {
+  const here = state.stage && nativeGround.label === state.stage.label && terrain.part() === "terrain" && terrain.show !== "3d";
+  if (!here && nativeGround.coverPainting) {
+    nativeGround.cancelCoverPaint(true);
+    return;
+  }
+  const patches = nativeGround.data && nativeGround.data.config && nativeGround.data.config.cover_patches;
+  if (here && ((patches && patches.length) || nativeGround.coverPainting))
+    nativeGround.coverLayer.addTo(map);
+  else map.removeLayer(nativeGround.coverLayer);
+};
+
+nativeGround.startCoverPaint = function () {
+  const o = state.stage;
+  if (!o || !nativeGround.data || !nativeGround.data.config.enabled)
+    return setStatus(t("terrain.ground.paint.enableFirst"));
+  terrain.cancelAdd(true);
+  nativeGround.coverPainting = { stage: o.label, start: null, move: null, up: null, rect: null };
+  map.dragging.disable();
+  map.getContainer().classList.add("ground-cover-painting");
+  map.on("mousedown", nativeGround.coverDown);
+  nativeGround.drawCoverPatches();
+  nativeGround.applyCoverPatches();
+  nativeGround.draw();
+  setStatus(t("terrain.ground.paint.none"));
+};
+
+nativeGround.cancelCoverPaint = function (quiet = false) {
+  const paint = nativeGround.coverPainting;
+  if (!paint) return;
+  map.off("mousedown", nativeGround.coverDown);
+  if (paint.move) map.off("mousemove", paint.move);
+  if (paint.up) document.removeEventListener("mouseup", paint.up);
+  map.dragging.enable();
+  map.getContainer().classList.remove("ground-cover-painting");
+  nativeGround.coverPainting = null;
+  nativeGround.drawCoverPatches();
+  nativeGround.applyCoverPatches();
+  if (nativeGround.data) nativeGround.draw();
+  if (!quiet) setStatus(t("terrain.ground.paint.stop"));
+};
+
+nativeGround.coverDown = function (e) {
+  const paint = nativeGround.coverPainting;
+  if (!paint || e.originalEvent.button !== 0) return;
+  if (e.originalEvent.target.closest && e.originalEvent.target.closest(".leaflet-interactive")) return;
+  paint.start = e.latlng;
+  paint.rect = L.rectangle([e.latlng, e.latlng], {
+    color: "#f4df65", weight: 2, dashArray: "5 4", fillColor: "#f4df65", fillOpacity: 0.2, interactive: false,
+  });
+  nativeGround.drawCoverPatches();
+  paint.move = (move) => {
+    if (paint.rect) {
+      paint.rect.setBounds(L.latLngBounds(paint.start, move.latlng));
+      nativeGround.drawCoverPatches();
+    }
+  };
+  paint.up = (up) => {
+    map.off("mousemove", paint.move);
+    const end = map.mouseEventToLatLng(up);
+    const bounds = L.latLngBounds(paint.start, end);
+    const kind = nativeGround.paintKind;
+    paint.start = null;
+    paint.move = paint.up = null;
+    paint.rect = null;
+    nativeGround.drawCoverPatches();
+    if (map.distance(bounds.getSouthWest(), bounds.getNorthEast()) >= 3) {
+      const polygon = [
+        [bounds.getWest(), bounds.getSouth()],
+        [bounds.getEast(), bounds.getSouth()],
+        [bounds.getEast(), bounds.getNorth()],
+        [bounds.getWest(), bounds.getNorth()],
+      ];
+      nativeGround.addCoverPatch({ kind, polygon });
+    }
+  };
+  map.on("mousemove", paint.move);
+  document.addEventListener("mouseup", paint.up, { once: true });
+};
+
+nativeGround.addCoverPatch = function (patch) {
+  const o = state.stage;
+  nativeGround.coverQueue = nativeGround.coverQueue.catch(() => {}).then(async () => {
+    if (!o || state.stage !== o) return;
+    const current = (nativeGround.data && nativeGround.data.config && nativeGround.data.config.cover_patches) || [];
+    if (current.length >= 500) return reportError(t("terrain.ground.paint.limit"));
+    await nativeGround.set({ enabled: true, land_cover: true, cover_patches: [...current, patch] }, o);
+    const saved = (nativeGround.data && nativeGround.data.config && nativeGround.data.config.cover_patches) || [];
+    if (saved.length !== current.length + 1) return;
+    (terrain.undo[o.label] = terrain.undo[o.label] || []).push({ groundPatches: structuredClone(current) });
+    setStatus(t("terrain.ground.paint.saved"));
+  });
+  return nativeGround.coverQueue;
+};
+
+nativeGround.clearCoverPatches = function () {
+  const o = state.stage;
+  const current = (nativeGround.data && nativeGround.data.config && nativeGround.data.config.cover_patches) || [];
+  if (!o || !current.length) return;
+  if (!confirm(t("terrain.ground.paint.clearConfirm", { count: current.length }))) return;
+  nativeGround.coverQueue = nativeGround.coverQueue.catch(() => {}).then(async () => {
+    if (state.stage !== o) return;
+    const latest = (nativeGround.data && nativeGround.data.config && nativeGround.data.config.cover_patches) || [];
+    if (!latest.length) return;
+    await nativeGround.set({ cover_patches: [] }, o);
+    const saved = (nativeGround.data && nativeGround.data.config && nativeGround.data.config.cover_patches) || [];
+    if (saved.length) return;
+    (terrain.undo[o.label] = terrain.undo[o.label] || []).push({ groundPatches: structuredClone(latest) });
+  });
+};
+
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && nativeGround.coverPainting) nativeGround.cancelCoverPaint();
+});
 
 nativeGround.draw = function () {
   const box = $("terrain-ground");
@@ -258,7 +422,10 @@ nativeGround.draw = function () {
   const rows = [el("label", { className: "field", title: t("terrain.ground.style.title") }, t("terrain.ground.style"), look)];
   if (!d.file) rows.push(el("p", { className: "muted small", textContent: t("terrain.ground.noFile") }));
   if (c.enabled && d.file) rows.push(...ngCover(d, c));
+  if (c.enabled && d.file) rows.push(...ngPaint(d, c));
   if (c.enabled) $("ground-advanced-rows").replaceChildren(...ngAdvanced(d, c));
   if (d.file) rows.push(el("p", { className: "muted small", textContent: t("terrain.ground.install") }));
   box.replaceChildren(...rows);
+  nativeGround.drawCoverPatches();
+  nativeGround.applyCoverPatches();
 };

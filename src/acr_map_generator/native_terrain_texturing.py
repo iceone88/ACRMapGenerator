@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import tomllib
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -70,12 +71,14 @@ STYLES: dict[str, dict[str, str]] = {
     "alsace": {"grass": "lush", "dirt": "mud", "rock": "warm", "verge": "gravel"},
     "monte_carlo": {"grass": "green", "dirt": "light", "rock": "warm", "verge": "gravel"},
     "greece": {"grass": "dry", "dirt": "soil", "rock": "warm", "verge": "pebbles"},
+    "boreal": {"grass": "green", "dirt": "light", "rock": "lichen", "verge": "gravel"},
 }
 # the region nearest in looks to a country (ISO 3166-1 alpha-2); any other: wales, the defaults
 COUNTRY_STYLE = {
     **dict.fromkeys(("FR", "DE", "BE", "LU", "NL", "CH", "AT", "CZ", "PL", "SI"), "alsace"),
     **dict.fromkeys(("MC", "IT"), "monte_carlo"),
     **dict.fromkeys(("GR", "CY", "ES", "AD", "PT", "HR"), "greece"),
+    **dict.fromkeys(("EE", "FI", "SE", "NO", "LV"), "boreal"),
 }
 
 # The land cover map's classes (core/land_cover.CLASSES): the game's textures and the metres of one repeat, as the
@@ -100,9 +103,33 @@ LAND_COVER_STYLES: dict[str, dict[str, tuple[tuple[str, ...], float]]] = {
         "forest": ((_GR + "T_PineNeedles_BC",), 2),
         "forest_conifer": ((_GR + "T_PineNeedles_BC",), 2),
     },
+    # Estonia and other boreal stages: moss-green ground beneath trees and along scrub/hedges.
+    "boreal": {
+        "forest": ((_W + "T_MossyGround_00_BC",), 4),
+        "forest_conifer": ((_W + "T_MossyGround_00_BC",), 4),
+        "scrub": ((_W + "T_MossyGround_00_BC",), 4),
+    },
 }
 
 TILE_SCALES = (0.5, 0.75, 1.0, 1.25, 1.5, 2.0)  # the app's Texture size choices (x the builder's metres per repeat)
+
+
+class GroundCoverPatch(BaseModel):
+    """A manually painted ground-texture polygon in WGS84: meadow grass or mossy forest floor."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["meadow", "wetland"]
+    polygon: list[tuple[float, float]] = Field(min_length=3, max_length=256)
+
+    @field_validator("polygon")
+    @classmethod
+    def _wgs84_polygon(cls, points):
+        if len({(round(lon, 8), round(lat, 8)) for lon, lat in points}) < 3:
+            raise ValueError("a ground-cover area needs at least three distinct points")
+        if any(not (-180 <= lon <= 180 and -90 <= lat <= 90) for lon, lat in points):
+            raise ValueError("ground-cover points must be [longitude, latitude] in WGS84")
+        return points
 
 
 class NativeGroundConfig(BaseModel):
@@ -122,6 +149,7 @@ class NativeGroundConfig(BaseModel):
     patch_m: float = Field(20.0, ge=5.0, le=200.0)  # a class's textures mixed in patches about this wide
     seed: int = Field(1, ge=0, le=999_999)  # which texture goes where
     mixed: bool = True  # the textures run into each other (the builder's ground_blend); off: hard lines, cheaper
+    cover_patches: list[GroundCoverPatch] = Field(default_factory=list, max_length=500)
 
     @field_validator(*CLASSES)
     @classmethod
@@ -158,7 +186,7 @@ def read(text: str) -> dict:
 def block(cfg: dict) -> str:
     """The [native_ground] table's text: enabled and the keys that are not their default. It stays once it is there, off
     with every default too: a stage without it was never set up, and gets its country's style when turned on."""
-    keys = {k: v for k, v in cfg.items() if k == "enabled" or v != DEFAULTS[k]}
+    keys = {k: v for k, v in cfg.items() if k != "cover_patches" and (k == "enabled" or v != DEFAULTS[k])}
 
     def lit(v) -> str:
         return ("true" if v else "false") if isinstance(v, bool) else json.dumps(v) if isinstance(v, str) else repr(v)
@@ -167,7 +195,15 @@ def block(cfg: dict) -> str:
         "[native_ground]  # the ground in the game's own textures, not the aerial imagery: 2 · Terrain's Ground look;"
         " Install (8) uses it (docs/stage-format.md)\n"
     )
-    return head + "".join(f"{k} = {lit(v)}\n" for k, v in keys.items()) + "\n"
+    body = "".join(f"{k} = {lit(v)}\n" for k, v in keys.items())
+    patches = cfg.get("cover_patches") or []
+    if patches:
+        body += "cover_patches = [\n"
+        for patch in patches:
+            points = ", ".join(f"[{lon:.7f}, {lat:.7f}]" for lon, lat in patch["polygon"])
+            body += f"  {{ kind = {json.dumps(patch['kind'])}, polygon = [{points}] }},\n"
+        body += "]\n"
+    return head + body + "\n"
 
 
 def set_text(text: str, change: dict) -> str:
@@ -181,6 +217,9 @@ def set_text(text: str, change: dict) -> str:
     cur = read(text)
     for k, v in change.items():
         cur[k] = DEFAULTS[k] if v is None else v
+    if cur.get("cover_patches"):
+        cur["enabled"] = True
+        cur["land_cover"] = True
     try:
         cfg = NativeGroundConfig(**cur).model_dump()
     except ValueError as e:
@@ -321,7 +360,7 @@ def builder_value(cfg: NativeGroundConfig | dict | None) -> str | None:
     parts += [f"class_{k}=" + "|".join(CHOICES[k][getattr(c, k)][0]) for k in CLASSES]
     if not c.mixed:
         parts.append("ground_blend=0")
-    if c.land_cover:
+    if c.land_cover or c.cover_patches:
         parts.append("land_cover=1")
         for k, (textures, tile) in land_cover_textures(nearest_style(c.model_dump())).items():
             parts.append(f"class_{k}=" + "|".join(textures))

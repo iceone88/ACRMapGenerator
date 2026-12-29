@@ -1029,6 +1029,9 @@ button.todo:hover { background: var(--todo-hover); border-color: var(--todo-hove
 #scenery-selection-help { margin: 3px 0 5px; }
 #map.scenery-selecting { cursor: crosshair; }
 #map.scenery-selecting .leaflet-interactive { cursor: crosshair; }
+#map.ground-cover-painting { cursor: crosshair; }
+#map.ground-cover-painting .leaflet-interactive { cursor: crosshair; }
+#terrain-ground .field select { min-width: 0; max-width: 100%; }
 #scenery-support .ok { color: #2e9d47; }
 #scenery-support .warning { color: var(--warn); }
 #scenery-box .field input[type="number"] { width: 6em; }
