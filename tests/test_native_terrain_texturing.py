@@ -173,6 +173,23 @@ def test_the_land_cover_follows_the_region():
         assert s in ng.STYLES and set(by) <= set(ng.LAND_COVER)
 
 
+def test_estonia_uses_green_forest_floor_and_scrub_ground_cover():
+    assert ng.style_for("EE") == "estonia"
+    estonia = ng.STYLES["estonia"]
+    assert ng.nearest_style(estonia) == "estonia"
+    parts = dict(
+        p.split("=", 1)
+        for p in ng.builder_value({**estonia, "enabled": True, "land_cover": True}).split(";")
+    )
+    cover = ng.land_cover_textures("estonia")
+    for name in ("forest", "forest_conifer", "scrub"):
+        assert parts[f"class_{name}"] == "|".join(cover[name][0])
+    assert parts["tile_forest_m"] == "4"
+    assert parts["tile_forest_conifer_m"] == "4"
+    assert "T_MossyGround_00_BC" in parts["class_forest"]
+    assert "T_TallGrass_00_BC" in parts["class_scrub"]
+
+
 def test_every_land_cover_class_has_a_texture_in_every_style():
     from acr_map_generator.core import land_cover
 
