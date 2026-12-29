@@ -1291,9 +1291,9 @@ terrain.clear = function (kind) {
 };
 
 // adding: the kind's button, then two clicks along the road (the first one's side of the road is the run's side)
-terrain.startAdd = function (kind) {
-  if (rally.has(kind)) return rally.startAdd(kind);
-  if (planting.has(kind)) return planting.startAdd(kind);
+terrain.startAdd = function (kind, model = null) {
+  if (rally.has(kind)) return rally.startAdd(kind, null, model ? { model } : {});
+  if (planting.has(kind)) return planting.startAdd(kind, model);
   const btn = terrain.addButtons().find((b) => b.dataset.add === kind);
   if (btn && btn.classList.contains("disabled")) return setStatus(t("terrain.add.fetchFirst"));
   if (terrain.adding && terrain.adding.kind === kind) return terrain.cancelAdd();
