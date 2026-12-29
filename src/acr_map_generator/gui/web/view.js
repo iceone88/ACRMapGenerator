@@ -76,7 +76,8 @@ function setMarks(on) {
 // those put anywhere (Free props)
 const PROP_SETS = [
   { id: "road-lines", side: true, name: "Guardrails and fences", how: "line", kinds: ["guardrail", "parapet", "wire_fence", "wooden_fence", "barbed_net"] },
-  { id: "road-tapes", side: true, name: "Roadside tapes and nets", how: "line", kinds: ["crowd_barrier_line", "tape_line", "barbed_wire", "safety_net"] },
+  { id: "road-barriers", side: true, name: "Roadside barriers", how: "line", kinds: ["crowd_barrier_line"] },
+  { id: "road-tapes", side: true, name: "Roadside tapes and nets", how: "line", kinds: ["tape_line", "barbed_wire", "safety_net"] },
   { id: "rally-lines", cat: "lines", name: "Rally tapes and barriers", how: "points" },
   { id: "control", cat: "control", name: "Control signs", how: "point" },
   { id: "safety", cat: "safety", name: "Safety points", how: "point" },
