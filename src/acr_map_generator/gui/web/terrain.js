@@ -822,9 +822,17 @@ terrain.pickerGroups = function (set) {
       { id: "forest-floor", name: "Forest floor & debris", kind: "tree_grass",
         models: ["Dead_Leaves_01", "Dead_Leaves_02", "PlantDebri_01", "PlantDebri_02", "BranchDebri_01", "BranchDebri_03", "SpruceDebriSweden_01", "SpruceDebriSweden_02"] },
     ];
+    const assignedCover = new Set();
     for (const group of coverGroups) {
       const models = inCatalog(group.models);
+      models.forEach((name) => assignedCover.add(name));
       if (models.length) groups.push({ id: group.id, name: group.name, items: meshItems(group.kind, models) });
+    }
+    // Never hide a measured game mesh just because it was added after this menu's named families.
+    // All remaining GROUND_COVER assets are valid for the generic grass/low-plant patch.
+    const otherCover = cover.filter((name) => !assignedCover.has(name));
+    if (otherCover.length) {
+      groups.push({ id: "other-cover", name: "Other ground cover", items: meshItems("tree_grass", otherCover) });
     }
     const gravel = planting.catalog?.gravel_models || [];
     const stones = planting.catalog?.stone_models || [];
