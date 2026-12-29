@@ -780,6 +780,19 @@ terrain.pickKind = function (set, kind) {
   localStorage.setItem(PROP_RECENT + set.id, JSON.stringify([kind, ...stored(PROP_RECENT + set.id, []).filter((k) => k !== kind)].slice(0, 6)));
   terrain.startAdd(kind);
 };
+// A two-stage picker keeps long asset lists out of one panel. The first column is a
+// stable category; the second contains only that category's selectable game props.
+terrain.pickerGroups = function (set) {
+  if (set.id === "trees") return [
+    { id: "trees", name: "Trees", kinds: set.kinds.filter((k) => TREES[k] && !TREES[k].patch) },
+    { id: "cover", name: "Ground cover", kinds: set.kinds.filter((k) => TREES[k] && TREES[k].patch) },
+  ].filter((g) => g.kinds.length);
+  if (set.id === "scenery") return [
+    { id: "buildings", name: "Buildings", kinds: set.kinds.filter((k) => ["house"].includes(k)) },
+    { id: "natural", name: "Natural props", kinds: set.kinds.filter((k) => !["house"].includes(k)) },
+  ].filter((g) => g.kinds.length);
+  return null;
+};
 terrain.openPicker = function (set, at) {
   const p = terrain.picker;
   if (!p.hidden) return terrain.closePicker();
@@ -793,21 +806,49 @@ terrain.openPicker = function (set, at) {
     b.onmouseleave = () => (terrain.rowCard.hidden = true);
     return b;
   };
-  const list = el("div", { className: "prop-list" });
-  const fill = (q = "") => {
-    const hit = set.kinds.filter((k) => ROADSIDE[k].name.toLowerCase().includes(q.toLowerCase()));
-    list.replaceChildren(...(hit.length ? hit.map(item) : [el("div", { className: "muted small", textContent: t("terrain.picker.none") })]));
-  };
+  const groups = terrain.pickerGroups(set);
   const parts = [el("div", { className: "prop-head" }, el("b", { textContent: set.name }), el("span", { className: "muted small", textContent: how }))];
-  if (set.kinds.length >= PROP_SEARCH_FROM) {
-    const q = el("input", { type: "search", placeholder: t("terrain.picker.search"), spellcheck: false });
-    q.oninput = () => fill(q.value);
-    parts.push(q);
+  if (groups) {
+    let active = groups[0];
+    const columns = el("div", { className: "prop-columns" });
+    const categories = el("div", { className: "prop-categories" });
+    const models = el("div", { className: "prop-models" });
+    const search = el("input", { type: "search", placeholder: t("terrain.picker.search"), spellcheck: false });
+    const fillModels = (q = "") => {
+      const hit = active.kinds.filter((k) => ROADSIDE[k].name.toLowerCase().includes(q.toLowerCase()));
+      models.replaceChildren(...(hit.length ? hit.map(item) : [el("div", { className: "muted small", textContent: t("terrain.picker.none") })]));
+    };
+    for (const group of groups) {
+      const button = el("button", { className: "prop-category", textContent: group.name });
+      button.onclick = () => {
+        active = group;
+        categories.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === button));
+        search.value = "";
+        fillModels();
+      };
+      categories.append(button);
+    }
+    categories.firstElementChild?.classList.add("on");
+    search.oninput = () => fillModels(search.value);
+    fillModels();
+    columns.append(categories, el("div", { className: "prop-model-column" }, search, models));
+    parts.push(columns);
+  } else {
+    const list = el("div", { className: "prop-list" });
+    const fill = (q = "") => {
+      const hit = set.kinds.filter((k) => ROADSIDE[k].name.toLowerCase().includes(q.toLowerCase()));
+      list.replaceChildren(...(hit.length ? hit.map(item) : [el("div", { className: "muted small", textContent: t("terrain.picker.none") })]));
+    };
+    if (set.kinds.length >= PROP_SEARCH_FROM) {
+      const q = el("input", { type: "search", placeholder: t("terrain.picker.search"), spellcheck: false });
+      q.oninput = () => fill(q.value);
+      parts.push(q);
+    }
+    const recent = stored(PROP_RECENT + set.id, []).filter((k) => set.kinds.includes(k));
+    if (recent.length && set.kinds.length >= PROP_SEARCH_FROM) parts.push(el("div", { className: "prop-sub", textContent: t("terrain.picker.recent") }), el("div", { className: "prop-list" }, ...recent.map(item)), el("div", { className: "prop-sub", textContent: t("terrain.picker.all") }));
+    fill();
+    parts.push(list);
   }
-  const recent = stored(PROP_RECENT + set.id, []).filter((k) => set.kinds.includes(k));
-  if (recent.length && set.kinds.length >= PROP_SEARCH_FROM) parts.push(el("div", { className: "prop-sub", textContent: t("terrain.picker.recent") }), el("div", { className: "prop-list" }, ...recent.map(item)), el("div", { className: "prop-sub", textContent: t("terrain.picker.all") }));
-  fill();
-  parts.push(list);
   p.replaceChildren(...parts);
   p.hidden = false;
   const r = at.getBoundingClientRect();
