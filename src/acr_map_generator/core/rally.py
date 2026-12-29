@@ -122,19 +122,17 @@ MODELS: dict[str, dict[str, tuple[str, ...]]] = {
             "wales_stable",
         )
     },  # fmt: skip
-    # The exact game mesh names make every build-safe measured building selectable without replacing old aliases.
-    "house": {
-        **{
-            name: ()
-            for name, mesh in GAME_HOUSES.items()
-            if mesh.tris <= 10000 and not name.startswith("SpaSav")
-        },
-    },
     # the gantry over the road, in one of the game's looks; its width follows the road's
     "arch": {v: () for v in ("acr", "sweden", "sweden_crest", "wales", "alsace", "monte_carlo", "greece")},
     "boulder": {v: () for v in ("1m", "2m", "3m")},  # across
     "fallen_branch": {v: () for v in ("2m", "3m")},  # long
 }
+# Add measured, build-safe game house meshes without replacing the legacy aliases used by old stages.
+MODELS["house"].update({
+    name: ()
+    for name, mesh in GAME_HOUSES.items()
+    if mesh.tris <= 10000 and not name.startswith("SpaSav")
+})
 # the countries whose ambulance the game has, and the nearest in looks for others
 OWN_LIVERY = {
     "FR": "france", "MC": "monte_carlo", "GR": "greece", "ES": "spain", "GB": "wales", "FI": "finland", "SE": "sweden",
