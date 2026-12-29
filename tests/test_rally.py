@@ -1,6 +1,7 @@
 """The rally day ([rally]): the stage file's table, the rules that place it, its Stage IR objects, the app's edits."""
 
 import json
+import re
 import tomllib
 from pathlib import Path
 from types import SimpleNamespace
@@ -90,6 +91,38 @@ def test_every_kind_has_a_group_and_a_piece():
     assert set(ro.HOUSE_MODELS) == set(rally.MODELS["house"]) and set(ro.ARCH_LOOKS) == set(rally.MODELS["arch"])
     assert all(ro.HOUSES[h].tris <= 10000 for h in ro.HOUSE_MODELS.values())  # the builder's max_game_mesh_triangles
     assert set(KINDS) - {"tape", "spectator"} - set(rally.MODELS) | several == set(ro.PIECES)
+
+
+def test_props_picker_separates_the_game_assets_by_what_they_are():
+    """The UI groups existing, measured game meshes without changing the Stage IR's rally groups."""
+    source = (Path(__file__).parents[1] / "src" / "acr_map_generator" / "gui" / "web" / "rally_kinds.js").read_text(
+        encoding="utf-8"
+    )
+    block = re.search(r"const RALLY_CATEGORIES = \{(.*?)\n\};", source, re.S)
+    assert block
+
+    def category(name):
+        match = re.search(rf"(?m)^  {name}: \{{[^\n]*kinds: \[([^\]]*)\]", block[1])
+        assert match, f"Props picker category {name!r} is missing"
+        return set(re.findall(r'"([^"]+)"', match[1]))
+
+    assert category("barriers") == {"plastic_barrier"}
+    assert category("bales") == {"hay_bale", "hay_bale_standing", "straw_bale", "straw_bale_standing"}
+    assert category("branches") == {"fallen_branch"}
+    assert category("chicane") == {"bale_left", "bale_right", "chevron_left", "chevron_right", "cone"}
+    assert category("lines") == {"tape", "crowd_barrier"}
+    assert "no_public" in category("control")
+    assert rally.MODELS["fallen_branch"] == {"2m": (), "3m": ()}
+
+    # All are existing game meshes already wired through rally_objects and Stage IR.
+    assert ro.PIECES["plastic_barrier"].mesh.endswith("/PlasticBarrierA/SM_PlasticBarrierAFix")
+    assert ro.PIECES["hay_bale"].mesh == ro.PIECES["hay_bale_standing"].mesh == ro.WRAPPED
+    assert ro.PIECES["straw_bale"].mesh.endswith("/SM_RoundHayBaleRlCay")
+    assert ro.PIECES["straw_bale_standing"].mesh.endswith("/SM_RoundHayBaleClosedRlCay")
+    assert ro.PIECES["fallen_branch"].mesh == ro.BRANCH
+    assert {"crowd_barrier", "tape"} <= set(rally.KINDS)
+    # The visual picker is reorganised only: variants still treat bales as part of the existing chicane group.
+    assert set(rally.GROUPS["chicane"]) >= category("bales") | category("chicane")
 
 
 def test_all_build_safe_game_buildings_are_selectable_and_reach_stage_ir():
