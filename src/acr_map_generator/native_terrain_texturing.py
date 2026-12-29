@@ -71,7 +71,7 @@ STYLES: dict[str, dict[str, str]] = {
     "monte_carlo": {"grass": "green", "dirt": "light", "rock": "warm", "verge": "gravel"},
     "greece": {"grass": "dry", "dirt": "soil", "rock": "warm", "verge": "pebbles"},
     # Estonia: green open grass, with moss and low grass on forest floors and scrub.
-    "estonia": {"grass": "green", "dirt": "soil", "rock": "warm", "verge": "gravel"},
+    "estonia": {"grass": "mossy", "dirt": "soil", "rock": "warm", "verge": "gravel"},
 }
 # the region nearest in looks to a country (ISO 3166-1 alpha-2); any other: wales, the defaults
 COUNTRY_STYLE = {
