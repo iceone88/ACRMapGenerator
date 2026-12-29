@@ -198,10 +198,7 @@ def test_estonia_uses_green_forest_floor_and_scrub_ground_cover():
     assert ng.style_for("EE") == "estonia"
     estonia = ng.STYLES["estonia"]
     assert ng.nearest_style(estonia) == "estonia"
-    parts = dict(
-        p.split("=", 1)
-        for p in ng.builder_value({**estonia, "enabled": True, "land_cover": True}).split(";")
-    )
+    parts = dict(p.split("=", 1) for p in ng.builder_value({**estonia, "enabled": True, "land_cover": True}).split(";"))
     cover = ng.land_cover_textures("estonia")
     for name in ("forest", "forest_conifer", "scrub"):
         assert parts[f"class_{name}"] == "|".join(cover[name][0])
