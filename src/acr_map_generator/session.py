@@ -1378,9 +1378,22 @@ class Session:
     def planting(self, key: str) -> dict:
         """The stage's trees planted by hand: {"trees": [{at, kind, height}], "most": how many it may have}."""
         from .core.planting import MAX_TREES
+        from .export.game_assets import TREE_MESHES
+        from .export.scenery import GROUND_COVER, HAND_TREES, SHRUBS, stones
 
         st = self._roadside_stage(key)
-        return {"trees": [t.model_dump() for t in st.config.planting.trees], "most": MAX_TREES}
+        return {
+            "trees": [t.model_dump() for t in st.config.planting.trees],
+            "most": MAX_TREES,
+            # The edit menu consumes the same measured game-asset catalog as the builder.
+            "tree_models": {kind: list(names) for kind, names in HAND_TREES.items()} | {
+                kind: sorted(TREE_MESHES) for kind in ("broadleaf", "conifer")
+            },
+            "cover_models": list(GROUND_COVER),
+            "shrub_models": list(SHRUBS),
+            "stone_models": list(stones()),
+            "gravel_models": list(HAND_COVER["gravel"][1]),
+        }
 
     def set_planting(self, key: str, trees: list[dict]) -> dict:
         """The trees planted by hand, the whole list as on the map, into the stage's Terrain draft; as planting()."""
