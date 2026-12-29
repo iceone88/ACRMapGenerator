@@ -313,7 +313,14 @@ rally.looks = function (o) {
   if (!models) return d;
   const model = o.model || (o.kind === "ambulance" ? rally.data.livery.model : Object.keys(models)[0]);
   const paint = o.color || models[model][0]; // none: an ambulance's livery is all there is
-  return { ...d, ...(RALLY_MODELS[`${o.kind}:${model}`] || RALLY_MODELS[model]), model, paint, color: RALLY_PAINT[paint] || d.color };
+  return {
+    ...d,
+    ...(RALLY_MODELS[`${o.kind}:${model}`] || RALLY_MODELS[model]),
+    ...(o.kind === "house" && rally.data.house_sizes?.[model] ? { size: rally.data.house_sizes[model] } : {}),
+    model,
+    paint,
+    color: RALLY_PAINT[paint] || d.color,
+  };
 };
 // far away: a dot in its category's colour (rally_kinds.js RALLY_CATEGORIES); nearer: a badge of that colour with
 // its picture, its nose where it looks; where it is bigger than the badge: seen from above at its size, edged in that
