@@ -33,10 +33,7 @@ def test_selected_game_mesh_round_trips_without_touching_tree_exclusions():
     kind = "silverbirch"
     mesh = HAND_TREES[kind][0]
     tree = {"at": [1.0, 41.0], "kind": kind, "height": 10.0, "mesh": mesh}
-    source = (
-        "[scenery]\n"
-        "tree_exclusions = [[[2.0, 48.0], [2.001, 48.0], [2.001, 48.001]]]\n"
-    )
+    source = "[scenery]\ntree_exclusions = [[[2.0, 48.0], [2.001, 48.0], [2.001, 48.001]]]\n"
     text = planting.set_text(source, planting.clean([tree]))
     parsed = tomllib.loads(text)
     assert parsed["planting"]["trees"] == [tree]
