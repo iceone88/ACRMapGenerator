@@ -1385,7 +1385,8 @@ class Session:
             "trees": [t.model_dump() for t in st.config.planting.trees],
             "most": MAX_TREES,
             # The edit menu consumes the same measured game-asset catalog as the builder.
-            "tree_models": {kind: list(names) for kind, names in HAND_TREES.items()} | {
+            "tree_models": {kind: list(names) for kind, names in HAND_TREES.items()}
+            | {
                 kind: sorted({name for palette in PALETTES.values() for name in palette.get(kind, [])})
                 for kind in ("broadleaf", "conifer")
             },
