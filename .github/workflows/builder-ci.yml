@@ -48,7 +48,8 @@ jobs:
         shell: pwsh
         run: |
           $v = (Get-Content VERSION -Raw).Trim()
-          if ((Get-Content CHANGELOG.md -Raw) -notmatch "(?m)^## \\[$([regex]::Escape($v))\\]") { throw "CHANGELOG.md has no '## [$v]' section" }
+          $changelog = Get-Content CHANGELOG.md -Raw
+          if (-not $changelog.Contains("## [$v]")) { throw "CHANGELOG.md has no '## [$v]' section" }
 
       - name: Bootstrap third_party (pinned clones + patches)
         shell: pwsh
