@@ -61,7 +61,6 @@ def write_package(stage: Stage) -> Path:
     (out / "images").mkdir()
 
     # Terrain tiles
-    crossfall = np.array(cl_feat["properties"].get("crossfall", np.zeros(len(cl))))
     # m from the line to each edge per vertex (centreline step); the stage's road_width is the fallback
     from ..process.centreline import stage_edges
 
