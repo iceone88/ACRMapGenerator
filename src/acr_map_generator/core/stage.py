@@ -1815,14 +1815,14 @@ def accept_coarse(text: str) -> str:
     out, done = [], False
     for name, lines in _blocks(text):
         if name == "terrain":
-            lines = [ln for ln in lines if not re.match(r"\\s*coarse\\s*=", ln)]
+            lines = [ln for ln in lines if not re.match(r"\s*coarse\s*=", ln)]
             at = next(i for i, ln in enumerate(lines) if ln.lstrip().startswith("[")) + 1
-            if not lines[at - 1].endswith("\\n"):
-                lines[at - 1] += "\\n"
+            if not lines[at - 1].endswith("\n"):
+                lines[at - 1] += "\n"
             lines[at:at] = [line]
             done = True
         out.append("".join(lines))
-    return "".join(out) if done else text.rstrip("\\n") + "\\n\\n[terrain]\\n" + line
+    return "".join(out) if done else text.rstrip("\n") + "\n\n[terrain]\n" + line
 
 
 def terrain_text(stage_id: str) -> str:

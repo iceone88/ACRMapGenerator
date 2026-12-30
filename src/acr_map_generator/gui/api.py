@@ -1442,7 +1442,7 @@ class Api:
             raise RuntimeError("save the project first (Ctrl+S): CNIG files are kept in its project folder")
         folder = self._cnig_folder({"terrain": cnig.TERRAIN, "points": cnig.POINTS}[kind])
         folder.mkdir(parents=True, exist_ok=True)
-        return _open_path(folder, folder=True)
+        return _open_path(folder)
 
     @_safe
     def search_place(self, text: str) -> dict:

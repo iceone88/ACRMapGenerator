@@ -258,7 +258,7 @@ function drawSiteFiles() {
       const item = v[kind];
       const kids = [el("p", {}, `${t(`route.site.${kind}`)} `, el("b", { textContent: `${there(item)}${item.share === 1 ? " ✓" : ""}` }))];
       kids.push(el("p", { className: "muted small", textContent: t(item.share === 1 ? "route.site.complete" : `route.site.${kind}Name`) }));
-      if (item.missing.length) kids.push(missingFiles(item.missing));
+      if (item.missing && item.missing.length) kids.push(missingFiles(item.missing));
       for (let i = 0; i < item.links.length; i++) {
         const button = el("button", { type: "button", textContent: item.links.length > 1 ? t("route.site.searchPart", { n: i + 1, total: item.links.length }) : t("route.site.search") });
         button.onclick = () => window.pywebview.api.open_url(item.links[i]);
@@ -276,7 +276,7 @@ function missingFiles(files) {
   const first = name(files[0]), more = files.length - 1;
   const list = el("details", { className: "small", open: siteFiles.open },
     el("summary", { textContent: more ? t("route.site.missingMore", { first, more }) : t("route.site.missing", { first }) }),
-    el("ul", {}, ...files.map((m) => el("li", { textContent: name(m) })));
+    el("ul", {}, ...files.map((m) => el("li", { textContent: name(m) }))));
   list.firstChild.onclick = () => (siteFiles.open = !list.open);
   return list;
 }
