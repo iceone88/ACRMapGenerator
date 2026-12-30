@@ -1861,7 +1861,11 @@ def build_objects(stage: Stage, ground: Ground, cl: np.ndarray, hw, origin: tupl
         if kind in ("grass", "gravel"):  # on the ground as built, and square to it
             if kind == "grass":
                 flat = np.array([GROUND_COVER[c["mesh"]].top < FLAT_TOP for c in cs])
-            h, zs = TILT_STEP, built(cx, cy, zs)
+                wide = {v[1]: FIELD_ROUND * max(GROUND_COVER[v[1]].hx, GROUND_COVER[v[1]].hy) for v in FIELDS.values()}
+                h = np.array([wide[c["mesh"]] * c["scale"] if c["mesh"] in wide else TILT_STEP for c in cs])
+            else:
+                h = np.full(len(cs), TILT_STEP)
+            zs = built(cx, cy, zs)
             ge = (built(cx + h, cy, zs) - built(cx - h, cy, zs)) / (2 * h)
             gn = (built(cx, cy + h, zs) - built(cx, cy - h, zs)) / (2 * h)
             quats = _tilt(ge, gn, quats)
