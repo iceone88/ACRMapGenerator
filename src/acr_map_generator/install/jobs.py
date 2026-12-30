@@ -372,6 +372,7 @@ def install_job(stages: list[tuple[str, Path, str]], options: dict, log: Callabl
             styles=stage_spec.road_styles(ir, looks),
             native=ntt.stage_value(st),
             marshals=stage_spec.marshals(st),
+            crowd=stage_spec.crowd(st),
             art=menu_pictures.for_stage(st),
         )
         steps.append((sid, "spec", pwsh("scripts/gen-ir-spec.ps1", *args)))

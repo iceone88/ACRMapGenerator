@@ -203,19 +203,24 @@ class RallyConfig(BaseModel):
     # prototype: the game's own marshals at the start and the stop zone (Hafren South's, moved to this road by the
     # builder: gen-ir-spec.ps1 -Marshals). Set at the install, not in the Stage IR: a change installs again, no build
     marshals: bool = False
+    # Use the game's animated and audible crowd instead of still spectator meshes.
+    living_crowd: bool = True
     objects: list[RallyObject] | None = Field(default=None, max_length=MAX_OBJECTS)
 
 
 DEFAULTS = RallyConfig().model_dump()
-SETTINGS = ("enabled", "radio_every_m", "max_spectators", "seed", "marshals")  # the keys the app sets
-INSTALL_ONLY = (
-    "marshals",
-)  # read by the install (install/stage_spec.marshals), not by the build: not in its fingerprint
+SETTINGS = ("enabled", "radio_every_m", "max_spectators", "seed", "marshals", "living_crowd")  # the keys the app sets
+INSTALL_ONLY = ("marshals", "living_crowd")  # read by Install, not the build: not in its fingerprint
 
 
 def marshals_on(cfg: RallyConfig) -> bool:
     """Whether the stage gets the game's marshals at the start and the stop zone: asked for, with the rally day on."""
     return cfg.enabled and cfg.marshals
+
+
+def living_crowd_on(cfg: RallyConfig) -> bool:
+    """Whether placed spectators use the game's living crowd at install, with the rally day on."""
+    return cfg.enabled and cfg.living_crowd and any(o.kind == "spectator" for o in cfg.objects or [])
 
 
 def read(text: str) -> RallyConfig:
