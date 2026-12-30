@@ -151,6 +151,7 @@ function Build-PortedStage($s, [string]$legacy, [string]$vanillaGame, [string]$a
         # fork extension: the spec's Marshals (gen-ir-spec.ps1 -Marshals): Hafren's marshals at the start and the stop zone, moved to this
         # road. Their levels are below the host level's path, so the relocation below takes them with it.
         if ($s.Marshals) { $sbArgs += @('--marshals-legacy', $legacy) }
+        if ($s.Crowd) { $sbArgs += @('--crowd-legacy', $legacy, '--crowd-season', $s.Crowd) }
         # fork extension: the spec's ReplayCameras (gen-ir-spec.ps1 -ReplayCameras): the replay's TV cameras along this road (ReplayCameras.cs)
         if ($s.ReplayCameras) { $sbArgs += @('--replay-cameras', '1') }
         # fork extension: the spec's OwnLayers, [{Asset, Cells} or {Asset, Drive}]: the own data layers of the stage and of

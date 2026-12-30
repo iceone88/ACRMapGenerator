@@ -66,6 +66,8 @@ param(
     [string]$NativeGround,                      # fork extension: "on" or "key=value;..." (config/native-ground.toml keys; scripts/native-ground-lib.ps1): the ground in the game's own textures instead of the aerial imagery (the spec's NativeGround)
     [switch]$EdgePosts,                         # fork extension: the debug posts along the road's edges (the spec's EdgePosts; off: none, as by default)
     [switch]$Marshals,                          # fork extension, prototype: Hafren's marshals at the start and the stop zone (the spec's Marshals; off: none)
+    [ValidateSet('autumn', 'summer', 'winter')]
+    [string]$Crowd,                             # fork extension: living spectators, dressed for this season (the spec's Crowd)
     [switch]$ReplayCameras,                     # fork extension: the replay's TV cameras along this road (the spec's ReplayCameras; off: Hafren's, left where they are)
     [ValidateSet('Wales', 'Greece', 'Alsace', 'MonteCarlo', 'Sweden', 'Livigno')]
     [string]$Weather,                           # fork extension: the game region whose weather the stage draws from: Wales, Greece, Alsace, MonteCarlo, Sweden, Livigno (the spec's Weather; acr-additive Weather.cs; default: the template's, Wales)
@@ -353,6 +355,7 @@ if ($NativeGround) { $spec.NativeGround = ConvertTo-NativeGroundSpec $NativeGrou
 if ($Weather) { $spec.Weather = $Weather }   # fork extension
 $spec.EdgePosts = [bool]$EdgePosts   # fork extension: always written, so a spec from before it is told apart (ACRMG's install status)
 if ($Marshals) { $spec.Marshals = $true }   # fork extension
+if ($Crowd) { $spec.Crowd = $Crowd }   # fork extension
 if ($ReplayCameras) { $spec.ReplayCameras = $true }   # fork extension
 if ($GroundOffset -ne 0) { $spec.GroundOffset = $GroundOffset }
 if ($ServicePark -ne 'none') { $spec.ServicePark = $ServicePark }
