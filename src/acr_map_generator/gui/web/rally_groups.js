@@ -9,19 +9,35 @@ const GROUP_LEAST = 4,
   GROUP_MOST = 30;
 rally.groupSize = 8; // the next one's: what the last one's card said
 
-// how many people stand, seen from the middle of the front row, in metres: x to their right, y forward (0 at the
-// front, less behind), turn in degrees. The same number stands the same way each time
-rally.groupLayout = function (n) {
-  const by = (i, k) => {
-    const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
-    return v - Math.floor(v); // 0 to 1, the same for the same person
+// Natural small parties, with no rigid rows or files. A seed makes a layout reproducible; Shuffle changes it.
+rally.newSeed = () => 1 + Math.floor(Math.random() * 9999);
+rally.groupLayout = function (n, seed) {
+  const APART = 0.6;
+  let state = seed * 2654435761;
+  const by = (a, b) => {
+    state = (state + 0x6d2b79f5) | 0;
+    let v = Math.imul(state ^ (state >>> 15), 1 | state);
+    v = (v + Math.imul(v ^ (v >>> 7), 61 | v)) ^ v;
+    return a + (((v ^ (v >>> 14)) >>> 0) / 4294967296) * (b - a);
   };
-  const rows = n < 5 ? 1 : n < 16 ? 2 : 3;
-  const out = Array.from({ length: n }, (_, i) => ({
-    x: Math.floor(i / rows) + (by(i, 1) - 0.5) * 0.4,
-    y: -(i % rows) * 1.1 - by(i, 2) * 0.35,
-    turn: (by(i, 3) - 0.5) * 60,
-  }));
+  const beside = () => by(-1, 1) + by(-1, 1) + by(-1, 1);
+  const wide = 1.5 + 0.5 * n;
+  const out = [];
+  while (out.length < n) {
+    const middle = by(-wide / 2, wide / 2);
+    for (let left = Math.min(n - out.length, Math.floor(by(1, 5))); left > 0; left--) {
+      let best = null;
+      for (let spread = 0.8; !best; spread += 0.2) {
+        const room = by(APART, 1);
+        for (let k = 0; k < 12; k++) {
+          const at = { x: middle + beside() * spread, y: -by(0, 2.8), turn: by(-30, 30) };
+          const back = -at.y + by(0, 1.2);
+          if ((!best || back < best.back) && out.every((p) => Math.hypot(p.x - at.x, p.y - at.y) >= room)) best = { ...at, back };
+        }
+      }
+      out.push(best);
+    }
+  }
   const xs = out.map((p) => p.x);
   const mid = (Math.min(...xs) + Math.max(...xs)) / 2;
   const front = Math.max(...out.map((p) => p.y));
@@ -32,11 +48,11 @@ const groupScale = (at) => [111320 * Math.cos((at[1] * Math.PI) / 180), 111320];
 const groupTurn = (h) => (Math.round((((h % 360) + 360) % 360) * 10) / 10) % 360;
 
 // a group's objects: n people, the middle of their front row at `at` (lon, lat), looking to `heading`, and their tape
-rally.makeGroup = function (at, heading, n, group, tape = {}) {
+rally.makeGroup = function (at, heading, n, group, seed, tape = {}) {
   const [kx, ky] = groupScale(at);
   const a = (heading * Math.PI) / 180;
   const put = (x, y) => [at[0] + (x * Math.cos(a) + y * Math.sin(a)) / kx, at[1] + (y * Math.cos(a) - x * Math.sin(a)) / ky];
-  const people = rally.groupLayout(n);
+  const people = rally.groupLayout(n, seed);
   const end = Math.max(...people.map((p) => p.x)) + 1.2;
   const out = people.map((p) => ({ kind: "spectator", at: put(p.x, p.y), heading: groupTurn(heading + p.turn), group }));
   if (tape) out.push({ ...tape, kind: "tape", line: [put(-end, 1), put(end, 1)], group });
@@ -105,7 +121,7 @@ rally.addGroup = function (latlng) {
   const at = [latlng.lng, latlng.lat];
   rally.change((list) => {
     const group = 1 + list.reduce((a, o) => Math.max(a, o.group || 0), 0);
-    list.push(...rally.makeGroup(at, rally.facing("spectator", latlng), rally.groupSize, group));
+    list.push(...rally.makeGroup(at, rally.facing("spectator", latlng), rally.groupSize, group, rally.data.config.seed));
   }, t("props.did.added", { name: RALLY[GROUP_KIND].name }));
 };
 // the handle that turns the group picked, in front of its tape
@@ -147,7 +163,7 @@ rally.groupCard = function (i) {
     const { group } = objects[0];
     const tape = objects.find((o) => o.kind === "tape") || null; // Clear may have taken it
     rally.change((list) => {
-      list.splice(0, list.length, ...list.filter((o) => o.group !== group), ...rally.makeGroup(frame.at, frame.heading, n, group, tape));
+      list.splice(0, list.length, ...list.filter((o) => o.group !== group), ...rally.makeGroup(frame.at, frame.heading, n, group, rally.data.config.seed, tape));
     }, t("props.did.groupCount", { count: n }));
     rally.pick(rally.data.objects.findIndex((o) => o.group === group));
   };
