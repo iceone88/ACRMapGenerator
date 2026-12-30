@@ -1940,7 +1940,7 @@ terrain.drawScenery = function () {
 // their footprints
 // a tree's dot by its kind: [fill, edge]; dark and light, told apart without the hue too. The rest (olive, orchard,
 // garden: where a land cover map gives the kind) in one of their own
-const TREE_DOTS = { conifer: [TREES.tree_conifer.color, "#04262d"], broadleaf: [TREES.tree_broadleaf.color, "#4b6b12"], shrub: [TREES.tree_shrub.color, "#3c3d08"], other: ["#d9a441", "#7a5210"] };
+const TREE_DOTS = { conifer: [TREES.tree_conifer?.color || "#1b5e20", "#04262d"], broadleaf: [TREES.tree_broadleaf?.color || "#7cb342", "#4b6b12"], shrub: [TREES.tree_shrub?.color || "#689f38", "#3c3d08"], other: ["#d9a441", "#7a5210"] };
 const treeDot = (kind) => (kind in TREE_DOTS ? kind : "other");
 // those the game has; the map shows the others too, as empty rings (left out for the road, a building or the distance:
 // builds/scenery_shown.py)
