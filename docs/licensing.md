@@ -2,6 +2,11 @@
 
 What applies to this repository and to stages built with it. This is a summary, not legal advice.
 
+### Spain
+- PNOA-LiDAR 3rd coverage and MDT50 cm 3rd coverage: CC BY 4.0, CNIG/IGN. MDT05: CC BY 4.0, CNIG/IGN.
+- SIOSE AR 2016–2018: CC BY 4.0, IGN; SIGPAC declared crops: CC BY 4.0, FEGA.
+- Attribution written into exports: `Obra derivada de LiDAR-PNOA-cob3 2022-2025 CC-BY 4.0 scne.es`, `Obra derivada de MDT50cm-cob3 2022-2025 y MDT05 CC-BY 4.0 scne.es`, and `Obra derivada de sioseAR 2016-2018 CC-BY 4.0 scne.es; SIGPAC CC-BY 4.0 FEGA`.
+
 ## This repository
 
 | Part | Licence |

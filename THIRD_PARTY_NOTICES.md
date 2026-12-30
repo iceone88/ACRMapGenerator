@@ -9,6 +9,10 @@ from memory.
 other game) and no downloaded geodata. Data is fetched at run time into the git-ignored `data/` folder. The only
 game imagery is three menu screenshots in `builder/docs/media/`, part of the upstream builder documentation.
 
+### Spain (IGN/CNIG and FEGA)
+- PNOA-LiDAR 3rd coverage, MDT50 cm 3rd coverage, MDT05: CC BY 4.0.
+- SIOSE AR 2016–2018 and SIGPAC declared crops: CC BY 4.0.
+
 ## Bundled source: `builder/`
 
 `builder/` is **ACR Extra Stages** by cherrymcgerry ([cherrymcgerry/acr-extrastages](https://github.com/cherrymcgerry/acr-extrastages)),
