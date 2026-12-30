@@ -856,6 +856,13 @@ class Stage:
         return {"category": category, "mix_pct": mix}
 
 
+def on_snow(stage: Stage) -> bool:
+    """Whether this stage's route surface belongs to the game's Snow category."""
+    from .surfaces import SURFACES
+
+    return SURFACES[stage.config.route.surface].category == "Snow"
+
+
 def _is_stage_file(p: Path) -> bool:
     """<project>/<stage>/<stage>.toml."""
     return (

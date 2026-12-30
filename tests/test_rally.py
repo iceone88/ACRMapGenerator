@@ -151,7 +151,7 @@ def test_all_build_safe_game_buildings_are_selectable_and_reach_stage_ir():
 
 
 def test_living_crowd_requires_the_setting_and_at_least_one_spectator():
-    objects = [{"kind": "spectator", "xy": (1.0, 2.0), "heading": 90.0}]
+    objects = [{"kind": "spectator", "at": (1.0, 2.0), "heading": 90.0}]
     cfg = rally.read(rally.set_text("", {"objects": objects}))
     assert rally.living_crowd_on(cfg)
     off = rally.read(rally.set_text("", {"objects": objects, "living_crowd": False}))
