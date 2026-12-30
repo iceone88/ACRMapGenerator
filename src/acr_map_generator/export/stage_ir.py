@@ -431,8 +431,17 @@ def _drawn_at(s: np.ndarray, runs: list[dict], menu_surface: str) -> np.ndarray:
 
 
 def _terrain_tiles(
-    stage: Stage, road: _Road, ground, frame: Frame, st: np.ndarray, surface, rs_plan, zones, drawn=None,
-    lidar_surface=None, **coarser
+    stage: Stage,
+    road: _Road,
+    ground,
+    frame: Frame,
+    st: np.ndarray,
+    surface,
+    rs_plan,
+    zones,
+    drawn=None,
+    lidar_surface=None,
+    **coarser,
 ):
     """The road-adaptive terrain mesh's tiles: the road found as an area (side roads, junction corners) is road in the
     mesh too; painted lines on the tarmac ([road_lines]); the roadside's ditches, verge looks and edge strips. drawn: the
