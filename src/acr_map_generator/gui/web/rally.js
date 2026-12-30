@@ -271,10 +271,14 @@ rally.render = function () {
   r.disabled = variant; // the stage's settings: with the full stage chosen
   $("rally-public-v").textContent = d.config.max_spectators || t("props.none");
   $("rally-shuffle").disabled = d.waits || !count.spectator || variant;
+  $("rally-crowd").checked = d.config.living_crowd !== false;
+  $("rally-crowd").disabled = variant;
   $("rally-marshals").checked = !!d.config.marshals;
   $("rally-marshals").disabled = variant;
 };
 // put in by the builder at the install, not in the Stage IR: a change shows in 8 · Install as to install again
+$("rally-crowd").onchange = (e) =>
+  rally.set({ living_crowd: e.target.checked }, t(e.target.checked ? "props.did.crowd" : "props.did.stillCrowd"));
 $("rally-marshals").onchange = (e) =>
   rally.set({ marshals: e.target.checked }, t(e.target.checked ? "props.did.marshals" : "props.did.noMarshals"));
 $("rally-on").onchange = (e) => rally.set({ enabled: e.target.checked }, t(e.target.checked ? "props.did.on" : "props.did.off"));
