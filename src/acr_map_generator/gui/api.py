@@ -1358,7 +1358,7 @@ class Api:
             res = s.write(by_id[stage_id], **o)
             if coarse:
                 f = stage_file_for(stage_id)
-                f.write_text(accept_coarse(f.read_text(encoding="utf-8")), encoding="utf-8", newline="\\n")
+                f.write_text(accept_coarse(f.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
             s.log.append(f"{stage_id}: stage file {'created' if res.created else 'updated'}")
 
         self._job = BuildJob(list(by_id), force=force, prepare=prepare, log=s.log.append, targets=targets).start()

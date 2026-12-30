@@ -36,6 +36,8 @@ jobs:
           node --check src/acr_map_generator/gui/web/planting.js
           node --check src/acr_map_generator/gui/web/rally.js
           node --check src/acr_map_generator/gui/web/rally_kinds.js
+          node --check src/acr_map_generator/gui/web/rally_groups.js
+          node --check src/acr_map_generator/gui/web/fetch.js
 
       - name: Lint
         run: |
