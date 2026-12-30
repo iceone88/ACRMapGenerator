@@ -185,6 +185,7 @@ def load_tiles(area, kind: str) -> TiledRaster | None:
     tiles = json.loads(index.read_text(encoding="utf-8"))["tiles"]
     return TiledRaster([open_raster(index.parent / t["file"]) for t in tiles])
 
+
 class PointCloudSurface:
     """A measured road-surface sampler built from classified ground, road-surface and bridge-deck XYZ points.
 
