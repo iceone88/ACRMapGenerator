@@ -1103,3 +1103,25 @@ def test_every_point_cloud_file_counts_even_one_with_no_points_near_the_road(mon
         job._line(text)
         seen.append(job.progress)
     assert seen[-2:] == [[1, 2], None]
+
+
+def test_excluded_tree_polygons_remove_only_auto_detected_trees():
+    from pyproj import Transformer
+
+    transform = Transformer.from_crs("EPSG:4326", "EPSG:3301", always_xy=True)
+    polygon_lonlat = [[2.0, 48.0], [2.001, 48.0], [2.001, 48.001], [2.0, 48.001]]
+    lon, lat = zip(*polygon_lonlat)
+    px, py = transform.transform(lon, lat)
+    inside = {"x": float(np.mean(px)), "y": float(np.mean(py)), "kind": "conifer"}
+    edge_x, edge_y = transform.transform(2.0, 48.0005)
+    boundary = {"x": edge_x, "y": edge_y, "kind": "conifer"}
+    outside_x, outside_y = transform.transform(2.01, 48.01)
+    outside = {"x": outside_x, "y": outside_y, "kind": "broadleaf"}
+    stage = SimpleNamespace(
+        area=SimpleNamespace(crs="EPSG:3301"),
+        config=SimpleNamespace(scenery=SceneryConfig(tree_exclusions=[polygon_lonlat])),
+    )
+
+    remaining, removed = ex._without_excluded_trees(stage, [inside, boundary, outside])
+    assert remaining == [outside]
+    assert removed == 2
