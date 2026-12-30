@@ -10,6 +10,16 @@ const GROUP_LEAST = 4,
 const groupCount = (n) => Math.min(GROUP_MOST, Math.max(GROUP_LEAST, Math.round(n)));
 rally.groupSize = 8; // the next one's: what the last one's card said
 
+// A group's size control: changes re-layout it with a fresh deterministic seed.
+rally.countRow = function (n, set) {
+  const count = el("input", { type: "number", min: GROUP_LEAST, max: GROUP_MOST, step: 1, value: n, title: t("props.group.count.title", { least: GROUP_LEAST, most: GROUP_MOST }) });
+  count.onchange = () => {
+    rally.groupSize = groupCount(+count.value || n);
+    set(rally.groupSize);
+  };
+  return el("label", { className: "row tight" }, t("props.group.count"), " ", count);
+};
+
 // Natural small parties, with no rigid rows or files. A seed makes a layout reproducible; Shuffle changes it.
 rally.newSeed = () => 1 + Math.floor(Math.random() * 9999);
 rally.groupLayout = function (n, seed) {
