@@ -251,6 +251,16 @@ origin lies within `corridor_m` of the centreline are kept.
 
 - **instances[]**: one placed object each. `template` keys into `templates`. `transform` is the instance's world
   transform; the origin is at the object's base, on the ground.
+- **Per-instance appearance** (fork extension): `custom_data`, when present, is an array of unsigned 32-bit values
+  stored bit-for-bit in the game's HISM custom-data stream. These are not floats to be numerically converted: the game's
+  material reads their bit patterns. Spectator clothing uses three values to select animation frame, shirt colour,
+  trouser colour and skin; without them the game's crowd material renders the clothes black.
+- **Living spectators** (fork extension): a spectator instance may also carry
+  `"crowd": { "who": 7, "clothes": 3, "skin": 1, "holds": "phone" }`.
+  `who` selects a character in the chosen season (0–7 autumn, 0–5 summer or winter), `clothes` is 0–11,
+  `skin` is 0–3, and optional `holds` is one of `phone`, `camera`, `flag`, `flag_long_pole` or `smoke`.
+  The builder removes these instances from the still-mesh list and creates the game's animated crowd spawners and
+  ambient crowd audio when the install spec has `Crowd`. Without that spec, the ordinary static meshes remain.
 - **templates**: only the templates used in the corridor are listed. Each has one entry per rigid body in the
   object's **initial (undamaged) state**. DR2 swaps in broken pieces on impact; `inactive_subentities` counts those
   omitted pieces.

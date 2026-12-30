@@ -877,7 +877,7 @@ settings draws the patches with hard edges either way.
 
 | Table | |
 |---|---|
-| `[terrain]` | `crs` (working CRS, metres; default: the official CRS of the location's country, e.g. EPSG:2154 in France, else the terrain provider's at the start of the line, else the UTM zone), `resolution` (DTM cell size), `margin` (fetch area around the line), `sources` (provider per data kind; one named here is used as it is, without asking first whether its servers answer: [Poland](data-sources.md#poland)) |
+| `[terrain]` | `crs` (working CRS, metres; default: the official CRS of the location's country, e.g. EPSG:2154 in France, else the terrain provider's at the start of the line, else the UTM zone), `resolution` (DTM cell size), `margin` (fetch area around the line), `sources` (provider per data kind; one named here is used as it is, without asking first whether its servers answer: [Poland](data-sources.md#poland)), `coarse` (optional, default false: Spain only; accept the 5 m terrain where no 50 cm sheet has been published) |
 | `[[links]]` | `title`, `url`: reference pages about the real stage, carried into the exports, never fetched |
 | `[export.package]` | optional, off unless present: the stage package for the Blender viewer. `id`, `road_width` (fallback) |
 | `[export.stage_ir]` | `id`, `surfaces` (mesh material → surface code overrides), `[[variants]]` (`full`, sections, `fit_host`) |
