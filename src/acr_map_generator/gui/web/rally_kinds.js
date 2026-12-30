@@ -74,15 +74,34 @@ const RALLY_CATEGORIES = {
   vehicles: { color: "#546e7a", kinds: ["ambulance", "intervention_car", "service_car", "parked_car", "crew_van", "recovery_tractor"] },
   spectators: { color: "#fbc02d", ink: "#212121", kinds: ["spectator_group", "spectator"] },
   lines: { color: "#c62828", kinds: ["tape", "crowd_barrier"] },
-  trees: { color: "#2e7d32", kinds: ["tree_broadleaf", "tree_conifer", "tree_shrub"] }, // not the rally day's: planting.js
+  trees: { color: "#2e7d32", kinds: ["tree_broadleaf", "tree_conifer", "tree_olive", "tree_cypress", "tree_blackmaple", "tree_blackpine", "tree_cypress_wild", "tree_larch", "tree_silverbirch", "tree_spruce", "tree_spruce_monte_carlo", "tree_spruce_sweden", "tree_spruce_wales", "tree_aleppo_pine", "tree_fig", "tree_smoketree", "tree_bush", "tree_grass", "tree_dry_grass", "tree_tall_grass", "tree_gravel", "tree_stones"] }, // not the rally day's: planting.js
 };
 for (const c of Object.values(RALLY_CATEGORIES)) c.ink = c.ink || "#fff";
 // the trees and shrubs planted by hand (planting.js): kind as the stage file has it; high: the least and
 // most m (core/planting.py HEIGHTS)
 const TREES = {
-  tree_broadleaf: { name: "Broadleaf tree", plural: "Broadleaf trees", kind: "broadleaf", color: "#9ccc3c", high: [2, 40] },
-  tree_conifer: { name: "Conifer", plural: "Conifers", kind: "conifer", color: "#0b5563", high: [2, 40] },
-  tree_shrub: { name: "Shrub", plural: "Shrubs", kind: "shrub", color: "#7d7f1a", high: [0.5, 3] },
+  tree_broadleaf: { name: "Broadleaf tree", plural: "Broadleaf trees", kind: "broadleaf", color: "#7cb342", size: [2, 40, 10], gap: 6 },
+  tree_conifer: { name: "Conifer", plural: "Conifers", kind: "conifer", color: "#1b5e20", size: [2, 40, 14], gap: 6 },
+  tree_olive: { name: "Olive tree", plural: "Olive trees", kind: "olive", color: "#9e9d24", size: [2, 40, 8], gap: 6 },
+  tree_cypress: { name: "Cypress", plural: "Cypresses", kind: "cypress", color: "#004d40", size: [2, 40, 7], gap: 4 },
+  tree_blackmaple: { name: "Black maple", plural: "Black maples", kind: "blackmaple", color: "#689f38", size: [2, 40, 10], gap: 6 },
+  tree_blackpine: { name: "Blackpine", plural: "Blackpines", kind: "blackpine", color: "#1b5e20", size: [2, 40, 14], gap: 6 },
+  tree_cypress_wild: { name: "Wild cypress", plural: "Wild cypresses", kind: "cypress_wild", color: "#00695c", size: [2, 40, 7], gap: 4 },
+  tree_larch: { name: "Larch", plural: "Larches", kind: "larch", color: "#2e7d32", size: [2, 40, 12], gap: 6 },
+  tree_silverbirch: { name: "Silver birch", plural: "Silver birches", kind: "silverbirch", color: "#8bc34a", size: [2, 40, 10], gap: 5 },
+  tree_spruce: { name: "Spruce", plural: "Spruces", kind: "spruce", color: "#1b5e20", size: [2, 40, 13], gap: 6 },
+  tree_spruce_monte_carlo: { name: "Monte Carlo spruce", plural: "Monte Carlo spruces", kind: "spruce_monte_carlo", color: "#33691e", size: [2, 40, 10], gap: 6 },
+  tree_spruce_sweden: { name: "Sweden spruce", plural: "Sweden spruces", kind: "spruce_sweden", color: "#2e7d32", size: [2, 40, 12], gap: 6 },
+  tree_spruce_wales: { name: "Wales spruce", plural: "Wales spruces", kind: "spruce_wales", color: "#388e3c", size: [2, 40, 12], gap: 6 },
+  tree_aleppo_pine: { name: "Aleppo pine", plural: "Aleppo pines", kind: "aleppo_pine", color: "#558b2f", size: [2, 40, 12], gap: 6 },
+  tree_fig: { name: "Fig tree", plural: "Fig trees", kind: "fig", color: "#9e9d24", size: [2, 40, 8], gap: 5 },
+  tree_smoketree: { name: "Smoke tree", plural: "Smoke trees", kind: "smoketree", color: "#8bc34a", size: [2, 40, 7], gap: 5 },
+  tree_bush: { name: "Bush", plural: "Bushes", kind: "bush", color: "#689f38", size: [0.5, 5, 1.5], gap: 2 },
+  tree_grass: { name: "Green grass", plural: "Green grass patches", kind: "grass", color: "#8bc34a", size: [0.5, 8, 3], gap: 2.5, patch: true },
+  tree_dry_grass: { name: "Dry grass", plural: "Dry grass patches", kind: "dry_grass", color: "#d4b44a", size: [0.5, 8, 3], gap: 2.5, patch: true },
+  tree_tall_grass: { name: "Tall grass", plural: "Tall grass patches", kind: "tall_grass", color: "#afb42b", size: [0.5, 8, 3], gap: 2.5, patch: true },
+  tree_gravel: { name: "Gravel", plural: "Gravel patches", kind: "gravel", color: "#bcaaa4", size: [0.5, 8, 2], gap: 1.5, patch: true },
+  tree_stones: { name: "Stones", plural: "Stone patches", kind: "stones", color: "#757575", size: [0.5, 8, 3], gap: 2.5, patch: true },
 };
 for (const [kind, d] of Object.entries(TREES)) {
   const { name, plural } = d;
