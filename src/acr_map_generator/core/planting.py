@@ -13,7 +13,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-MAX_TREES = 5000
+MAX_TREES = 10000
 HEIGHTS = {
     "conifer": (2.0, 40.0),
     "broadleaf": (2.0, 40.0),
