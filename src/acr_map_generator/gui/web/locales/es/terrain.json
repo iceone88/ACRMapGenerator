@@ -365,5 +365,17 @@
   "terrain.ground.shuffle": "Mezclar",
   "terrain.ground.shuffle.title": "Otra semilla: los parches en otro sitio",
   "terrain.ground.defaults.title": "Solo el aspecto del suelo: sus ajustes de aquí vuelven a sus valores por defecto y las texturas, a las del estilo regional",
-  "terrain.ground.install": "Install (8) lo usa: instala el tramo otra vez para verlo en el juego."
+  "terrain.ground.install": "Install (8) lo usa: instala el tramo otra vez para verlo en el juego.",
+  "terrain.scenery.edit.start": "Seleccionar árboles",
+  "terrain.scenery.edit.stop": "Terminar selección",
+  "terrain.scenery.edit.remove": "Eliminar seleccionados ({{count}})",
+  "terrain.scenery.edit.restore": "Restaurar árboles excluidos",
+  "terrain.scenery.edit.help": "Haz clic en árboles individuales o arrastra un rectángulo sobre una zona. Después elimina la selección.",
+  "terrain.scenery.edit.none": "Selecciona primero uno o más árboles.",
+  "terrain.scenery.edit.confirm": "¿Eliminar {{count}} árboles colocados automáticamente? La exclusión se guarda con la etapa y se aplicará en la próxima compilación. Los árboles plantados manualmente no se modifican.",
+  "terrain.scenery.edit.didRemove": "Se excluyeron {{count}} árboles automáticos; compila para actualizar la etapa.",
+  "terrain.scenery.edit.restoreConfirm": "¿Restaurar todos los árboles detectados automáticamente ocultos por {{count}} zonas de exclusión?",
+  "terrain.scenery.edit.restored": "Se borraron las exclusiones; compila para restaurar los árboles.",
+  "terrain.scenery.edit.undone": "Exclusiones de árboles deshechas.",
+  "terrain.scenery.edit.limit": "La etapa admite como máximo 2000 zonas de exclusión."
 }
