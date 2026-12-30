@@ -33,7 +33,7 @@ import numpy as np
 
 from ..core import paths
 from ..core.land_cover import TREE_KIND
-from ..core.planting import planted
+from ..core.planting import planted, planted_low
 from ..core.raster import Ground
 from ..core.stage import SCENERY_CLEARANCE_M, Stage, on_snow
 from ..process.scenery import EDGE_STEP, SHRUB_MIN_H, EdgeDistance, town_lookup
@@ -134,6 +134,105 @@ MESH_TRIS = {
     "Smoketree04": 3477, "Smoketree06": 5389,
 }  # fmt: skip
 MESH_TRIS.update({n: v.tris for n, v in MORE_TREES.items()})
+HAND_TREES = {
+    "olive": ["Olivetree01", "Olivetree02", "Olivetree03"],
+    "cypress": ["Cypress01", "Cypress02", "Cypress03", "Cypress04"],
+    "blackmaple": [
+        "Blackmaple01",
+        "Blackmaple02",
+        "Blackmaple03",
+        "Blackmaple06",
+        "BlackmapleMonteCarlo01",
+        "BlackmapleMonteCarlo02",
+        "BlackmapleMonteCarlo03",
+    ],
+    "blackpine": [
+        "Blackpine01",
+        "Blackpine02",
+        "Blackpine03",
+        "Blackpine04",
+        "Blackpine05",
+        "Blackpine06",
+        "Blackpine07",
+        "Blackpine08",
+        "Blackpine09",
+        "Blackpine10",
+        "BlackpineMonteCarlo01",
+        "BlackpineMonteCarlo02",
+        "BlackpineMonteCarlo03",
+        "BlackpineMonteCarlo04",
+        "BlackpineMonteCarlo05",
+        "BlackpineMonteCarlo06",
+        "BlackpineMonteCarlo07",
+        "BlackpineMonteCarlo08",
+        "BlackpineMonteCarlo09",
+        "BlackpineMonteCarlo11",
+        "BlackpineMonteCarlo12",
+    ],
+    "cypress_wild": ["CypressWildMonteCarlo04", "CypressWildMonteCarlo05"],
+    "larch": ["Larch01", "Larch02", "Larch03", "Larch04", "Larch05", "Larch06", "LarchWales01"],
+    "silverbirch": [
+        "Silverbirch01",
+        "Silverbirch02",
+        "Silverbirch03",
+        "Silverbirch04",
+        "Silverbirch06",
+        "Silverbirch08",
+        "Silverbirch11",
+        "Silverbirch12",
+        "Silverbirch13",
+        "Silverbirch14",
+        "SilverbirchWales08",
+    ],
+    "spruce": ["Spruce01", "Spruce02", "Spruce04", "Spruce05", "Spruce06", "Spruce07", "Spruce08"],
+    "spruce_monte_carlo": [
+        "SpruceMonteCarlo01",
+        "SpruceMonteCarlo02",
+        "SpruceMonteCarlo03",
+        "SpruceMonteCarlo04",
+        "SpruceMonteCarlo05",
+        "SpruceMonteCarlo06",
+        "SpruceMonteCarlo07",
+        "SpruceMonteCarlo08",
+    ],
+    "spruce_sweden": [
+        "SpruceSweden01",
+        "SpruceSweden02",
+        "SpruceSweden04",
+        "SpruceSweden06",
+        "SpruceSweden07",
+        "SpruceSweden08",
+        "SpruceSweden09",
+    ],
+    "spruce_wales": [
+        "SpruceWales01",
+        "SpruceWales02",
+        "SpruceWales03",
+        "SpruceWales04",
+        "SpruceWales05",
+        "SpruceWales06",
+        "SpruceWales07",
+        "SpruceWales08",
+        "SpruceWales09",
+    ],
+    "aleppo_pine": [
+        "AleppoPine01",
+        "AleppoPine02",
+        "AleppoPine03",
+        "AleppoPine04",
+        "AleppoPine05",
+        "AleppoPine06",
+        "AleppoPine07",
+        "AleppoPine08",
+        "AleppoPine09",
+        "AleppoPine10",
+        "AleppoPine11",
+        "AleppoPine14",
+        "AleppoPine15",
+    ],
+    "fig": ["Fig01", "Fig02"],
+    "smoketree": ["Smoketree01", "Smoketree04", "Smoketree06"],
+}
 # every tree mesh: name -> TreeMesh (package, height, half extents x and y, triangles)
 TREE_MESHES = {n: TreeMesh(f"{TREES_DIR}/{f}/SM_{n}", h, hx, hy, MESH_TRIS[n]) for n, (f, h, hx, hy) in MESHES.items()}
 TREE_MESHES.update(MORE_TREES)
@@ -878,7 +977,8 @@ def place(
                 name = PLANTED_SHRUBS[int(rng.integers(len(PLANTED_SHRUBS)))]
                 rows.append((t, name, t["height"] / TREE_MESHES[name].height, float(rng.uniform(0, 2 * np.pi)), False))
                 continue
-            name = pick_mesh(kinds, t["kind"], t["height"], t["crown_r"], rng)
+            hand = t.get("planted") and t["kind"] in HAND_TREES
+            name = t.get("mesh") or pick_mesh(HAND_TREES if hand else kinds, t["kind"], t["height"], t["crown_r"], rng)
             m = TREE_MESHES[name]
             mh, hx, hy = m.height, m.hx, m.hy
             scale = float(np.clip(t["height"] / mh, *SCALE_RANGE))
@@ -1062,6 +1162,80 @@ def stones() -> dict:
 STONE_SIZE = (0.4, 1.2)  # m: a stone's plan size drawn (its mesh scaled to it)
 STONE_MAX_TRIS = 1700
 
+
+HAND_COVER = {
+    "grass": ("grass", ("WildGrass02", "GrassTall_01", "Willow_01"), 2.5, None),
+    "dry_grass": ("grass", ("DryStrawGrass_01", "Drygrass05", "Drygrass04"), 2.0, None),
+    "tall_grass": ("grass", ("HighGrass_01", "Drygrass07"), 1.2, None),
+    "gravel": ("gravel", ("PebblesMerge_00", "PebblesMerge_02"), 9.0, (1.4, 2.4)),
+    "stones": ("stone", None, 0.6, (0.15, 0.6)),
+}
+GRAVEL_MATERIAL = "/Game/Props/Rocks/MI_GreLouGravelScatter"  # as on the game's Loutraki (export/pebbles.py)
+GRAVEL_SINK = 0.005
+
+
+def hand_cover(items: list[dict], edge: EdgeDistance, by_ref: bool = False) -> tuple[dict, dict]:
+    """The bushes and patches placed by hand (core/planting.planted_low) as place_cover's pieces:
+    ({"grass" | "shrub" | "stone" | "gravel": [{x, y, ground, mesh, yaw, scale}]}, {"on the road": n,
+    "over the limit": n}). None of them but gravel on the road: the builder would leave it out. The same items give the
+    same pieces at every build."""
+    from ..core.planting import LOW
+    from .game_assets import STONES
+
+    out = {"grass": [], "shrub": [], "stone": [], "gravel": []}
+    left = {"on the road": 0, "over the limit": 0}
+    stone_meshes = stones()
+    most = caps(by_ref)
+    most = {"grass": most["grass"], "shrub": most["shrub"], "stone": most["stone"], "gravel": most["stone"]}
+    for item in items:
+        kind, size = item["kind"], float(item["size"])
+        if kind not in LOW:
+            continue
+        rng = _rng(item["x"], item["y"])
+        selected = item.get("mesh")
+        if kind == "bush":
+            key, names = "shrub", (selected,) if selected else SHRUBS
+            x, y = np.array([item["x"]]), np.array([item["y"]])
+        else:
+            key, names, per_m2, scales = HAND_COVER[kind]
+            names = (selected,) if selected else (names or tuple(stone_meshes))
+            if not names:
+                continue
+            radius = size / 2
+            n = max(1, int(round(per_m2 * np.pi * radius**2)))
+            k = np.arange(n)
+            r = radius * np.sqrt((k + rng.uniform(0.1, 0.9, n)) / n)  # evenly over the disc, not in rings
+            a = k * 2.399963 + rng.uniform(0, 2 * np.pi) + rng.uniform(-0.4, 0.4, n)
+            x, y = item["x"] + r * np.cos(a), item["y"] + r * np.sin(a)
+        n = len(x)
+        mesh = rng.integers(len(names), size=n)
+        yaw = rng.uniform(0, 2 * np.pi, n)
+        u = rng.uniform(0, 1, n)
+        if key == "shrub":
+            height = np.array([TREE_MESHES[names[i]].height for i in mesh])
+            scale = np.clip(size / height, 0.1, SHRUB_SCALE[1])
+            half = np.array([max(TREE_MESHES[names[i]].hx, TREE_MESHES[names[i]].hy) for i in mesh])
+        elif key == "stone":
+            ext = np.array([max(stone_meshes[names[i]].ex, stone_meshes[names[i]].ey) for i in mesh])
+            scale = (scales[0] + u * (scales[1] - scales[0])) / np.maximum(ext, 1e-3)
+            half = ext / 2
+        else:
+            table = STONES if key == "gravel" else GROUND_COVER
+            rows = np.array([scales or COVER_SCALE.get(names[i], GRASS_SCALE) for i in mesh])
+            scale = rows[:, 0] + u * (rows[:, 1] - rows[:, 0])
+            half = (
+                np.array([max(table[names[i]].ex, table[names[i]].ey) / 2 for i in mesh])
+                if key == "gravel"
+                else np.array([max(table[names[i]].hx, table[names[i]].hy) for i in mesh])
+            )
+        ok = np.ones(n, bool) if key == "gravel" else edge(np.column_stack([x, y])) >= half * scale
+        left["on the road"] += int((~ok).sum())
+        idx = np.flatnonzero(ok)
+        room = max(most[key] - len(out[key]), 0)
+        left["over the limit"] += max(0, len(idx) - room)
+        out[key] += [{"x": float(x[i]), "y": float(y[i]), "ground": np.nan, "mesh": names[mesh[i]],
+                      "yaw": round(float(yaw[i]), 4), "scale": round(float(scale[i]), 4)} for i in idx[:room]]  # fmt: skip
+    return out, left
 
 def load_cover(stage: Stage) -> dict:
     try:
