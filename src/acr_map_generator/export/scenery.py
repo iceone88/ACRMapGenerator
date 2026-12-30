@@ -1939,12 +1939,13 @@ def build_objects(stage: Stage, ground: Ground, cl: np.ndarray, hw, origin: tupl
             "fields": placed.get("fields", {}),
             "shrubs": len(cover["shrub"]),
             "stones": len(cover["stone"]),
+            "gravel": len(cover["gravel"]),
             "left_out": placed["left_out"],
             "mod_bytes": mod_bytes(
                 {
                     "trees": Counter(t["mesh"] for t in placed["trees"]),
                     "houses": Counter(b["house"]["name"] for b in placed["buildings"] if b.get("house") is not None),
-                    "ground_cover": Counter(c["mesh"] for k in ("grass", "shrub", "stone") for c in cover[k]),
+                    "ground_cover": Counter(c["mesh"] for k in ("grass", "shrub", "stone", "gravel") for c in cover[k]),
                 },
                 by_ref,
             ),
