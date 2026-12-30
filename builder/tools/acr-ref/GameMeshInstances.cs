@@ -479,7 +479,7 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
         static byte[] Ints(IEnumerable<int> v) { var a = v.ToArray(); return [.. I32(a.Length), .. a.SelectMany(BitConverter.GetBytes)]; }
         static byte[] Doubles(params double[] v) => v.SelectMany(BitConverter.GetBytes).ToArray();
 
-        public byte[] Hism(int mesh, int[]? over, int attach, List<double[]> m, Tree tree, MeshInfo info, int seed, (int start, int end)? cull = null, bool solid = false)   // fork extension: cull, solid
+        public byte[] Hism(int mesh, int[]? over, int attach, List<double[]> m, Tree tree, MeshInfo info, int seed, (int start, int end)? cull = null, bool solid = false, uint[]? custom = null)   // fork extension: cull, solid, custom
         {
             int n = m.Count;
             var root = tree.Nodes[0];
@@ -499,6 +499,7 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
                 .Set("CreationMethod", "EnumProperty", [3]);   // EComponentCreationMethod::Instance
             if (cull is { } c) { b.Set("InstanceStartCullDistance", "IntProperty", I32(c.start)).Set("InstanceEndCullDistance", "IntProperty", I32(c.end)); }   // fork extension: GameMeshInstances.Cull.cs
             if (solid) b.Set("bDisableCollision", "BoolProperty", null).Set("bVisible", "BoolProperty", null).Set("Mobility", "EnumProperty", null);   // fork extension: GameMeshInstances.KnockOver.cs (the ground under them: collision, not drawn, static)
+            if (custom is { Length: > 0 }) b.Set("NumCustomDataFloats", "IntProperty", I32(custom.Length / n));
             if (over is not null) b.Set("OverrideMaterials", "ArrayProperty", Ints(over));
             using var ms = new MemoryStream();
             using var w = new BinaryWriter(ms);
@@ -506,7 +507,7 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
             w.Write(IsmNative);
             w.Write(128); w.Write(n);
             foreach (var x in m) foreach (var v in x) w.Write(v);
-            w.Write(4); w.Write(0);   // per-instance custom data: none
+            WriteCustom(w, custom ?? []);
             w.Write(0);
             w.Write(64); w.Write(tree.Nodes.Count);
             foreach (var nd in tree.Nodes)
