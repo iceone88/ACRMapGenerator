@@ -92,6 +92,7 @@ def test_planted_trees_are_built_where_they_are(monkeypatch, enabled):
     monkeypatch.setattr(ex, "town_lookup", lambda st: None)
     monkeypatch.setattr(ex, "_road_areas", lambda st: None)
     monkeypatch.setattr(ex, "by_reference", lambda: True)
+    monkeypatch.setattr(ex, "fields_filled", lambda stage: [])
     cfg = SimpleNamespace(
         scenery=SceneryConfig(enabled=enabled, trees=False, max_distance_m=30),  # those found: not asked for
         location=SimpleNamespace(country="FR"),
