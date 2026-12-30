@@ -609,6 +609,38 @@ def test_everything_stands_on_the_ground_as_built():
     assert tilt == pytest.approx({"radio_point": 11.31, "hay_bale": 11.31, "no_public": 0.0}, abs=0.01)
 
 
+def test_spectators_wear_the_games_clothes():
+    """Spectator materials receive the game's clothing and skin custom data."""
+    objs = [{"kind": "spectator", "xy": (20.0 + i, -12.0), "heading": 0.0} for i in range(300)]
+    objs += [{"kind": "hay_bale", "xy": (10.0, -12.0), "heading": 0.0}]
+    build = lambda seed: ro.build(objs, road(400.0), (0.0, 0.0), seed=seed)[0]["instances"]  # noqa: E731
+    *people, bale = build(1)
+    assert "custom_data" not in bale
+    worn = [p["custom_data"] for p in people]
+    assert {(shirt >> 8, trousers >> 8) for _, shirt, trousers in worn} == set(ro.CLOTHES)
+    assert {shirt & 0xFF for _, shirt, _ in worn} == {0, 1, 2, 3}
+    assert all(frame == 0 and trousers & 0xFF == 0 for frame, _, trousers in worn)
+    assert ro._dress(5, 2) == [0, 0x6E090502, 0x0F1A2600]
+    assert build(1)[:-1] == people and [p["custom_data"] for p in build(2)[:-1]] != worn
+    values = np.array([v for row in worn for v in row[1:]], np.uint32).view(np.float32)
+    assert np.isfinite(values).all()
+    assert (np.abs(values) >= np.finfo(np.float32).tiny).all()
+
+
+def test_spectators_say_who_they_are_in_the_living_crowd():
+    objs = [{"kind": "spectator", "xy": (20.0 + i, -12.0), "heading": 0.0} for i in range(400)]
+    objs += [{"kind": "hay_bale", "xy": (10.0, -12.0), "heading": 0.0}]
+    *people, bale = ro.build(objs, road(500.0), (0.0, 0.0), seed=1)[0]["instances"]
+    assert "crowd" not in bale
+    crowd = [p["crowd"] for p in people]
+    assert {c["who"] for c in crowd} == set(range(24))
+    assert [ro._dress(c["clothes"], c["skin"]) for c in crowd] == [p["custom_data"] for p in people]
+    held = [c.get("holds") for c in crowd]
+    assert {h for h in held if h} <= {h for h, _ in ro.HOLDS}
+    assert 0.17 < held.count("phone") / 400 < 0.31
+    assert 0.58 < held.count(None) / 400 < 0.77
+
+
 def test_an_ambulance_has_the_countrys_livery_or_the_one_chosen():
     assert (rally.livery_of("FR"), rally.livery_of("MC"), rally.livery_of("KR")) == ("france", "monte_carlo", "spain")
     assert set(rally.LIVERY.values()) == set(rally.MODELS["ambulance"])
