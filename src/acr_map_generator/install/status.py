@@ -339,7 +339,8 @@ def stage_states(
                     row["start_narrow_of"] = head["start_width_of"]
         # its road look, native ground, marshals, living crowd season and menu art; None means not known.
         look: dict[str, str] = {}
-        native = marshals = crowd = art = None
+        native = marshals = art = None
+        crowd: str | bool | None = False  # False: the stage file could not be read; None: no living crowd
         if st is not None:
             look, native = stage_spec.road_look(st), ntt.stage_value(st)
             marshals, crowd, art = stage_spec.marshals(st), stage_spec.crowd(st), menu_pictures.for_stage(st)
@@ -414,7 +415,7 @@ def stage_states(
                     why.append("the edge posts changed")
                 if marshals is not None and bool(s.get("Marshals")) != marshals:  # a spec without: none
                     why.append("the marshals changed")
-                if crowd is not None and s.get("Crowd") != crowd:
+                if crowd is not False and s.get("Crowd") != crowd:
                     why.append("the living crowd changed")
                 if art is not None and menu_pictures.spec_changed(s.get("Menu") or {}, "art", *art):
                     why.append("the stage's menu picture changed")
