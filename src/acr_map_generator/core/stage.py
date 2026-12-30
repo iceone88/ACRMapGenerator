@@ -1815,7 +1815,7 @@ def accept_coarse(text: str) -> str:
     out, done = [], False
     for name, lines in _blocks(text):
         if name == "terrain":
-            lines = [ln for ln in lines if not re.match(r"\\s*coarse\\s*=", ln)]
+            lines = [ln for ln in lines if not re.match(r"\s*coarse\s*=", ln)]
             at = next(i for i, ln in enumerate(lines) if ln.lstrip().startswith("[")) + 1
             if not lines[at - 1].endswith("\n"):
                 lines[at - 1] += "\n"
