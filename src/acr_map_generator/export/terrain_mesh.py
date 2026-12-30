@@ -151,7 +151,6 @@ def _ease_crossfall(z: np.ndarray, off: np.ndarray) -> np.ndarray:
     return z - (1.0 - CROSS_KEEP) * slope * off
 
 
-
 def verge_height(o, ze, zt, dz, om=VERGE_MID, w=1.0):
     """Height across the verge, o m beyond the road edge (0..VERGE), from the road edge height ze to the terrain zt.
 
@@ -602,8 +601,21 @@ def build_tiles(
     if road_lines is not None:
         i0, lw, mid = road_lines.inset, road_lines.width, (hr_st - hl_st) / 2
         paint_offs = np.sort(
-            np.hstack([-hl_st, -hl_st + i0, -hl_st + i0 + lw, -0.5 * hl_st, mid - lw / 2, mid + lw / 2,
-                       0.5 * hr_st, hr_st - i0 - lw, hr_st - i0, hr_st]), axis=1
+            np.hstack(
+                [
+                    -hl_st,
+                    -hl_st + i0,
+                    -hl_st + i0 + lw,
+                    -0.5 * hl_st,
+                    mid - lw / 2,
+                    mid + lw / 2,
+                    0.5 * hr_st,
+                    hr_st - i0 - lw,
+                    hr_st - i0,
+                    hr_st,
+                ]
+            ),
+            axis=1,
         )
         road_offs = np.sort(np.hstack([road_offs, paint_offs]), axis=1)
     n_road = road_offs.shape[1]
