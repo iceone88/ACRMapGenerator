@@ -111,3 +111,10 @@ def test_planted_shrubs_are_as_high_as_set(monkeypatch):
     ir = {"coordinates": {"origin": {"easting": 0.0, "northing": 0.0}}, "objects": obj}
     seen = scene3d.ir_scenery(ir, scene3d.Path("none"), by_hand)["trees"]
     assert [t[3] for t in seen] == high and not any(t[5] for t in seen)
+
+
+def test_manual_planting_limit_is_10000():
+    tree = TREES[0]
+    assert len(PlantingConfig(trees=[tree] * 10000).trees) == 10000
+    with pytest.raises(ValueError):
+        PlantingConfig(trees=[tree] * 10001)
