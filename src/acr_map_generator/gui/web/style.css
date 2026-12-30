@@ -848,7 +848,11 @@ body.notes-drive #v3-mode-orbit, body.notes-drive #v3-mode-drive { display: none
 #map.pinning, #map.pinning .leaflet-interactive { cursor: crosshair; }
 .actions.tight { margin-top: 4px; align-items: center; }
 #build-checks button.on { background: #ff2fb4; border-color: #ff2fb4; color: #fff; }
-#build-checks .notice { color: var(--warn); font-size: 12px; margin: 4px 0; }
+#site-files-dialog { width: min(680px, 90vw); }
+#site-files-dialog h2 { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+#site-files-dialog details { margin: 8px 0; } #site-files-dialog summary { cursor: pointer; }
+#site-files-dialog details ul { margin: 6px 0 0 14px; line-height: 1.6; }
+#build-checks .notice, #site-files .notice { color: var(--warn); font-size: 12px; margin: 4px 0; }
 .checks-list li, #surface-list li, #marks li { font-size: 12px; }
 /* Route's lists: the distances of Checks, Surfaces and Timing in one column, close to the marker of Checks */
 :is(.checks-list, #surface-list, #marks) .km { width: 34px; }

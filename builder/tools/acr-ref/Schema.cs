@@ -80,7 +80,7 @@ internal static class UnvSlots
         "EnumProperty" => t.InnerType is null ? 1 : FixedSize(t.InnerType),
         "StructProperty" => t.StructType switch
         {
-            "Color" => 4, "Vector2D" or "LinearColor" or "Guid" => 16, "Vector" or "Rotator" => 24, "Quat" => 32, _ => null,
+            "Color" => 4, "Vector2D" or "LinearColor" or "Guid" => 16, "Vector" or "Rotator" => 24, "Quat" => 32, "Box" => 49, _ => null,
         },
         _ => null,
     };

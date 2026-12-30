@@ -21,6 +21,7 @@ internal static partial class StageSelfTest   // fork extension: partial (StageS
         Visuals.VistaCoverTest(Check);   // fork extension (Visuals.VistaCover.cs)
         KnockGroundTest(Check);   // fork extension
         TapeTest(o, Check);   // fork extension (StageSelfTest.Fork.cs)
+        CrowdTest(o, Check);   // fork extension: Crowd.cs
         PadLightTest(Check);   // fork extension
         RoadSoilTest(root, o, Check);   // fork extension (StageSelfTest.Fork.cs)
 
@@ -36,6 +37,7 @@ internal static partial class StageSelfTest   // fork extension: partial (StageS
         WheelEffectsTest(root, o.Usmap, Check);   // fork extension
         ReplayCamerasTest(root, o.Usmap, Check);   // fork extension
         AppendTest(root, Check);   // fork extension (GameMeshInstances; StageSelfTest.Fork.cs)
+        Check(GameMeshInstances.SelfTestCustomData() is null, "per-instance custom data round trip");   // fork extension
 
         var baked = File.ReadAllBytes(Path.ChangeExtension(HostPaths.Resolve(root, HostPaths.Baked), ".uexp"));
         var (colliders, _, simpleStart) = BakedEdit.ParseColliders(baked);

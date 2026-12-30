@@ -448,6 +448,39 @@ _POCKETS_2 = ("Carla_Summer", "Carla_Winter", "Corey_Autumn")
 PERSON = (-0.25, 0.25, 0.0, 1.75, -0.15, 0.15)
 POSES = ("standing", "standing", "pockets", "talking")  # standing twice: half of them
 
+# What a spectator wears: the 12 pairs in DA_CrowdClothesCustomizations, in linear RGB (not sRGB).
+CLOTHES = (
+    (0x0F3313, 0x11131F),  # green
+    (0x0A0A0A, 0x1B2538),  # black
+    (0x0D101A, 0x36260F),  # navy, brown trousers
+    (0x36414C, 0x131620),  # grey
+    (0x868683, 0x2A3B45),  # white, blue trousers
+    (0x6E0905, 0x0F1A26),  # red
+    (0x7E2A00, 0x201F0F),  # orange
+    (0x3F4026, 0x794524),  # olive
+    (0x88827C, 0x0B1F1B),  # white, green trousers
+    (0x691B1C, 0x1E1A26),  # brick red
+    (0x6B3215, 0x332C30),  # copper
+    (0x1E261F, 0x25202E),  # dark green
+)
+SKINS = 4
+
+
+def _dress(clothes: int, skin: int) -> list[int]:
+    """Per-instance material inputs: animation frame, shirt+skin, trousers (32-bit patterns)."""
+    shirt, trousers = CLOTHES[clothes]
+    return [0, shirt << 8 | skin, trousers << 8]
+
+
+HOLDS = (("phone", 0.24), ("camera", 0.05), ("flag", 0.015), ("flag_long_pole", 0.01), ("smoke", 0.01))
+
+
+def _living(rng: np.random.Generator, clothes: int, skin: int) -> dict:
+    """Data consumed by the game's living crowd builder when enabled for this stage."""
+    out = {"who": int(rng.integers(24)), "clothes": clothes, "skin": skin}
+    at = rng.random() - np.cumsum([share for _, share in HOLDS])
+    return out | ({"holds": HOLDS[int(np.argmax(at < 0))][0]} if (at < 0).any() else {})
+
 
 def _crowd(name: str, pose: str) -> dict:
     """acr_render of a person in a pose. The mesh's own material draws the bind pose (arms out); the pose is in the
@@ -649,6 +682,8 @@ def build(objects: list[dict], track: Track, origin, livery: str = "spain", wint
     stand = stand or track.height
     ox, oy = origin
     rng = np.random.default_rng([seed, 0xC0A7])
+    dress = np.random.default_rng([seed, 0xC107])  # independent: does not change who or their pose
+    living = np.random.default_rng([seed, 0xC207D])  # independent of placement and clothing
     who = _WINTER if winter else _SUMMER + _AUTUMN
     points = [(i, o) for i, o in enumerate(objects) if o["kind"] not in (*LINES, BARBED_WIRE, SAFETY_NET)]
     instances: list[dict] = []
@@ -657,11 +692,12 @@ def build(objects: list[dict], track: Track, origin, livery: str = "spain", wint
     strips: dict[str, dict] = {}
     meshes: dict[str, tuple] = {}
 
-    def add(i: str, tpl: str, e: float, n: float, z: float, rot, scale=None) -> None:
+    def add(i: str, tpl: str, e: float, n: float, z: float, rot, scale=None, **extra) -> None:
         instances.append({
             "id": f"rally_{i}", "template": PREFIX + tpl, "kind": "basic", "tag": None,
             "transform": {"position": [round(float(e - ox), 3), round(float(z), 3), round(float(oy - n), 3)],
                           "rotation": rot, "scale": scale, "matrix": None},
+            **extra,
         })  # fmt: skip
 
     tapes = {i: _poles(np.asarray(o["line"], float)[:, :2]) for i, o in enumerate(objects) if o["kind"] == "tape"}
@@ -704,7 +740,17 @@ def build(objects: list[dict], track: Track, origin, livery: str = "spain", wint
         if kind == "spectator":
             person, pose = who[rng.integers(len(who))], POSES[rng.integers(len(POSES))]
             people.add((person, pose))
-            add(f"{kind}_{i}", f"person_{person}_{pose}", e, n, h, yaw_quat(_turn(o["heading"], "y")))
+            clothes, skin = int(dress.integers(len(CLOTHES))), int(dress.integers(SKINS))
+            add(
+                f"{kind}_{i}",
+                f"person_{person}_{pose}",
+                e,
+                n,
+                h,
+                yaw_quat(_turn(o["heading"], "y")),
+                custom_data=_dress(clothes, skin),
+                crowd=_living(living, clothes, skin),
+            )
             continue
         used.add(piece)
         yaw = _turn(o["heading"], piece_of[piece].front)

@@ -31,6 +31,16 @@ internal static partial class StageSelfTest
         check(barbed is null, "barbed wire: the game's tapes written again from their values are their bytes" + (barbed is null ? "" : $": {barbed}"));
     }
 
+    /// Living spectators: the game's crowd grouping keeps nearby people together and parts long groups.
+    static void CrowdTest(Options o, Action<bool, string> check)
+    {
+        var problem = Crowd.SelfTestGroups();
+        check(problem is null, "living crowd: nearby spectators grouped and long groups divided" + (problem is null ? "" : $": {problem}"));
+        if (o.Named.GetValueOrDefault("crowd-cell") is not { } cell) return;
+        var bytes = Crowd.SelfTest(cell, o.Usmap, out int people);
+        check(bytes is null, $"living crowd: {people} people read and written back byte-for-byte" + (bytes is null ? "" : $": {bytes}"));
+    }
+
     /// The ground levelled for the service park (ServicePark.FlattenGround): where two of its sections meet, on the slope
     /// round the pad too, both have the same normal, so the light does not break between their textures.
     static void PadLightTest(Action<bool, string> check)

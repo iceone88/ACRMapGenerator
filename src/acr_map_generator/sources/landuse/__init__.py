@@ -4,4 +4,4 @@ has them (kind "landuse"; process/landuse.py fetches them, process/ground_classe
 
 A country whose data comes from a WFS is a short module: its layers, their classes, licence and area (wfs.py)."""
 
-from . import estonia_etak, france_ign  # noqa: F401
+from . import estonia_etak, france_ign, spain_siose  # noqa: F401

@@ -44,16 +44,18 @@ def failed(area) -> dict | None:
     return {"failed": layer.get("provider"), "missing": layer["missing"], **({"again": True} if again else {})}
 
 
-def _bbox(q) -> tuple[float, float, float, float]:
+def _bbox(q, size: float = SQUARE) -> tuple[float, float, float, float]:
     i, j = q
-    return (i * SQUARE, j * SQUARE, (i + 1) * SQUARE, (j + 1) * SQUARE)
+    return (i * size, j * size, (i + 1) * size, (j + 1) * size)
 
 
 def answers(provider_id: str, area) -> bool:
     """Whether the server that failed the stage's last Fetch gives now what was asked for, tried small in the first
     square not there (the app asks in the background)."""
     down = failed(area)
-    return bool(down) and registry.get("landuse", provider_id).answers(_bbox(down["missing"][0]), area.crs)
+    provider = registry.get("landuse", provider_id)
+    square = float(getattr(provider, "square", SQUARE))
+    return bool(down) and provider.answers(_bbox(down["missing"][0], square), area.crs)
 
 
 def _kept(path: Path, params: dict) -> list[dict] | None:
@@ -74,7 +76,8 @@ def fetch_landuse(stage: Stage) -> Path:
     provider = registry.select("landuse", area)
     out_dir = area.kind_dir("landuse") / provider.info.id
     out_dir.mkdir(parents=True, exist_ok=True)
-    squares = tiles_near(line, SQUARE, BAND + TILE * 2**0.5)
+    square = float(getattr(provider, "square", SQUARE))
+    squares = tiles_near(line, square, BAND + TILE * 2**0.5)
     params = json.loads(json.dumps(provider.params))
     files = {q: f"sq_{q[0]}_{q[1]}.json" for q in squares}
     counts = {}
@@ -84,18 +87,18 @@ def fetch_landuse(stage: Stage) -> Path:
             counts[q] = len(kept)
     todo = [q for q in squares if q not in counts]
     print(
-        f"  landuse: {len(squares)} squares of {SQUARE / 1000:g} km ({len(todo)} to download) from {provider.info.id}"
+        f"  landuse: {len(squares)} squares of {square / 1000:g} km ({len(todo)} to download) from {provider.info.id}"
     )
     why = None
     asked = bool(todo and failed(area))  # it failed last time: a small question first
-    if asked and not provider.answers(_bbox(todo[0]), area.crs):
+    if asked and not provider.answers(_bbox(todo[0], square), area.crs):
         asked, why = False, "it still does not answer as it should"
     came = 0
     for n, (i, j) in enumerate(todo, 1):
         if why:  # not asked again after a failure: each request could wait as long again
             break
         try:
-            features = provider.features(_bbox((i, j)), area.crs)
+            features = provider.features(_bbox((i, j), square), area.crs)
         except (requests.RequestException, ValueError, KeyError) as e:
             # its text holds the whole request; the provider's note says which part failed
             why = ", ".join([type(e).__name__, *getattr(e, "__notes__", [])])
@@ -113,7 +116,7 @@ def fetch_landuse(stage: Stage) -> Path:
     index = {
         "provider": provider.info.id,
         "crs": area.crs,
-        "square_m": SQUARE,
+        "square_m": square,
         "squares": [{"i": i, "j": j, "file": files[i, j], "features": n} for (i, j), n in sorted(counts.items())],
         "missing": missing,
     }

@@ -1007,6 +1007,18 @@ def test_a_stage_installed_with_other_marshals_is_out_of_date(builder, monkeypat
     assert install.stage_states(stages, "perafort", opts)["SS1"]["state"] == "installed"
 
 
+def test_a_stage_installed_with_another_crowd_is_out_of_date(builder, monkeypatch):
+    now = time.time()
+    ir = _ir(builder, "perafort_ss1", now - 100)
+    stages, opts = [("SS1", "perafort_ss1")], {"location_row": "AcrMgPerafort"}
+    _installed(builder, "AcrMgPerafortSS1", ir, now - 50)
+    asked = {"crowd": None}
+    monkeypatch.setattr(install.stage_spec, "crowd", lambda st: asked["crowd"])
+    assert install.stage_states(stages, "perafort", opts)["SS1"]["state"] == "installed"
+    asked["crowd"] = "autumn"
+    assert install.stage_states(stages, "perafort", opts)["SS1"]["why"] == ["the living crowd changed"]
+
+
 def test_the_stages_built_before_the_prefix_are_found(builder):
     now = time.time()
     _installed(builder, "AcrMgPerafortSS1", _ir(builder, "perafort_ss1", now - 100), now)

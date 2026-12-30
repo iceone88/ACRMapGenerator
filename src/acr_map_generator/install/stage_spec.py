@@ -201,6 +201,18 @@ def marshals(st: Stage) -> bool:
     return marshals_on(st.config.rally)
 
 
+def crowd(st: Stage) -> str | None:
+    """The season for the stage's living spectators, or None for no placed spectators / still figures."""
+    from ..core.rally import living_crowd_on
+    from ..core.stage import on_snow
+
+    if not living_crowd_on(st.config.rally):
+        return None
+    if on_snow(st):
+        return "winter"
+    return "summer" if weather.region(st.config.location.model_dump()) == "Greece" else "autumn"
+
+
 def set_road_look(stage_id: str, kind: str, look: str) -> None:
     """Keep the road's look for one surface kind (Tarmac, Gravel, Snow) in the stage file's [install] (auto: the kind
     goes), as 2 · Terrain writes it; the other kinds' stay."""
@@ -388,6 +400,7 @@ def spec_args(
     styles: str | None = None,
     native: str | None = None,
     marshals: bool = False,
+    crowd: str | None = None,
     art: tuple[Path | None, dict] | None = None,
 ) -> list[str]:
     """gen-ir-spec.ps1's arguments for a stage; time_zone: the legal time of its sky (sky_time_zone); style: its road
@@ -457,5 +470,7 @@ def spec_args(
         args.append("-EdgePosts")
     if marshals:
         args.append("-Marshals")
+    if crowd:
+        args += ["-Crowd", crowd]
     args.append("-ReplayCameras")  # always: without it the replay's cameras stay beside the host level's road (#2)
     return args

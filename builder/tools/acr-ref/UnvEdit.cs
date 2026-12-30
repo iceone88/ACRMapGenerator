@@ -35,6 +35,15 @@ internal static class UnvEdit
                 int end = at + 4;
                 for (int k = I(0); k > 0; k--) end += SizeOf(d, end, mappings, inner);
                 return end - at;
+            case "MapProperty" when type.InnerType is { } key && type.ValueType is { } value:
+                int m = at + 4;
+                for (int k = I(0); k > 0; k--) m += SizeOf(d, m, mappings, key);
+                int pairs = BinaryPrimitives.ReadInt32LittleEndian(d.AsSpan(m));
+                m += 4;
+                for (; pairs > 0; pairs--) { m += SizeOf(d, m, mappings, key); m += SizeOf(d, m, mappings, value); }
+                return m - at;
+            case "OptionalProperty" when type.InnerType is { } some:
+                return 4 + (I(0) != 0 ? SizeOf(d, at + 4, mappings, some) : 0);
             case "SoftObjectProperty":   // package and asset FNames, sub-path string (negative length: UTF-16)
                 return 20 + (I(16) < 0 ? -2 * I(16) : I(16));
             case "StructProperty" when type.StructType is { } st && mappings.Types.ContainsKey(st):   // its own header and values
@@ -75,15 +84,62 @@ internal static class UnvEdit
         return Rewrite(d, slots.Where(s => s.Index != slot).Append(new Unv.Slot(slot, false)), valuesAt, at, there ? SizeAt(d, at, mappings, cls, slot) : 0, value);
     }
 
-    /// A struct's value with the given properties written (the others have the struct's defaults): its header, then their values.
-    public static byte[] Struct(TypeMappings mappings, string type, params (string property, byte[] value)[] values)
+    /// A struct's fields, null where its default is in use or a slot is empty.
+    public static Dictionary<string, byte[]?> Fields(byte[] d, TypeMappings mappings, string type)
+    {
+        var res = UnvSlots.Of(mappings, type).ToDictionary(x => x.prop.Name, _ => (byte[]?)null);
+        int p = 0;
+        foreach (var slot in Unv.ReadHeader(d, ref p).Where(s => !s.Zero).ToList())
+        {
+            var (owner, rel) = UnvSlots.Locate(mappings, type, slot.Index) ?? throw new InvalidDataException($"{type}: slot {slot.Index} is not in the mappings");
+            int n = SizeAt(d, p, mappings, type, slot.Index);
+            res[owner.Properties[rel].Name] = d.AsSpan(p, n).ToArray();
+            p += n;
+        }
+        return res;
+    }
+
+    /// Object-property references at the top level of an export's unversioned data.
+    public static List<(int at, int index)> ObjectRefs(byte[] d, TypeMappings mappings, string cls)
+    {
+        var res = new List<(int, int)>();
+        int p = 0;
+        foreach (var slot in Unv.ReadHeader(d, ref p).Where(s => !s.Zero).ToList())
+        {
+            var (owner, rel) = UnvSlots.Locate(mappings, cls, slot.Index) ?? throw new InvalidDataException($"{cls}: slot {slot.Index} is not in the mappings");
+            if (owner.Properties[rel].MappingType.Type == "ObjectProperty")
+                res.Add((p, BinaryPrimitives.ReadInt32LittleEndian(d.AsSpan(p))));
+            p += SizeAt(d, p, mappings, cls, slot.Index);
+        }
+        return res;
+    }
+
+    /// Struct elements in an array's value (count followed by the elements).
+    public static List<byte[]> Items(byte[]? d, TypeMappings mappings, string type)
+    {
+        var res = new List<byte[]>();
+        if (d is null) return res;
+        int at = 4, count = BinaryPrimitives.ReadInt32LittleEndian(d);
+        for (int k = 0; k < count; k++)
+        {
+            int p = at;
+            foreach (var slot in Unv.ReadHeader(d, ref p).Where(s => !s.Zero).ToList())
+                p += SizeAt(d, p, mappings, type, slot.Index);
+            res.Add(d.AsSpan(at, p - at).ToArray());
+            at = p;
+        }
+        return res;
+    }
+
+    /// A struct's value with the given properties; null writes a zero slot/default.
+    public static byte[] Struct(TypeMappings mappings, string type, params (string property, byte[]? value)[] values)
     {
         var slots = values.Select(v => (slot: UnvSlots.Find(mappings, type, v.property) ?? throw new InvalidDataException($"no {type}.{v.property} in the mappings"), v.value))
             .OrderBy(v => v.slot).ToList();
         using var ms = new MemoryStream();
         using var w = new BinaryWriter(ms);
-        Unv.WriteHeader(w, slots.Select(v => new Unv.Slot(v.slot, false)).ToList());
-        foreach (var (_, value) in slots) w.Write(value);
+        Unv.WriteHeader(w, slots.Select(v => new Unv.Slot(v.slot, v.value is null)).ToList());
+        foreach (var (_, value) in slots) w.Write(value ?? []);
         return ms.ToArray();
     }
 
