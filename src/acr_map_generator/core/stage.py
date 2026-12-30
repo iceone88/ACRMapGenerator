@@ -372,6 +372,7 @@ class TerrainConfig(_Strict):
     resolution: float = Field(default=1.0, gt=0)  # base DTM cell size (m)
     margin: float = Field(default=1000.0, ge=0)  # m around the line for the fetch area
     sources: dict[str, str] = {}  # pin a provider per data kind, e.g. {terrain = "ign_lidarhd"}
+    coarse: bool = False  # accept Spain's 5 m DTM only where its 50 cm sheets have not been published
 
 
 class PackageConfig(_Strict):
@@ -1804,6 +1805,24 @@ def with_terrain(text: str, draft: str) -> str:
     new = _tables(draft, TERRAIN_TABLES)
     gone = {k: "" for k in _tables(text, TERRAIN_TABLES) if k not in new}
     return replace_blocks(text, new | gone) if new or gone else text
+
+
+def accept_coarse(text: str) -> str:
+    """Stage-file text with [terrain] coarse = true, preserving all other sections and user settings."""
+    from ..process.route_import import _blocks
+
+    line = "coarse = true             # 5 m terrain where the road has no 50 cm file\n"
+    out, done = [], False
+    for name, lines in _blocks(text):
+        if name == "terrain":
+            lines = [ln for ln in lines if not re.match(r"\\s*coarse\\s*=", ln)]
+            at = next(i for i, ln in enumerate(lines) if ln.lstrip().startswith("[")) + 1
+            if not lines[at - 1].endswith("\\n"):
+                lines[at - 1] += "\\n"
+            lines[at:at] = [line]
+            done = True
+        out.append("".join(lines))
+    return "".join(out) if done else text.rstrip("\\n") + "\\n\\n[terrain]\\n" + line
 
 
 def terrain_text(stage_id: str) -> str:
