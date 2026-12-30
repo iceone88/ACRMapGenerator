@@ -110,6 +110,7 @@ class SourceInfo:
     # The servers it needs, where they do not answer from everywhere: select() then takes it only where they do
     # (core/reach.py). (): not asked, a server that does not answer fails the Fetch.
     hosts: tuple[str, ...] = ()
+    by_hand: bool = False  # files supplied by the user rather than downloaded by the app
 
     @property
     def border(self) -> str:

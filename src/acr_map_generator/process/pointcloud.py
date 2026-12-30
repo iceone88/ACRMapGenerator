@@ -87,6 +87,12 @@ PAD = 10.0  # m of the neighbouring tiles around a tile while it is read (crowns
 MARGIN = 5.0  # m beyond max_distance_m that is read too, so the objects at the limit are whole
 
 
+def scenery_band(cfg) -> float:
+    """The scenery step's point-cloud band, including far trees and the margins used by its reader."""
+    far = cfg.far_trees_m if cfg.trees else 0.0
+    return SCENERY_SLACK + max(cfg.max_distance_m, far) + MARGIN + PAD
+
+
 def fetch_for_scenery(stage: Stage, provider, line: np.ndarray, cache: Path) -> int:
     """The files the scenery step will read (out to [scenery] max_distance_m, and to far_trees_m where the trees go on
     past it: wider than BAND), downloaded now with the rest of the data, so a build downloads nothing: for a provider
@@ -96,8 +102,7 @@ def fetch_for_scenery(stage: Stage, provider, line: np.ndarray, cache: Path) -> 
     get = getattr(provider, "download", None)
     if get is None or not cfg.enabled or len(line) < 2:
         return 0
-    far = cfg.far_trees_m if cfg.trees else 0.0  # as process/scenery reads the far trees
-    band = SCENERY_SLACK + max(cfg.max_distance_m, far) + MARGIN + PAD
+    band = scenery_band(cfg)
     lo, hi = line.min(axis=0) - band, line.max(axis=0) + band
     return sum(bool(get(t["url"], line, band, cache)) for t in provider.tiles((lo[0], lo[1], hi[0], hi[1]), cache))
 

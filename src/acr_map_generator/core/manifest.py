@@ -59,11 +59,13 @@ def made_by(area: Area, layer: str) -> str | None:
     return (load(area)["layers"].get(layer) or {}).get("provider")
 
 
-def drop_other_source(area: Area, layer: str, provider_id: str, files: list[Path]) -> None:
-    """Remove a layer's files (tiles kept between fetches) when another provider made them: tiles from the earlier
-    source must not be taken for the new one's (a country's own terrain added where Copernicus served)."""
+def drop_other_source(
+    area: Area, layer: str, provider_id: str, files: list[Path], state: list[str] | None = None
+) -> None:
+    """Remove old tiles when the provider changed, or when the user's own source files changed."""
     made = made_by(area, layer)
-    if made and made != provider_id:
+    before = (load(area)["layers"].get(layer) or {}).get("files") if state is not None else None
+    if made and (made != provider_id or before != state):
         for f in files:
             f.unlink(missing_ok=True)
 

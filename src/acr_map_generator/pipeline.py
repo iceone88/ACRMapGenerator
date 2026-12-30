@@ -91,7 +91,7 @@ def _area_params(kind: str) -> Callable[[Stage], dict]:
         }
         if getattr(provider, "params", None):  # what the provider fetches (e.g. the OSM road classes)
             out["provider_params"] = provider.params
-        return out
+        return {**out, **_files_there(st, kind)}
 
     return params
 
@@ -108,9 +108,27 @@ def _reach(st: Stage):
     return build_reach(st)
 
 
+def _by_hand(st: Stage) -> None:
+    """Stop where Spain's manually downloaded 50 cm terrain sheets are missing, unless coarse terrain is accepted."""
+    from .core.stage import StageError
+    from .process.corridor import BUFFER
+    from .sources import cnig
+
+    if lacks := cnig.lacks([p[:2] for p in st.line], BUFFER, st.area.sources, st.area.root):
+        share = f"{max(1, round(lacks * 100))}% of the road"
+        if st.config.terrain.coarse:
+            print(f"  WARNING: {share} has no 50 cm terrain: the 5 m model there, too rough for road geometry")
+            return
+        raise StageError(
+            f"{st.name}: {share} has no 50 cm terrain yet. Use Route → Files to download… and put the files in "
+            f"{cnig.folder(cnig.project_of(st.area.root), cnig.TERRAIN)}"
+        )
+
+
 def _terrain(st: Stage) -> Path:
     from .process.shafts import fill_shafts
 
+    _by_hand(st)
     out = _fetch("terrain")(st)
     fill_shafts(st, tiles_too=False)  # the corridor's are fetched later
     return out
@@ -120,6 +138,7 @@ def _corridor(st: Stage):
     from .process.corridor import fetch_corridor
     from .process.shafts import fill_shafts
 
+    _by_hand(st)
     out = fetch_corridor(st)
     fill_shafts(st)
     return out
@@ -129,7 +148,8 @@ def _corridor_params(st: Stage) -> dict:
     from .process import corridor as c
     from .process.junctions import SIDE_BUFFER
 
-    return {"res": c.FINE_RES, "tile": c.TILE, "buffer": c.BUFFER, "overlap": c.OVERLAP, "side_buffer": SIDE_BUFFER}
+    return {"res": c.FINE_RES, "tile": c.TILE, "buffer": c.BUFFER, "overlap": c.OVERLAP, "side_buffer": SIDE_BUFFER,
+            **_files_there(st, "terrain")}  # fmt: skip
 
 
 def _canopy(st: Stage):
@@ -184,6 +204,13 @@ def _pointcloud(st: Stage):
     return fetch_pointcloud(st)
 
 
+def _files_there(st: Stage, kind: str) -> dict:
+    """Files the provider reads from the project's manual-download folder; changes invalidate dependent steps."""
+    pid = _provider(st, kind)
+    state = getattr(registry.get(kind, pid), "state", None) if pid else None
+    return {"files": state(st.area)} if state else {}
+
+
 def _pointcloud_params(st: Stage) -> dict:
     from .process import pointcloud as pc
 
@@ -191,7 +218,8 @@ def _pointcloud_params(st: Stage) -> dict:
         density = registry.select("pointcloud", st.area).info.density
     except LookupError:
         density = 0.0
-    return {"res": pc.cell_size(density), "tile": pc.TILE, "band": pc.BAND, "provider": _provider(st, "pointcloud")}
+    return {"res": pc.cell_size(density), "tile": pc.TILE, "band": pc.BAND, "provider": _provider(st, "pointcloud"),
+            **_files_there(st, "pointcloud")}  # fmt: skip
 
 
 def _surface(st: Stage):
@@ -322,7 +350,8 @@ def _scenery_params(st: Stage) -> dict:
     cfg = st.config.scenery
     return {"max_distance_m": cfg.max_distance_m, "cover_band_m": cfg.cover_band_m, "far_trees_m": cfg.far_m,
             "edges": read_edges(st.path), "res": sc._cell(st), **consts,
-            "provider": _provider(st, "pointcloud"), "landcover": _provider(st, "landcover")}  # fmt: skip
+            "provider": _provider(st, "pointcloud"), "landcover": _provider(st, "landcover"),
+            **_files_there(st, "pointcloud")}  # fmt: skip
 
 
 def _by_reference() -> bool:
