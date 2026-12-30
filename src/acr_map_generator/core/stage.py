@@ -580,6 +580,7 @@ class SceneryConfig(_Strict):
                 if len(point) != 2 or not (-180 <= point[0] <= 180) or not (-90 <= point[1] <= 90):
                     raise ValueError("tree exclusion points must be [longitude, latitude] in WGS84")
         return polygons
+
     # the fields filled out to max_distance_m with the game's wide patches of tall grass, where the land use map has them
     # (process/ground_classes.py): the green ones (crops, meadows), the ripe ones (cereal, by the aerial photo)
     fill_green_fields: bool = True
