@@ -400,10 +400,18 @@ SHORT = 0.5  # m: no crowd barrier shorter than this
 # Shirt and trouser colours from the game's DA_CrowdClothesCustomizations, in its order.
 # These are linear RGB values (255 times the material's linear colours), not sRGB.
 CLOTHES = (
-    (0x0F3313, 0x11131F), (0x0A0A0A, 0x1B2538), (0x0D101A, 0x36260F),
-    (0x36414C, 0x131620), (0x868683, 0x2A3B45), (0x6E0905, 0x0F1A26),
-    (0x7E2A00, 0x201F0F), (0x3F4026, 0x794524), (0x88827C, 0x0B1F1B),
-    (0x691B1C, 0x1E1A26), (0x6B3215, 0x332C30), (0x1E261F, 0x25202E),
+    (0x0F3313, 0x11131F),
+    (0x0A0A0A, 0x1B2538),
+    (0x0D101A, 0x36260F),
+    (0x36414C, 0x131620),
+    (0x868683, 0x2A3B45),
+    (0x6E0905, 0x0F1A26),
+    (0x7E2A00, 0x201F0F),
+    (0x3F4026, 0x794524),
+    (0x88827C, 0x0B1F1B),
+    (0x691B1C, 0x1E1A26),
+    (0x6B3215, 0x332C30),
+    (0x1E261F, 0x25202E),
 )
 SKINS = 4
 HOLDS = (("phone", 0.24), ("camera", 0.05), ("flag", 0.015), ("flag_long_pole", 0.01), ("smoke", 0.01))
@@ -733,8 +741,14 @@ def build(objects: list[dict], track: Track, origin, livery: str = "spain", wint
             people.add((person, pose))
             clothes, skin = int(dress.integers(len(CLOTHES))), int(dress.integers(SKINS))
             add(
-                f"{kind}_{i}", f"person_{person}_{pose}", e, n, h, yaw_quat(_turn(o["heading"], "y")),
-                custom_data=_dress(clothes, skin), crowd=_living(living, clothes, skin),
+                f"{kind}_{i}",
+                f"person_{person}_{pose}",
+                e,
+                n,
+                h,
+                yaw_quat(_turn(o["heading"], "y")),
+                custom_data=_dress(clothes, skin),
+                crowd=_living(living, clothes, skin),
             )
             continue
         used.add(piece)
