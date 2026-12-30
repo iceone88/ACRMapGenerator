@@ -186,10 +186,7 @@ rally.groupCard = function (i) {
   const road = el("button", { textContent: t("props.group.faceRoad"), title: t("props.group.faceRoad.title") });
   road.onclick = () => turn(rally.facing("spectator", L.latLng(frame.at[1], frame.at[0])), "props.did.turned");
   const more = el("button", { textContent: t("props.card.more"), title: t("props.card.more.title") });
-  more.onclick = () => {
-    rally.groupSize = frame.n;
-    rally.startAdd(GROUP_KIND);
-  };
+  more.onclick = () => rally.oneMore(i);
   const split = el("button", { textContent: t("props.group.split"), title: t("props.group.split.title") });
   split.onclick = () => {
     rally.closeCard();

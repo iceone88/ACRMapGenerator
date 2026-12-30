@@ -1110,7 +1110,15 @@ terrain.offsetLineOf = function (v, kind, side, a, b, off = null) {
 // the nearest centre-line point to a map point, and which side of the road it is on
 terrain.at = function (latlng) {
   const L_ = terrain.view.line;
-  const i = nearest(L_.lat.map((la, k) => [la, L_.lon[k]]), latlng);
+  const across = Math.cos((latlng.lat * Math.PI) / 180);
+  let i = 0,
+    least = Infinity;
+  for (let k = 0; k < L_.lat.length; k++) {
+    const y = L_.lat[k] - latlng.lat,
+      x = (L_.lon[k] - latlng.lng) * across;
+    const d = x * x + y * y;
+    if (d < least) [i, least] = [k, d];
+  }
   const j = Math.min(i + 1, L_.m.length - 1),
     h = j === i ? Math.max(i - 1, 0) : i;
   const c = Math.cos((L_.lat[i] * Math.PI) / 180);
@@ -1118,7 +1126,7 @@ terrain.at = function (latlng) {
     dy = L_.lat[j] - L_.lat[h];
   const px = (latlng.lng - L_.lon[i]) * c,
     py = latlng.lat - L_.lat[i];
-  return { i, side: dx * py - dy * px > 0 ? "left" : "right" };
+  return { i, side: dx * py - dy * px > 0 ? "left" : "right", away: map.distance(latlng, [L_.lat[i], L_.lon[i]]) };
 };
 terrain.pointAt = (i) => [terrain.view.line.lon[i], terrain.view.line.lat[i]];
 // a run's side ("left", "right": the stage file's) as shown
@@ -1283,6 +1291,7 @@ terrain.remove = function (i) {
   terrain.change((runs) => runs.splice(i, 1), t("terrain.run.removed", { kind: ROADSIDE[r.kind].name }));
 };
 terrain.undoLast = async function () {
+  rally.settle();
   const o = state.stage;
   const stack = o && terrain.undo[o.label];
   if (!stack || !stack.length) return setStatus(t("terrain.status.nothingToUndo"));
@@ -1344,8 +1353,8 @@ terrain.clear = function (kind) {
 };
 
 // adding: the kind's button, then two clicks along the road (the first one's side of the road is the run's side)
-terrain.startAdd = function (kind, model = null) {
-  if (rally.has(kind)) return rally.startAdd(kind, null, model ? { model } : {});
+terrain.startAdd = function (kind, like = null) {
+  if (rally.has(kind)) return rally.startAdd(kind, null, like && typeof like === "object" ? like : like ? { model: like } : {});
   if (planting.has(kind)) return planting.startAdd(kind, model);
   const btn = terrain.addButtons().find((b) => b.dataset.add === kind);
   if (btn && btn.classList.contains("disabled")) return setStatus(t("terrain.add.fetchFirst"));
