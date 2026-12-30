@@ -13,7 +13,7 @@ from pyproj import Transformer
 from ..core import manifest
 from ..core.curve import arc_length
 from ..core.files import read_feature
-from ..core.raster import load_terrain
+from ..core.raster import load_pointcloud_surface, load_terrain
 from ..core.stage import Stage
 from . import images
 from .gltf import write_glb
@@ -45,6 +45,7 @@ def write_package(stage: Stage) -> Path:
     cl = np.array(cl_feat["geometry"]["coordinates"])
     z_corr = np.array(cl_feat["properties"].get("z_correction_m", np.zeros(len(cl))))
     dtm = load_terrain(area)  # base DTM + fine corridor tiles when fetched
+    lidar_surface = load_pointcloud_surface(area)
 
     # Stage frame origin: integer metres at the centreline's bbox centre, Z absolute
     ox = float(np.round((cl[:, 0].min() + cl[:, 0].max()) / 2))
