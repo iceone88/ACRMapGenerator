@@ -486,6 +486,17 @@ impostor card; LOD2 / LOD3 an impostor or billboard card only. In the visuals me
 procedural mesh component, so per-object material inputs (position, bounds, screen size) are that component's, not the
 tree's: use `lod` 0.
 
+#### custom_data and crowd
+
+A spectator instance may include `custom_data`, an array of three unsigned 32-bit bit patterns, and `crowd`, a game-crowd descriptor.
+
+```json
+"custom_data": [0, 1761607681, 256000000],
+"crowd": {"who": 7, "clothes": 3, "skin": 1, "holds": "phone"}
+```
+
+The game crowd material reads these values as colour and animation inputs; they must be written as their original 32-bit patterns, not converted numerically to floats. Without them, spectator clothes can render black. `crowd` is used only when the install spec enables `Crowd`; otherwise the instance remains its usual static mesh. Supported `holds` are `phone`, `camera`, `flag`, `flag_long_pole` and `smoke`.
+
 #### decor (fork extension)
 
 A template with `"decor": true`, an `acr_render` and **no shapes** is decor: drawn, never solid (grass clumps, small

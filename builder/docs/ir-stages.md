@@ -143,6 +143,12 @@ its line, and the rest spread across it, their place on each side in Hafren comp
 an open place 30 to 45 m wide); one that would stand within 0.8 m of another stands further along the road instead. At the stop, where the ground is more than 1.2 m off the road's height a marshal stands nearer to the
 road. The triggers of their animations keep their distance
 too. Not checked: the IR's objects (a wall or a tree can be where one stands).
+With a spec `Crowd` (`autumn`, `summer` or `winter`; `gen-ir-spec.ps1 -Crowd`), Stage IR spectators
+carrying `crowd` metadata become the game's own animated and audible crowd instead of static meshes. The Builder groups
+nearby spectators, copies the game's crowd spawner and ambient-sound actors into a dedicated level, and uses the matching
+seasonal crowd manager. The game handles looking toward the car, cheering, crash reactions and rain accessories. Turning
+off `[rally] living_crowd` leaves the static figures in place. Changing the option or season requires reinstalling the stage.
+
 The road is drawn with the material of the spec's `VisualStyle` when it names one (`--visuals-style`,
 `[textured.<style>]` in `config/visuals.toml`; ACRMapGenerator writes the style of most of the road of the menu's kind:
 tarmac `tarmac_montecarlo`, `tarmac_alsace`, `tarmac_alsace_dark`, `tarmac_greece`; gravel `gravel_hard`
