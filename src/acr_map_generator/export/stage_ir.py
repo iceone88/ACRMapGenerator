@@ -431,7 +431,8 @@ def _drawn_at(s: np.ndarray, runs: list[dict], menu_surface: str) -> np.ndarray:
 
 
 def _terrain_tiles(
-    stage: Stage, road: _Road, ground, frame: Frame, st: np.ndarray, surface, rs_plan, zones, drawn=None, **coarser
+    stage: Stage, road: _Road, ground, frame: Frame, st: np.ndarray, surface, rs_plan, zones, drawn=None,
+    lidar_surface=None, **coarser
 ):
     """The road-adaptive terrain mesh's tiles: the road found as an area (side roads, junction corners) is road in the
     mesh too; painted lines on the tarmac ([road_lines]); the roadside's ditches, verge looks and edge strips. drawn: the
@@ -459,8 +460,6 @@ def _terrain_tiles(
         (road.hl, road.hr),
         surface,
         road.zcorr,
-        road_z=road.cl[:, 2],
-        crossfall=road.cf,
         verbose=False,
         zones=zones,
         extra_road=extra,
@@ -819,7 +818,7 @@ def export_stage_ir(
     tree = cKDTree(g.c3[:, :2])
     pos, prims = fit_terrain(
         lambda zones, **coarser: _collision(
-            _terrain_tiles(stage, road, ground, frame, st, surface, rs_plan, zones, drawn, **coarser),
+            _terrain_tiles(stage, road, ground, frame, st, surface, rs_plan, zones, drawn, lidar_surface, **coarser),
             tree,
             frame,
             rock_at,
