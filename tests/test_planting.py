@@ -106,6 +106,7 @@ def test_planted_trees_are_built_where_they_are(monkeypatch, enabled):
     assert trees[0]["template"] == ex.tree_template("Blackpine01")
     assert any(i["template"] == ex.decor_template("Dead_Leaves_01") for i in obj["instances"])
 
+
 def test_manual_planting_limit_is_10000():
     tree = TREES[0]
     assert len(PlantingConfig(trees=[tree] * 10000).trees) == 10000
