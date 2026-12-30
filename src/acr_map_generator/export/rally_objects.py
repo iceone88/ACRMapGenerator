@@ -481,8 +481,6 @@ def _living(rng: np.random.Generator, clothes: int, skin: int) -> dict:
     at = rng.random() - np.cumsum([share for _, share in HOLDS])
     return out | ({"holds": HOLDS[int(np.argmax(at < 0))][0]} if (at < 0).any() else {})
 
-
-
 def _crowd(name: str, pose: str) -> dict:
     """acr_render of a person in a pose. The mesh's own material draws the bind pose (arms out); the pose is in the
     game's baked animation materials, one per LOD slot of the mesh."""

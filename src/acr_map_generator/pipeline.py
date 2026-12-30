@@ -162,7 +162,14 @@ def _corridor_params(st: Stage) -> dict:
     from .process import corridor as c
     from .process.junctions import SIDE_BUFFER
 
-    return {"res": c.FINE_RES, "tile": c.TILE, "buffer": c.BUFFER, "overlap": c.OVERLAP, "side_buffer": SIDE_BUFFER, **_files_there(st, "terrain")}
+    return {
+        "res": c.FINE_RES,
+        "tile": c.TILE,
+        "buffer": c.BUFFER,
+        "overlap": c.OVERLAP,
+        "side_buffer": SIDE_BUFFER,
+        **_files_there(st, "terrain"),
+    }
 
 
 def _canopy(st: Stage):
@@ -224,7 +231,13 @@ def _pointcloud_params(st: Stage) -> dict:
         density = registry.select("pointcloud", st.area).info.density
     except LookupError:
         density = 0.0
-    return {"res": pc.cell_size(density), "tile": pc.TILE, "band": pc.BAND, "provider": _provider(st, "pointcloud"), **_files_there(st, "pointcloud")}
+    return {
+        "res": pc.cell_size(density),
+        "tile": pc.TILE,
+        "band": pc.BAND,
+        "provider": _provider(st, "pointcloud"),
+        **_files_there(st, "pointcloud"),
+    }
 
 
 def _surface(st: Stage):

@@ -642,11 +642,11 @@ def test_the_living_crowd_is_the_installs_and_goes_by_the_season(example_locatio
 
     assert stage_spec.crowd(load("")) is None
     params = pipeline.BY_NAME["stage_ir"].params
-    active = load('\n[rally]\nradio_every_m = 2000.0\n' + one)
+    active = load("\n[rally]\nradio_every_m = 2000.0\n" + one)
     fingerprint = params(active)
-    still = load('\n[rally]\nliving_crowd = false\n' + one)
+    still = load("\n[rally]\nliving_crowd = false\n" + one)
     assert stage_spec.crowd(still) is None and params(still) == fingerprint
-    assert stage_spec.crowd(load('\n[rally]\nenabled = false\n' + one)) is None
+    assert stage_spec.crowd(load("\n[rally]\nenabled = false\n" + one)) is None
     st = load(one)
     monkeypatch.setattr(weather, "region", lambda location: "Greece")
     assert stage_spec.crowd(st) == "summer"
