@@ -75,9 +75,9 @@ VERGE_OUTER = (1 / 3, 2 / 3)
 # of om apart (VERGE_INNER_STRIP) and the strip's side falls between two rows
 VERGE_INNER_STRIP = (0.25, 0.5, 0.75, 1.0)
 STRIP_ROOM = 0.1
-ROAD_Z_SIGMA = 1.6  # m smoothing of measured physical road heights along the road
+ROAD_Z_SIGMA = 1.2  # m smoothing of measured physical road heights along the road
 ROAD_CROSS_STEP = 0.5  # maximum spacing across the physical road surface
-EDGE_CORE = 0.1  # measured central share of each road half-width
+EDGE_CORE = 0.70  # measured central share of each road half-width
 EDGE_RISE = 0.02
 EDGE_DROP = 0.12
 CROSS_KEEP = 0.7  # 1 = as measured, 0 = level
