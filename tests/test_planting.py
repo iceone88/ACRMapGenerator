@@ -105,3 +105,10 @@ def test_planted_trees_are_built_where_they_are(monkeypatch, enabled):
     assert len(trees) == 3 and all(abs(i["transform"]["position"][1] - 5.0) < 0.5 for i in trees)
     assert trees[0]["template"] == ex.tree_template("Blackpine01")
     assert any(i["template"] == ex.decor_template("Dead_Leaves_01") for i in obj["instances"])
+
+def test_manual_planting_limit_is_10000():
+    tree = TREES[0]
+    assert len(PlantingConfig(trees=[tree] * 10000).trees) == 10000
+    with pytest.raises(ValueError):
+        PlantingConfig(trees=[tree] * 10001)
+
