@@ -56,6 +56,9 @@ def test_the_table_is_written_read_back_and_dropped():
     cfg = rally.read(new)
     assert (cfg.max_spectators, cfg.seed, len(cfg.objects)) == (20, 1, 2)
     assert cfg.objects[0].heading == 271.0 and cfg.objects[1].line[1] == (1.2500001, 41.6)
+    assert cfg.living_crowd is True
+    disabled = rally.read(rally.set_text(new, {"living_crowd": False}))
+    assert disabled.living_crowd is False
     assert tomllib.loads(new)["route"] == {"surface": "Gravel"}
     assert "seed" not in tomllib.loads(new)["rally"]  # only what is not the default
     assert rally.read(rally.set_text(new, {"objects": []})).objects == []  # none is not "by the rules"
@@ -145,6 +148,22 @@ def test_all_build_safe_game_buildings_are_selectable_and_reach_stage_ir():
     assert objects is not None
     assert len(objects["instances"]) == 1
     assert objects["instances"][0]["template"] == ro.PREFIX + "house_SweVarBarnB"
+
+
+def test_spectators_get_varied_clothes_and_living_crowd_data():
+    people = [{"kind": "spectator", "xy": (150.0, 8.0), "heading": 180.0} for _ in range(12)]
+    first, _ = ro.build(people, road(), (0.0, 0.0), seed=73)
+    again, _ = ro.build(people, road(), (0.0, 0.0), seed=73)
+    other, _ = ro.build(people, road(), (0.0, 0.0), seed=74)
+    assert first is not None and again is not None and other is not None
+    instances = first["instances"]
+    assert all(len(i["custom_data"]) == 3 for i in instances)
+    assert all(isinstance(v, int) and 0 <= v <= 0xFFFFFFFF for i in instances for v in i["custom_data"])
+    assert all(0 <= i["crowd"]["who"] < 24 for i in instances)
+    assert all(0 <= i["crowd"]["clothes"] < len(ro.CLOTHES) and 0 <= i["crowd"]["skin"] < ro.SKINS for i in instances)
+    assert [i["custom_data"] for i in instances] == [i["custom_data"] for i in again["instances"]]
+    assert [i["crowd"] for i in instances] == [i["crowd"] for i in again["instances"]]
+    assert [i["crowd"] for i in instances] != [i["crowd"] for i in other["instances"]]
 
 
 def test_the_scenery_put_by_hand_stands_on_the_ground_and_an_arch_across_the_road():
