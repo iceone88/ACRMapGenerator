@@ -7,6 +7,7 @@
 const GROUP_KIND = "spectator_group"; // the tool's kind only: the stage file has spectators and a tape
 const GROUP_LEAST = 4,
   GROUP_MOST = 30;
+const groupCount = (n) => Math.min(GROUP_MOST, Math.max(GROUP_LEAST, Math.round(n)));
 rally.groupSize = 8; // the next one's: what the last one's card said
 
 // Natural small parties, with no rigid rows or files. A seed makes a layout reproducible; Shuffle changes it.
@@ -152,30 +153,25 @@ rally.groupCard = function (i) {
   const members = rally.members(i);
   const objects = members.map((k) => rally.data.objects[k]);
   const frame = rally.groupFrame(objects);
-  const name = RALLY[GROUP_KIND].name;
   const turn = (h, did) => {
     rally.changeGroup(members, rally.turnedGroup(objects, frame.at, h - frame.heading), did);
   };
-  const count = el("input", { type: "number", min: GROUP_LEAST, max: GROUP_MOST, step: 1, value: frame.n, title: t("props.group.count.title", { least: GROUP_LEAST, most: GROUP_MOST }) });
-  count.onchange = () => {
-    const n = Math.min(GROUP_MOST, Math.max(GROUP_LEAST, Math.round(+count.value) || frame.n));
-    rally.groupSize = n;
+  const again = (n, did) => {
     const { group } = objects[0];
-    const tape = objects.find((o) => o.kind === "tape") || null; // Clear may have taken it
+    const tape = objects.find((o) => o.kind === "tape") || null;
     rally.change((list) => {
-      list.splice(0, list.length, ...list.filter((o) => o.group !== group), ...rally.makeGroup(frame.at, frame.heading, n, group, rally.data.config.seed, tape));
-    }, t("props.did.groupCount", { count: n }));
+      list.splice(0, list.length, ...list.filter((o) => o.group !== group), ...rally.makeGroup(frame.at, frame.heading, n, group, rally.newSeed(), tape));
+    }, did);
     rally.pick(rally.data.objects.findIndex((o) => o.group === group));
   };
+  const shuffle = el("button", { textContent: t("props.group.shuffle"), title: t("props.group.shuffle.title") });
+  shuffle.onclick = () => again(frame.n, t("props.did.groupShuffled"));
   const deg = el("input", { type: "number", min: 0, max: 359, step: 5, value: Math.round(frame.heading) % 360, title: t("props.card.heading.title") });
   deg.onchange = () => turn(+deg.value || 0, "props.did.turned");
   const road = el("button", { textContent: t("props.group.faceRoad"), title: t("props.group.faceRoad.title") });
   road.onclick = () => turn(rally.facing("spectator", L.latLng(frame.at[1], frame.at[0])), "props.did.turned");
-  const more = el("button", { textContent: t("props.card.more"), title: t("props.card.more.title") });
-  more.onclick = () => {
-    rally.groupSize = frame.n;
-    rally.startAdd(GROUP_KIND);
-  };
+  const more = el("button", { textContent: t("props.card.more"), title: t("props.group.more.title") });
+  more.onclick = () => rally.oneMore(i);
   const split = el("button", { textContent: t("props.group.split"), title: t("props.group.split.title") });
   split.onclick = () => {
     rally.closeCard();
@@ -183,13 +179,9 @@ rally.groupCard = function (i) {
   };
   const del = el("button", { textContent: t("props.card.remove") });
   del.onclick = () => rally.remove(i);
-  const close = el("button", { className: "close", textContent: "×", title: t("props.card.close") });
-  close.onclick = () => rally.closeCard();
-  rally.box.replaceChildren(
-    el("div", { className: "rally-card-head" }, el("i", { style: `background:${RALLY_CATEGORIES.spectators.color}` }), el("b", { textContent: name }), close),
-    el("label", { className: "row tight" }, t("props.group.count"), " ", count),
+  rally.showCard(RALLY[GROUP_KIND].name, RALLY_CATEGORIES.spectators.color, [
+    el("div", { className: "row tight" }, rally.countRow(frame.n, (n) => again(n, t("props.did.groupCount", { count: n }))), shuffle),
     el("div", { className: "row tight" }, t("props.card.looks"), " ", deg, "° ", road),
-    el("div", { className: "row tight" }, more, split, del)
-  );
-  rally.box.hidden = false;
+    el("div", { className: "row tight" }, more, split, del),
+  ]);
 };

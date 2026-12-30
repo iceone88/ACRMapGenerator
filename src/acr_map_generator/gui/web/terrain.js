@@ -1118,7 +1118,7 @@ terrain.at = function (latlng) {
     dy = L_.lat[j] - L_.lat[h];
   const px = (latlng.lng - L_.lon[i]) * c,
     py = latlng.lat - L_.lat[i];
-  return { i, side: dx * py - dy * px > 0 ? "left" : "right" };
+  return { i, side: dx * py - dy * px > 0 ? "left" : "right", away: Math.hypot(px, py) * 111320 };
 };
 terrain.pointAt = (i) => [terrain.view.line.lon[i], terrain.view.line.lat[i]];
 // a run's side ("left", "right": the stage file's) as shown

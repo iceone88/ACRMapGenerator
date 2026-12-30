@@ -738,17 +738,25 @@ rally.facing = function (kind, at, there = terrain.at(at)) {
   return (Math.round(h) + 720) % 360;
 };
 
-// --- adding: the kind stays picked, each click one more; Esc ends ---
-// like: one whose model and colour each has; without, a vehicle's are picked by chance (they stay as put: its card)
-rally.startAdd = function (kind, heading = null, { model, color } = {}) {
+// --- adding: the kind stays picked; a ghost shows the next one under the cursor, Esc ends ---
+rally.startAdd = function (kind, like = null) {
   if (!rally.data || !rally.data.config || !terrain.view || !terrain.view.built) return setStatus(t("props.status.fetchFirst"));
   if (!rally.on()) return setStatus(t("props.status.turnOn"));
   if (rally.shared(kind)) return setStatus(t("props.status.sharedOnFull", { name: RALLY[kind].plural }));
-  if (rally.adding && rally.adding.kind === kind && rally.adding.model === model && heading === null) return terrain.cancelAdd();
+  if (rally.adding && rally.adding.kind === kind && !like) return terrain.cancelAdd();
+  let { turn = 0, model, color } = like || {};
   terrain.cancelAdd(true);
   terrain.gap.close();
   rally.closeCard();
-  rally.adding = RALLY_LINES.includes(kind) ? { kind, color, pts: [], rubber: null } : { kind, heading, model, color };
+  if (!model && rally.choices(kind) && !RALLY_CARS.includes(kind)) ({ model, paint: color } = rally.looks({ kind, ...rally.last[kind] }));
+  rally.adding = RALLY_LINES.includes(kind) ? { kind, color, pts: [], rubber: null } : { kind, turn, model, color, at: null };
+  if (rally.placing()) {
+    rally.nextLook();
+    rally.toolCard();
+    rally.ghost.addTo(map);
+    map.on("mouseout", rally.ghostOff);
+    map.on("zoomend", rally.ghostDraw);
+  }
   terrain.addButtons().forEach((b) => b.classList.toggle("active", b.dataset.add === kind));
   map.getContainer().style.cursor = "crosshair";
   map.on("click", rally.addClick);
@@ -758,26 +766,15 @@ rally.startAdd = function (kind, heading = null, { model, color } = {}) {
 rally.addClick = function (e) {
   const a = rally.adding;
   if (!a) return;
-  const at = [e.latlng.lng, e.latlng.lat];
-  const L_ = terrain.view.line;
-  const { i } = terrain.at(e.latlng);
-  if (map.distance(e.latlng, [L_.lat[i], L_.lon[i]]) > 190) return setStatus(t("props.status.tooFar"));
-  if (a.kind === GROUP_KIND) return rally.addGroup(e.latlng);
+  const there = terrain.at(e.latlng);
+  if (there.away > RALLY_REACH) return setStatus(t("props.status.tooFar"));
   if (!a.pts) {
-    const o = { kind: a.kind, at, heading: a.heading === null ? rally.facing(a.kind, e.latlng) : a.heading };
-    const models = rally.data.models && rally.data.models[a.kind];
-    if (a.kind === "arch") o.at = [L_.lon[i], L_.lat[i]]; // across the middle of the road, as it is built
-    if (a.kind === "ambulance") {
-      if (a.model) o.model = a.model; // else the stage's country's
-    } else if (models) {
-      const any = (list) => list[Math.floor(Math.random() * list.length)];
-      // a vehicle by chance; the others as the last one was made
-      const like = a.model ? a : RALLY_CARS.includes(a.kind) ? {} : rally.last[a.kind] || { model: Object.keys(models)[0] };
-      o.model = like.model || any(Object.keys(models));
-      o.color = like.color || (like.model ? models[o.model][0] : any(models[o.model]));
-    }
-    return rally.change((list) => list.push(o), t("props.did.added", { name: RALLY[a.kind].name }));
+    const put = rally.nextAt(e.latlng, there); // exactly what the ghost showed
+    rally.change((list) => list.push(...put), t("props.did.added", { name: RALLY[a.kind].name }));
+    rally.nextLook();
+    return rally.ghostOff();
   }
+  const at = [e.latlng.lng, e.latlng.lat];
   const last = a.pts[a.pts.length - 1];
   if (last && map.latLngToContainerPoint([last[1], last[0]]).distanceTo(map.latLngToContainerPoint(e.latlng)) < 10) return rally.finishLine();
   a.pts.push(at);
@@ -841,7 +838,7 @@ rally.nextLook = function () {
 // what a click there puts: one object, or a group's; there: terrain.at of it
 rally.nextAt = function (latlng, there) {
   const a = rally.adding;
-  const at = [latlng.lng, latlng.lat];
+  const at = a.kind === "arch" ? terrain.pointAt(there.i) : [latlng.lng, latlng.lat];
   const group = a.kind === GROUP_KIND;
   const heading = groupTurn(rally.facing(group ? "spectator" : a.kind, latlng, there) + a.turn);
   if (!group) return [{ kind: a.kind, at, heading, ...a.next }];
