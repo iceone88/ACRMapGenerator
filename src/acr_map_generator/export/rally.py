@@ -44,6 +44,9 @@ from .roadside import LINE_KINDS, along, curvature, side_road_mouths
 
 SIDES = {"left": 1.0, "right": -1.0}
 
+GROUP = (4, 15)  # spectators in a group
+APART = 0.6  # m between two of a group at least
+
 # m beyond the road's edge to the middle of the piece
 SIGN_OFF = 1.0  # a control sign 0.76 m wide: 0.6 m clear of the road
 POINT_OFF = 1.15  # radio and medical signs (0.6 m wide): 0.8 m clear
