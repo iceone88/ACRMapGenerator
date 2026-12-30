@@ -31,7 +31,7 @@ from ..core import credits, ir_level, manifest
 from ..core.curve import arc_length
 from ..core.files import read_feature
 from ..core.placement import TimingPlan, place_timing
-from ..core.raster import load_terrain
+from ..core.raster import load_pointcloud_surface, load_terrain
 from ..core.section import RUN_OUT, RUN_UP, default_finish, kept_road
 from ..core.stage import Stage, ir_dir
 from ..core.surfaces import SURFACES, code_materials, look_style, mesh_codes
@@ -470,6 +470,7 @@ def _terrain_tiles(
         edge_strip=rs_plan.edge_strip_widths() if rs_plan is not None else None,
         road_lines=paint,
         banks=banks,
+        lidar_surface=lidar_surface,
         **coarser,
     )
 
@@ -806,6 +807,7 @@ def export_stage_ir(
     say_part("roadside")
     # Physics ground: the terrain mesh, cropped to the corridor around the exported centreline
     dtm = load_terrain(area)
+    lidar_surface = load_pointcloud_surface(area)
     rock_at = rock_at_of(stage)  # bare rock the scenery step found (None: none): drawn as rock, rockfaces on it
     surface = stage.surface_at(s, cl[:, :2], s)  # per centreline vertex (mixed stages)
     rs_plan, ground = _roadside_and_ground(stage, road, dtm, rock_at, surface, start)
