@@ -110,6 +110,7 @@
       <ol id="fetch-steps" class="list steps"></ol>
 
       <h4 title="What Fetch found measuring the line on the LiDAR (its centre line step): where the LiDAR suggests another line, and the stretches to look at; a click shows one on the map" data-i18n-title="route.checks.title" data-i18n="route.checks">Checks</h4>
+      <div id="site-files"></div>
       <div id="fetch-checks"></div>
 
       <h4 data-i18n="route.surfaces">Surfaces</h4>
@@ -659,6 +660,16 @@
     <p class="muted small" data-i18n="install.on.help">The stages' names in the game's tables now start with AcrMg, so they no longer clash with other stage mods. The old ones are taken out of the game; the other stages stay installed. Then install each project's stages again in 8 · Install: their personal records start fresh. Nothing is installed until the old ones are out.</p>
     <p id="on-state" class="small"></p>
     <div class="actions"><button value="later" data-i18n="install.on.later">Later</button><button id="on-go" type="button" class="primary" data-i18n="install.on.go">Take them out</button></div>
+  </form>
+</dialog>
+<dialog id="site-files-dialog" class="small-dialog">
+  <form method="dialog">
+    <h2 data-i18n="route.site.heading">Spain: files to download manually</h2>
+    <p data-i18n="route.site.why">The CNIG provides the finest Spain terrain and LiDAR as manual downloads. The 50 cm terrain must cover the full road before Fetch; download the files and place them in the project cache folders below.</p>
+    <div id="sf-what"></div>
+    <p id="sf-none" class="muted small" hidden><span data-i18n="route.site.none">Some 50 cm terrain sheets may not yet be published for this area.</span> <button id="sf-coarse" type="button" data-i18n="route.site.useCoarse">Use 5 m terrain there</button></p>
+    <p class="muted small" data-i18n="route.site.help">Search links open the CNIG site at missing places. Keep the original filenames. Files placed in the correct folder are counted automatically.</p>
+    <div class="actions"><button id="sf-close" value="close" data-i18n="common.close">Close</button><button id="sf-fetch" type="button" class="primary" hidden>Fetch</button></div>
   </form>
 </dialog>
 <dialog id="play-dialog" class="small-dialog">
