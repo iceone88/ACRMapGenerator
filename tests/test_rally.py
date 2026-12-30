@@ -14,7 +14,7 @@ from acr_map_generator.core.rally import GROUPS, KINDS, RallyConfig, RallyObject
 from acr_map_generator.core.stage import StageError
 from acr_map_generator.export import rally_objects as ro
 from acr_map_generator.export import rally_view
-from acr_map_generator.export.rally import Track, Where, place
+from acr_map_generator.export.rally import APART, GROUP, Track, Where, crowd, place
 
 HALF = 3.0
 
@@ -504,6 +504,26 @@ def test_a_group_of_spectators_keeps_its_number():
     assert [o.get("group") for o in rally_view.clean(objs)] == [2, 2, None]
     with pytest.raises(StageError, match="cone in a group"):
         rally.set_text("", {"objects": [{"kind": "cone", **at, "group": 1}]})
+
+
+def test_a_group_does_not_stand_in_rows():
+    """No two too close, neither rows nor files, no two groups alike; the same again from the same seed."""
+    seen, beside, behind, near = set(), 0, 0, 0
+    for seed in range(200):
+        n = GROUP[0] + seed % (GROUP[1] - GROUP[0])
+        along, back = crowd(n, np.random.default_rng(seed))
+        assert len(along) == len(back) == n and back.min() == 0 and abs(along.min() + along.max()) < 1e-9
+        dx, dy = (np.abs(v[:, None] - v)[~np.eye(n, dtype=bool)] for v in (along, back))
+        d = np.hypot(dx, dy)
+        assert d.min() >= APART and np.ptp(along) < 14 and back.max() < 2.8
+        close = d < 1.3
+        near += close.sum()
+        beside += (dy[close] < 0.2 * d[close]).sum()
+        behind += (dx[close] < 0.2 * d[close]).sum()
+        seen.add(tuple(np.round(along, 3)))
+        assert np.array_equal(crowd(n, np.random.default_rng(seed))[0], along)
+    assert len(seen) == 200
+    assert beside / near < 0.3 and behind / near < 0.3
 
 
 def test_the_rules_put_spectators_in_groups():
