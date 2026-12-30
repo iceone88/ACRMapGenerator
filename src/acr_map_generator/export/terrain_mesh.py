@@ -428,6 +428,7 @@ def build_tiles(
     edge_strip: tuple[np.ndarray, np.ndarray] | None = None,
     road_lines: RoadLines | None = None,
     banks: tuple[np.ndarray, np.ndarray] | None = None,
+    lidar_surface=None,
     coarser=None,
     too_many=None,
 ) -> list[Tile]:
