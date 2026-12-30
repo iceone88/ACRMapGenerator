@@ -52,6 +52,42 @@ internal static class RaceSectors
         return made;
     }
 
+    /// Copies an actor and its direct components, then patches the actor's mapped object references.
+    internal static List<int> CopyActor(LegacyPackage cell, TypeMappings mappings, string cls, int actor, int count, Func<int, string> name, params int[] beside)
+    {
+        var made = new List<int>();
+        if (count <= 0) return made;
+        int level = cell.ExportOuter(actor) - 1;
+        if (cell.ExportClass(level) != "Level") throw new InvalidDataException($"{cell.ExportName(actor)}: its outer is not the level");
+        var children = Enumerable.Range(0, cell.ExportCount).ToLookup(cell.ExportOuter);
+        var comps = children[actor + 1].ToList();
+        if (comps.Any(c => children[c + 1].Any())) throw new InvalidDataException($"{cell.ExportName(actor)}: a component has components of its own");
+        var refs = UnvEdit.ObjectRefs(cell.GetExportData(actor), mappings, cls).Where(r => comps.Contains(r.index - 1)).ToList();
+        if (comps.Except(refs.Select(r => r.index - 1)).ToList() is { Count: > 0 } lost)
+            throw new InvalidDataException($"{cell.ExportName(actor)}: no reference to {cell.ExportName(lost[0])} in its data");
+
+        int Copy(int e, int outer, string called)
+        {
+            var entry = cell.ExportEntry(e);
+            int I(int at) => BinaryPrimitives.ReadInt32LittleEndian(entry.AsSpan(at));
+            return cell.AddExport(I(0), I(8), outer, called, 0, BinaryPrimitives.ReadUInt32LittleEndian(entry.AsSpan(24)), I(52) != 0,
+                                  (byte[])cell.GetExportData(e).Clone());
+        }
+        for (int n = 1; n <= count; n++)
+        {
+            int copy = Copy(actor, level + 1, name(n));
+            var map = new Dictionary<int, int> { [actor + 1] = copy };
+            foreach (int c in comps) map[c + 1] = Copy(c, copy, cell.ExportName(c));
+            foreach (int e in comps.Append(actor)) CopyDeps(cell, e, map[e + 1] - 1, map);
+            var bytes = cell.GetExportData(copy - 1);
+            foreach (var (at, index) in refs) BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(at), map[index]);
+            made.Add(copy - 1);
+        }
+        cell.AddExportDeps(level, "CBS", made.Select(e => e + 1));
+        cell.SetExportData(level, WithActors(cell, level, [actor, .. beside], made));
+        return made;
+    }
+
     /// The export's preload dependencies for its copy, with the copied exports' indices swapped in.
     static void CopyDeps(LegacyPackage cell, int from, int to, Dictionary<int, int> map)
     {
