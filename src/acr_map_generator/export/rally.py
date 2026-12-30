@@ -698,10 +698,8 @@ class _Placer:
             n = min(int(rng.integers(*GROUP)), left)
             if n < 1:
                 break
-            rows = 1 if n < 5 else 2
-            c = np.arange(n)
-            at = m[i] + (c // rows - (n / rows - 1) / 2) * 1.0 + rng.uniform(-0.2, 0.2, n)
-            deep = o[i] + (c % rows) * 1.1 + rng.uniform(0, 0.35, n)
+            along, back = crowd(n, rng)
+            at, deep = m[i] + along, o[i] + back
             side = "left" if k[i] > 0 else "right"
             q = t.point(at, side, deep)
             fine = self.may_stand(q, np.full(n, k[i]), at)
@@ -721,6 +719,25 @@ class _Placer:
             line = t.point(np.linspace(lo, hi, max(2, int(np.ceil((hi - lo) / 5)) + 1)), side, off)
             if off >= 2.0 and t.locate(line)[2].min() >= 1.5:
                 self.out.append({"kind": "tape", "line": line, "group": group})
+
+
+def crowd(n: int, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
+    """How the n people of a group stand: m along the road from its middle, m behind its front one. In parties of one to
+    four, each person at one of the free places beside their party, rather nearer the tape: no rows and no files."""
+    wide = 1.5 + 0.5 * n
+    at = np.empty((0, 2))
+    while len(at) < n:
+        middle = rng.uniform(-wide / 2, wide / 2)
+        for _ in range(min(n - len(at), int(rng.integers(1, 5)))):
+            spread, free = 0.8, np.empty((0, 2))
+            while not len(free):
+                tried = np.column_stack([middle + rng.normal(0, spread, 12), rng.uniform(0, 2.8, 12)])
+                room = rng.uniform(APART, 1.0)
+                free = tried[np.hypot(*(tried[:, None] - at).transpose(2, 0, 1)).min(1, initial=np.inf) >= room]
+                spread += 0.2  # nothing free beside them: further along
+            best = np.argmin(free[:, 1] + rng.uniform(0, 1.2, len(free)))
+            at = np.vstack([at, free[best]])
+    return at[:, 0] - (at[:, 0].min() + at[:, 0].max()) / 2, at[:, 1] - at[:, 1].min()
 
 
 def _outside(line: np.ndarray, inside, step: float = 0.25) -> list[np.ndarray]:

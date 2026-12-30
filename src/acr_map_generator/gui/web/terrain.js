@@ -1283,6 +1283,7 @@ terrain.remove = function (i) {
   terrain.change((runs) => runs.splice(i, 1), t("terrain.run.removed", { kind: ROADSIDE[r.kind].name }));
 };
 terrain.undoLast = async function () {
+  rally.settle(); // a turn still shown only is undone too
   const o = state.stage;
   const stack = o && terrain.undo[o.label];
   if (!stack || !stack.length) return setStatus(t("terrain.status.nothingToUndo"));
