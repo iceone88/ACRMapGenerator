@@ -118,3 +118,42 @@ def test_manual_planting_limit_is_10000():
     assert len(PlantingConfig(trees=[tree] * 10000).trees) == 10000
     with pytest.raises(ValueError):
         PlantingConfig(trees=[tree] * 10001)
+
+def test_selected_game_mesh_round_trips_without_touching_tree_exclusions():
+    from acr_map_generator.export.scenery import HAND_TREES
+
+    kind = "silverbirch"
+    mesh = HAND_TREES[kind][0]
+    tree = {"at": [1.0, 41.0], "kind": kind, "height": 10.0, "mesh": mesh}
+    source = "[scenery]\ntree_exclusions = [[[2.0, 48.0], [2.001, 48.0], [2.001, 48.001]]]\n"
+    text = planting.set_text(source, planting.clean([tree]))
+    parsed = tomllib.loads(text)
+    assert parsed["planting"]["trees"] == [tree]
+    assert parsed["scenery"]["tree_exclusions"] == [[[2.0, 48.0], [2.001, 48.0], [2.001, 48.001]]]
+    assert PlantingConfig(**parsed["planting"]).trees[0].mesh == mesh
+
+    with pytest.raises(StageError, match="mesh"):
+        planting.set_text("", [tree | {"mesh": "SpruceSweden07"}])
+
+
+def test_hand_placed_cover_uses_the_selected_game_mesh(monkeypatch):
+    monkeypatch.setattr(
+        ex, "caps", lambda by_ref=False: {"trees": 800, "distant_trees": 0, "grass": 100, "shrub": 100, "stone": 100}
+    )
+    items = [{"x": 100.0, "y": 100.0, "size": 2.0, "kind": "grass", "mesh": "Dead_Leaves_01"}]
+    placed, left = ex.hand_cover(items, lambda points: np.full(len(points), 100.0), by_ref=True)
+    assert placed["grass"]
+    assert {piece["mesh"] for piece in placed["grass"]} == {"Dead_Leaves_01"}
+    assert left == {"on the road": 0, "over the limit": 0}
+
+
+class _Flat:
+    """Level ground up to 300 m along."""
+
+    def sample(self, x, y):
+        x = np.asarray(x, float)
+        return np.where(x < 300, 5.0, np.nan)
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+
