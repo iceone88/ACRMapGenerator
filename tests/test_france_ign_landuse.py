@@ -99,7 +99,9 @@ def test_area():
     assert at(3.08, 44.86) == at(9.15, 42.15) == "ign_bdtopo_rpg"  # La Fauge, Corsica
     assert at(3.08, 44.86, "EPSG:32631") == "ign_bdtopo_rpg"  # a stage made in UTM
     assert at(55.5, -21.2, "EPSG:32740") is None  # Réunion
-    assert at(9.1, 41.0) is None and at(7.7, 45.7) is None and at(2.1, 41.6) is None  # Sardinia, Aosta, Catalonia
+    assert (
+        at(9.1, 41.0) is None and at(7.7, 45.7) is None and at(2.1, 41.6) == "es_siose_sigpac"
+    )  # Sardinia, Aosta, Catalonia
 
 
 def test_requests(monkeypatch):

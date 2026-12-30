@@ -93,6 +93,9 @@ def test_spec_arguments(tmp_path, monkeypatch):
     assert "-EdgePosts" not in args  # off by default
     assert "-ReplayCameras" in args  # always (#2)
     assert "-EdgePosts" in install.spec_args(Path("ir"), "X", {"edge_posts": True})
+    crowd_args = install.spec_args(Path("ir"), "X", {}, crowd="summer")
+    assert crowd_args[crowd_args.index("-Crowd") + 1] == "summer"
+    assert "-Crowd" not in install.spec_args(Path("ir"), "X", {})
     assert not any(a.startswith("-Description") for a in args)  # no text: gen-ir-spec's own
     # the info box as one argument: a text starting with "-" is not read as a parameter name
     assert "-Description:-a text. Made with ACR Map Generator." in install.spec_args(
@@ -1005,6 +1008,25 @@ def test_a_stage_installed_with_other_marshals_is_out_of_date(builder, monkeypat
     spec_file.write_text(json.dumps({**spec, "Marshals": True}), encoding="utf-8")
     os.utime(spec_file, (now - 60, now - 60))
     assert install.stage_states(stages, "perafort", opts)["SS1"]["state"] == "installed"
+
+
+def test_a_stage_installed_with_another_living_crowd_is_out_of_date(builder, monkeypatch):
+    now = time.time()
+    ir = _ir(builder, "perafort_ss1", now - 100)
+    stages, opts = [("SS1", "perafort_ss1")], {"location_row": "AcrMgPerafort"}
+    _installed(builder, "AcrMgPerafortSS1", ir, now - 50)
+    asked = {"season": None}
+    monkeypatch.setattr(install.stage_spec, "crowd", lambda st: asked["season"])
+    assert install.stage_states(stages, "perafort", opts)["SS1"]["state"] == "installed"
+    asked["season"] = "summer"
+    assert install.stage_states(stages, "perafort", opts)["SS1"]["why"] == ["the living crowd changed"]
+    spec_file = install.specs_dir(builder / "work") / "acrmgperafortss1.json"
+    spec = json.loads(spec_file.read_text(encoding="utf-8"))
+    spec_file.write_text(json.dumps({**spec, "Crowd": "summer"}), encoding="utf-8")
+    os.utime(spec_file, (now - 60, now - 60))
+    assert install.stage_states(stages, "perafort", opts)["SS1"]["state"] == "installed"
+    asked["season"] = None
+    assert install.stage_states(stages, "perafort", opts)["SS1"]["why"] == ["the living crowd changed"]
 
 
 def test_the_stages_built_before_the_prefix_are_found(builder):

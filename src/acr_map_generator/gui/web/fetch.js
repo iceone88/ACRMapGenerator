@@ -129,6 +129,7 @@ async function loadFetchChecks() {
   const o = state.stage;
   const box = $("fetch-checks");
   build.hl.clearLayers();
+  loadSiteFiles();
   if (!o) {
     hideProfile();
     return box.replaceChildren();
@@ -207,9 +208,93 @@ function landuseNote(label) {
 }
 // another language (Settings): the Fetch buttons, the stage's data steps and checks, the tree's marks and the map's
 // stretches with no data, in it (from what was read last: nothing is asked again)
+// The CNIG's Spain files are supplied by the user: show what is missing and where to put it.
+const siteFiles = { o: null, v: null, open: false };
+async function loadSiteFiles() {
+  const o = state.stage;
+  if (siteFiles.o !== o) {
+    Object.assign(siteFiles, { o, v: null });
+    drawSiteFiles();
+  }
+  if (!o) return;
+  let v;
+  try {
+    v = await api("site_files", o.label);
+  } catch (e) {
+    return reportError(e.message);
+  }
+  if (state.stage !== o) return;
+  v = v.terrain ? v : null;
+  if (JSON.stringify(v) === JSON.stringify(siteFiles.v)) return false;
+  siteFiles.v = v;
+  drawSiteFiles();
+  return true;
+}
+async function showSiteFiles() {
+  const d = $("site-files-dialog");
+  if (d.open) return;
+  d.showModal();
+  while (d.open) {
+    if (await loadSiteFiles()) refreshFetch();
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+}
+function drawSiteFiles() {
+  const v = siteFiles.v;
+  const there = (x) => (x.files ? x.files.join("/") : `${Math.floor(x.share * 100)}%`);
+  if (!v) return $("site-files").replaceChildren();
+  const all = v.terrain.share === 1 && v.points.share === 1;
+  const note = el("div", { className: v.must ? "error" : v.coarse ? "notice" : all ? "muted" : "notice",
+    textContent: t(all ? "route.site.all" : v.must ? "route.site.must" : v.coarse ? "route.site.coarse" : "route.site.note",
+      { terrain: there(v.terrain), points: there(v.points) }) });
+  const more = el("button", { type: "button", textContent: t("route.site.show") });
+  more.onclick = showSiteFiles;
+  $("site-files").replaceChildren(note, more);
+  $("sf-none").hidden = !v.must;
+  $("sf-fetch").hidden = v.must;
+  $("sf-close").classList.toggle("primary", v.must);
+  $("sf-what").replaceChildren(
+    ...["terrain", "points"].map((k) => {
+      const kids = [el("p", {}, `${t(`route.site.${k}`)} `, el("b", { textContent: `${there(v[k])}${v[k].share === 1 ? " ✓" : ""}` }))];
+      kids.push(el("p", { className: "muted small", textContent: t(v[k].share === 1 ? "route.site.complete" : `route.site.${k}Name`) }));
+      if (v[k].missing.length) kids.push(missingFiles(v[k].missing));
+      for (let i = 0; i < v[k].links.length; i++) {
+        const b = el("button", { type: "button", textContent: v[k].links.length > 1 ? t("route.site.searchPart", { n: i + 1, total: v[k].links.length }) : t("route.site.search") });
+        b.onclick = () => window.pywebview.api.open_url(v[k].links[i]);
+        kids.push(b, " ");
+      }
+      const open = el("button", { type: "button", textContent: t("route.site.openFolder") });
+      open.onclick = () => api("open_site_files", k).catch((e) => reportError(e.message));
+      kids.push(open, el("p", { className: "small" }, el("code", { textContent: v[k].folder })));
+      return el("div", {}, ...kids);
+    })
+  );
+}
+function missingFiles(files) {
+  const name = (m) => `${m.name} (${m.road ? t("route.site.onRoad", { share: `${Math.max(1, Math.round(m.road * 100))}%` }) : t("route.site.beside")})`;
+  const first = name(files[0]);
+  const more = files.length - 1;
+  const list = el("details", { className: "small", open: siteFiles.open },
+    el("summary", { textContent: more ? t("route.site.missingMore", { first, more }) : t("route.site.missing", { first }) }),
+    el("ul", {}, ...files.map((m) => el("li", { textContent: name(m) }))));
+  list.firstChild.onclick = () => (siteFiles.open = !list.open);
+  return list;
+}
+$("sf-coarse").onclick = () => {
+  const o = siteFiles.o;
+  if (!o || !confirm(t("route.site.coarseAsk"))) return;
+  $("site-files-dialog").close();
+  startFetch([o.label], true);
+};
+$("sf-fetch").onclick = () => {
+  $("site-files-dialog").close();
+  if (siteFiles.o) startFetch([siteFiles.o.label]);
+};
+
 onLanguage(() => {
   updateFetchButtons();
   if (!state.file) return;
+  drawSiteFiles();
   renderFetchSteps();
   markFetch();
   drawFetch();
@@ -233,6 +318,9 @@ function updateFetchButtons() {
   $("fetch-all").textContent = any ? t("route.fetch.all") : t("route.fetch.allDone");
   $("fetch-all").disabled = busy || !state.outlines.length || !any;
   if (running && build.job.fetch) $(build.job.stages.length > 1 ? "fetch-all" : "fetch-stage").textContent = t("route.fetch.running", { stage: jobStage() });
+  $("sf-fetch").textContent = $("fetch-stage").textContent;
+  $("sf-fetch").disabled = $("fetch-stage").disabled;
+  $("sf-coarse").disabled = busy;
   // something to fetch: the buttons stand out (orange, as the tree's ◐ and the map's red dashes say)
   $("fetch-stage").classList.toggle("todo", !$("fetch-stage").disabled);
   $("fetch-all").classList.toggle("todo", !$("fetch-all").disabled);
@@ -265,7 +353,7 @@ function markFetch() {
     span.title = s === "none" || s === "update" ? t(`route.fetch.tree.${s}`) : "";
   }
 }
-async function startFetch(labels) {
+async function startFetch(labels, coarse = false) {
   if (!labels.length) return;
   // the fetch reads the project as saved (the stages' route files): edits not saved are saved first
   if (anyEdits()) {
@@ -275,8 +363,23 @@ async function startFetch(labels) {
     labels = labels.filter((k) => state.outlines.some((o) => o.label === k));
     if (!labels.length) return;
   }
+  const wait = [];
   try {
-    build.job = await api("fetch", labels, state.opts);
+    for (const k of coarse ? [] : labels) if ((await api("site_files", k)).must) wait.push(k);
+  } catch (e) {
+    return reportError(e.message);
+  }
+  if (wait.length) {
+    labels = labels.filter((k) => !wait.includes(k));
+    if (state.stage && wait.includes(state.stage.label)) {
+      await loadSiteFiles();
+      showSiteFiles();
+    }
+    setStatus(t("route.site.wait", { stages: wait.map((k) => codeOf(state.outlines.find((o) => o.label === k)) || k).join(", ") }));
+    if (!labels.length) return;
+  }
+  try {
+    build.job = await api("fetch", labels, state.opts, coarse);
   } catch (e) {
     reportError(e.message);
     return;

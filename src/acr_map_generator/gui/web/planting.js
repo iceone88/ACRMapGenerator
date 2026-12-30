@@ -227,11 +227,8 @@ planting.card = function () {
     rows.unshift(kinds);
     rows.push(el("div", { className: "row tight" }, del));
   }
-  const close = el("button", { className: "close", textContent: "×", title: t("props.card.close") });
-  close.onclick = () => (tool ? terrain.cancelAdd() : rally.closeCard());
   const { name, color } = TREES[`tree_${kind}`];
-  rally.box.replaceChildren(el("div", { className: "rally-card-head" }, el("i", { style: `background:${color}` }), el("b", { textContent: name }), close), ...rows);
-  rally.box.hidden = false;
+  rally.showCard(name, color, rows);
 };
 
 // --- planting: the kind stays picked; Esc ends. The left button plants, so the right one moves the map while the tool is on ---
@@ -263,9 +260,7 @@ planting.drop = function (latlng) {
   const a = planting.adding;
   const last = a.stroke[a.stroke.length - 1];
   if (last && map.distance(latlng, [last.at[1], last.at[0]]) < gapFor(a.kind)) return;
-  const L_ = terrain.view.line;
-  const { i } = terrain.at(latlng);
-  if (map.distance(latlng, [L_.lat[i], L_.lon[i]]) > TREE_FAR) return setStatus(t("props.status.tooFar"));
+  if (terrain.at(latlng).away > TREE_FAR) return setStatus(t("props.status.tooFar"));
   // no two the same height
   const vary = treeOf(a.kind).patch ? 1 : 0.85 + Math.random() * 0.3;
   const tree = { at: [latlng.lng, latlng.lat], kind: a.kind, height: treeHeight(heightFor(a.kind) * vary, a.kind), ...(a.mesh ? { mesh: a.mesh } : {}) };

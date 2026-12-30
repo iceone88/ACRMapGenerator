@@ -38,6 +38,16 @@ def test_valid_minimal_stage():
     assert cfg.export.stage_ir.variant_id(cfg.export.stage_ir.variants[0]) == "test_stage"
 
 
+def test_accept_coarse_adds_a_5m_fallback_to_terrain_section():
+    from acr_map_generator.core.stage import accept_coarse
+
+    original = VALID + '\n[terrain]\ncrs = "EPSG:25830"\n'
+    coarse = accept_coarse(original)
+    assert "[terrain]\ncoarse = true" in coarse
+    assert accept_coarse(coarse) == coarse
+    assert parse_stage(coarse).terrain.coarse is True
+
+
 def test_template_rejected_until_filled():
     with pytest.raises(StageError, match="TODO"):
         parse_stage(TEMPLATE.read_text(encoding="utf-8"))

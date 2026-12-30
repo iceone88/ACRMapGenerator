@@ -73,6 +73,7 @@ internal static class StageBuild
         /// fork extension: stage.json as read once by Load; the objects, surfaces and pacenotes are read from it, not
         /// from the file again (it is not changed after Load)
         public JsonNode Json = null!;
+        public List<JsonObject>? Spectators;
         public JsonNode Objects => (_main ?? this).Json["objects"]!;
         /// fork extension (Variants.cs): the objects this way to drive the stage has of its own (its stage.json's
         /// drive_objects instances, their templates the main's objects.templates), seen only when it is driven; null: none
@@ -167,6 +168,7 @@ internal static class StageBuild
     {
         var ir = Ir.Load(Need(o, "ir"));
         ir.FromProducer = o.Named.GetValueOrDefault("ir-producer") is "1" or "true";   // fork extension
+        if (o.Named.ContainsKey("crowd-legacy")) Crowd.Take(ir);
         var legacy = Need(o, "legacy");
         var outRoot = o.Out ?? throw new ArgumentException("--out <dir> is required");
         var reportPath = o.Named.GetValueOrDefault("report") ?? Path.Combine(outRoot, "stage-report.json");
@@ -201,6 +203,7 @@ internal static class StageBuild
             ["additive"] = additive, ["package_root"] = packageRoot, ["bounds"] = bounds, ["bounds_margin_m"] = bounds ? boundsMargin : null,
         };
         if (ir.FromProducer) report["options"]!["ir_producer"] = true;   // fork extension
+        if (ir.Spectators is not null) report["options"]!["living_crowd"] = true;
         // fork extension: --own-layers <json> --own-layers-template <Hafren's forward gameplay DataLayerAsset .uasset>: the
         // stage's own data layers (DataLayers.cs), their assets written and their instances added by the scenery pass
         var ownLayers = o.Named.GetValueOrDefault("own-layers") is { } ownFile ? DataLayers.Load(ownFile) : null;
@@ -299,6 +302,8 @@ internal static class StageBuild
         // fork extension (spec Marshals): Hafren's marshals at the start and the stop zone, moved to this road (Marshals.cs)
         if (ir.Drives is not null) Variants.Stream(outRoot, ir.Drives);   // fork extension
         else if (o.Named.GetValueOrDefault("marshals-legacy") is { } hostCells) report["marshals"] = Marshals.Build(o, hostCells, outRoot, cellInfo, road);
+        if (ir.Spectators is not null)
+            report["crowd"] = Crowd.Build(o, o.Named["crowd-legacy"], outRoot, ir.Spectators, pl, o.Named.GetValueOrDefault("crowd-season", "autumn"));
 
         // fork extension: the report is written before the checks with "checks" not done, and again after them with their
         // verdict, so that a build that failed them, or stopped in them, does not leave a report that looks good
@@ -1092,6 +1097,7 @@ internal static class StageBuild
         var ir = Ir.Load(Need(o, "ir"));
         var report = JsonNode.Parse(File.ReadAllText(Need(o, "report")))!;
         ir.FromProducer = report["options"]?["ir_producer"]?.GetValue<bool>() == true;   // fork extension
+        if (report["options"]?["living_crowd"]?.GetValue<bool>() == true) Crowd.Take(ir);
         var p = report["placement"]!;
         var pl = new Placement(p["theta_deg"]!.GetValue<double>(), p["cx"]!.GetValue<double>(), p["cz"]!.GetValue<double>(),
             p["tx"]!.GetValue<double>(), p["tz"]!.GetValue<double>(), p["dy"]!.GetValue<double>(), p["slack_m"]!.GetValue<double>(),
@@ -1148,6 +1154,7 @@ internal static class StageBuild
             failures += Bounds.Check(root, pl.World, boundsReport, w);
         if (report["wheel_effects"] is { } wheels) failures += WheelEffects.Check(root, wheels, new Options().Usmap, w);   // fork extension
         if (report["marshals"] is { } marshals) failures += Marshals.Check(root, marshals, new Options().Usmap, w);   // fork extension
+        if (report["crowd"] is { } crowd) failures += Crowd.Check(root, ir.Spectators ?? [], pl, crowd, new Options().Usmap, w);
         if (report["options"]?["sky"]?.GetValue<string>() is { } skyCheckCfg)
             failures += Sky.Check(root, Toml.Load(skyCheckCfg), new Options(), w,
                                   report["options"]?["sky_section"]?.GetValue<string>() ?? "nz");

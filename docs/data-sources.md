@@ -8,6 +8,11 @@ OpenStreetMap (roads) everywhere, national aerial imagery in the countries of [A
 below, and Copernicus Sentinel-2 (10 m true colour, from Earth Search on AWS) as the imagery wherever no aerial
 imagery serves. Other countries: [#38](https://github.com/icq4ever/ACRMapGenerator/issues/38).
 
+### Spain (IGN/CNIG and FEGA)
+- **PNOA-LiDAR, 3rd coverage (2022–2025):** classified 1 km LAZ tiles, CC BY 4.0. Downloaded manually from the CNIG download centre.
+- **MDT50 cm, 3rd coverage:** 50 cm terrain GeoTIFF sheets, CC BY 4.0; manually downloaded from CNIG. MDT05 (5 m), CC BY 4.0, is the coarse fallback where no 50 cm sheet is published.
+- **SIOSE AR (2016–2018):** land-cover polygons from the IGN INSPIRE WFS, CC BY 4.0. **SIGPAC:** declared crop polygons from FEGA's OGC API, CC BY 4.0.
+
 ## What the tool uses
 
 | Data | Source | Licence |

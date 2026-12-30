@@ -110,6 +110,7 @@
       <ol id="fetch-steps" class="list steps"></ol>
 
       <h4 title="What Fetch found measuring the line on the LiDAR (its centre line step): where the LiDAR suggests another line, and the stretches to look at; a click shows one on the map" data-i18n-title="route.checks.title" data-i18n="route.checks">Checks</h4>
+      <div id="site-files"></div>
       <div id="fetch-checks"></div>
 
       <h4 data-i18n="route.surfaces">Surfaces</h4>
@@ -178,6 +179,9 @@
             <div class="row tight" data-i18n-title="props.public.title" title="At most this many, in groups at random where it is safe">
               <span class="adv-label" data-i18n="props.public">Spectators at most</span><input type="range" id="rally-public" min="0" max="600" step="10"><output id="rally-public-v"></output>
               <button id="rally-shuffle" data-i18n="props.shuffle" data-i18n-title="props.shuffle.title" title="The same number of spectators in other places">Shuffle</button>
+            </div>
+            <div class="row tight" data-i18n-title="props.crowd.title" title="The game's animated crowd instead of still figures: spectators turn to the car, cheer and react, use umbrellas in rain and are heard. Disable if the game runs slower. Added at install; a change needs installing again, not building">
+              <label><input type="checkbox" id="rally-crowd" checked> <span data-i18n="props.crowd">Living spectators, with sound</span></label>
             </div>
             <div class="row tight" data-i18n-title="props.marshals.title" title="A prototype: the game's own marshals (Hafren South's) at the start and at the stop zone, moved to this road by the builder: the one who calls the car to the line, the one who stops it after the finish, and those around them. Put in at the install ([rally] marshals in the stage file): a change needs installing again, not building">
               <label><input type="checkbox" id="rally-marshals"> <span data-i18n="props.marshals">Marshals at the start and the stop (prototype)</span></label>
@@ -656,6 +660,16 @@
     <p class="muted small" data-i18n="install.on.help">The stages' names in the game's tables now start with AcrMg, so they no longer clash with other stage mods. The old ones are taken out of the game; the other stages stay installed. Then install each project's stages again in 8 · Install: their personal records start fresh. Nothing is installed until the old ones are out.</p>
     <p id="on-state" class="small"></p>
     <div class="actions"><button value="later" data-i18n="install.on.later">Later</button><button id="on-go" type="button" class="primary" data-i18n="install.on.go">Take them out</button></div>
+  </form>
+</dialog>
+<dialog id="site-files-dialog" class="small-dialog">
+  <form method="dialog">
+    <h2 data-i18n="route.site.heading">Spain: files to download by hand</h2>
+    <p data-i18n="route.site.why">Spain's finest data is supplied by the CNIG for manual download. The 50 cm terrain is required for the whole road before Fetch; the LiDAR point cloud is needed for trees and buildings. Put the downloaded files in the project folders below.</p>
+    <div id="sf-what"></div>
+    <p id="sf-none" class="muted small" hidden><span data-i18n="route.site.none">Some 50 cm terrain sheets are not in the project folder yet.</span> <button id="sf-coarse" type="button" data-i18n="route.site.useCoarse">Fetch with 5 m terrain there</button></p>
+    <p class="muted small" data-i18n="route.site.help">Search the CNIG site for the missing sheets, keep the original file names, and put them in the shown folders.</p>
+    <div class="actions"><button id="sf-close" value="close" data-i18n="common.close">Close</button><button id="sf-fetch" type="button" class="primary" hidden>Fetch</button></div>
   </form>
 </dialog>
 <dialog id="play-dialog" class="small-dialog">

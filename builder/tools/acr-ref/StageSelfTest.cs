@@ -36,6 +36,8 @@ internal static partial class StageSelfTest   // fork extension: partial (StageS
         WheelEffectsTest(root, o.Usmap, Check);   // fork extension
         ReplayCamerasTest(root, o.Usmap, Check);   // fork extension
         AppendTest(root, Check);   // fork extension (GameMeshInstances; StageSelfTest.Fork.cs)
+        Check(GameMeshInstances.SelfTestCustomData() is null, "game mesh per-instance custom data round trip");
+        Check(Crowd.SelfTestGroups() is null, "living crowd groups: close spectators grouped, long groups split");
 
         var baked = File.ReadAllBytes(Path.ChangeExtension(HostPaths.Resolve(root, HostPaths.Baked), ".uexp"));
         var (colliders, _, simpleStart) = BakedEdit.ParseColliders(baked);

@@ -88,6 +88,7 @@ comes from `stage.json` and can be overridden:
 | `-GroundOffset` | metres added to the computed placement height |
 | `-ServicePark` | the service park beside the start of the road: `WalesServicePark`, `AlsaceServicePark`, `GreeceServicePark`, `MonteCarloServicePark`, `SwedenServicePark`, or `none`; default: the park of the road look's location (`tarmac_montecarlo` Monte Carlo, `tarmac_alsace*` Alsace, `tarmac_greece` / `gravel_fine` / `gravel_elatia` Greece, `gravel_hard` Wales, `snow_*` Sweden), else of the surface (Tarmac Monte Carlo, Gravel Wales, Snow Sweden) |
 | `-Marshals` | prototype: Hafren's marshals at the start and the stop zone, moved to this road (spec `Marshals`; ACRMG passes it for a stage with `[rally] marshals`, 3 · Props); default: none |
+| `-Crowd` | `autumn`, `summer` or `winter`: the game's animated and audible spectators (spec `Crowd`; ACRMG chooses by the stage's weather and snow); default: still spectator meshes |
 | `-ReplayCameras` | the replay's TV cameras beside this road (spec `ReplayCameras`; ACRMG always passes it); default: Hafren's, left beside Hafren's road |
 | `-NoMenuImages` | keep the template's track map / route map / height profile |
 
@@ -143,6 +144,14 @@ its line, and the rest spread across it, their place on each side in Hafren comp
 an open place 30 to 45 m wide); one that would stand within 0.8 m of another stands further along the road instead. At the stop, where the ground is more than 1.2 m off the road's height a marshal stands nearer to the
 road. The triggers of their animations keep their distance
 too. Not checked: the IR's objects (a wall or a tree can be where one stands).
+
+With `Crowd` (fork extension, `Crowd.cs`, #344), the placed spectators with `crowd` data in the IR become the game's
+own animated crowd rather than still meshes. The builder copies the game's crowd manager and ambient sound actor from
+Hafren's host cell, then writes a baked spawner and sound box for each nearby group. They turn toward the car, cheer and
+react to crashes, have the game's crowd audio, use umbrellas in rain, and can hold phones, cameras, flags or smoke.
+The `Crowd` season selects the character set and manager: autumn for most stages, summer for Greece, winter for snow.
+The setting is install-only: changing it requires installing the stage again, not rebuilding its IR. Without it, the
+spectator meshes and their clothing custom data are kept as ordinary objects.
 The road is drawn with the material of the spec's `VisualStyle` when it names one (`--visuals-style`,
 `[textured.<style>]` in `config/visuals.toml`; ACRMapGenerator writes the style of most of the road of the menu's kind:
 tarmac `tarmac_montecarlo`, `tarmac_alsace`, `tarmac_alsace_dark`, `tarmac_greece`; gravel `gravel_hard`

@@ -1118,7 +1118,7 @@ terrain.at = function (latlng) {
     dy = L_.lat[j] - L_.lat[h];
   const px = (latlng.lng - L_.lon[i]) * c,
     py = latlng.lat - L_.lat[i];
-  return { i, side: dx * py - dy * px > 0 ? "left" : "right" };
+  return { i, side: dx * py - dy * px > 0 ? "left" : "right", away: Math.hypot(px, py) * 111320 };
 };
 terrain.pointAt = (i) => [terrain.view.line.lon[i], terrain.view.line.lat[i]];
 // a run's side ("left", "right": the stage file's) as shown
@@ -1283,6 +1283,7 @@ terrain.remove = function (i) {
   terrain.change((runs) => runs.splice(i, 1), t("terrain.run.removed", { kind: ROADSIDE[r.kind].name }));
 };
 terrain.undoLast = async function () {
+  rally.settle(); // a turn still shown only is undone too
   const o = state.stage;
   const stack = o && terrain.undo[o.label];
   if (!stack || !stack.length) return setStatus(t("terrain.status.nothingToUndo"));
@@ -1345,7 +1346,7 @@ terrain.clear = function (kind) {
 
 // adding: the kind's button, then two clicks along the road (the first one's side of the road is the run's side)
 terrain.startAdd = function (kind, model = null) {
-  if (rally.has(kind)) return rally.startAdd(kind, null, model ? { model } : {});
+  if (rally.has(kind)) return rally.startAdd(kind, model ? { model } : null);
   if (planting.has(kind)) return planting.startAdd(kind, model);
   const btn = terrain.addButtons().find((b) => b.dataset.add === kind);
   if (btn && btn.classList.contains("disabled")) return setStatus(t("terrain.add.fetchFirst"));

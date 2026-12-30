@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Spain's CNIG data**: manually supplied PNOA-LiDAR third-coverage tiles and MDT50 cm third-coverage terrain, with MDT05 (5 m) as an explicit fallback where 50 cm sheets are unavailable. Route shows missing sheets and their CNIG search links. SIOSE AR and SIGPAC provide land cover and declared crops.
+- **Living spectators**: the game's animated and audible crowd, seasonal character sets, reactions, umbrellas and held props. It can be disabled if it affects performance; changing the setting requires reinstalling the stage.
+- **Spectator appearance and placement**: clothing and skin custom data for static spectators, natural irregular groups for generated and manual crowds, deterministic layouts, Shuffle, group sizing, cursor preview, Shift+wheel rotation and Ctrl+D duplication.
+
 ## [0.12.0] - 2026-12-24
 
 ### Added

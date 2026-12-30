@@ -14,7 +14,7 @@ from acr_map_generator.core.rally import GROUPS, KINDS, RallyConfig, RallyObject
 from acr_map_generator.core.stage import StageError
 from acr_map_generator.export import rally_objects as ro
 from acr_map_generator.export import rally_view
-from acr_map_generator.export.rally import Track, Where, place
+from acr_map_generator.export.rally import APART, GROUP, Track, Where, crowd, place
 
 HALF = 3.0
 
@@ -56,6 +56,9 @@ def test_the_table_is_written_read_back_and_dropped():
     cfg = rally.read(new)
     assert (cfg.max_spectators, cfg.seed, len(cfg.objects)) == (20, 1, 2)
     assert cfg.objects[0].heading == 271.0 and cfg.objects[1].line[1] == (1.2500001, 41.6)
+    assert cfg.living_crowd is True
+    disabled = rally.read(rally.set_text(new, {"living_crowd": False}))
+    assert disabled.living_crowd is False
     assert tomllib.loads(new)["route"] == {"surface": "Gravel"}
     assert "seed" not in tomllib.loads(new)["rally"]  # only what is not the default
     assert rally.read(rally.set_text(new, {"objects": []})).objects == []  # none is not "by the rules"
@@ -145,6 +148,32 @@ def test_all_build_safe_game_buildings_are_selectable_and_reach_stage_ir():
     assert objects is not None
     assert len(objects["instances"]) == 1
     assert objects["instances"][0]["template"] == ro.PREFIX + "house_SweVarBarnB"
+
+
+def test_living_crowd_requires_the_setting_and_at_least_one_spectator():
+    objects = [{"kind": "spectator", "at": (1.0, 2.0), "heading": 90.0}]
+    cfg = rally.read(rally.set_text("", {"enabled": True, "objects": objects}))
+    assert rally.living_crowd_on(cfg)
+    off = rally.read(rally.set_text("", {"enabled": True, "objects": objects, "living_crowd": False}))
+    assert not rally.living_crowd_on(off)
+    empty = rally.read(rally.set_text("", {"enabled": True, "objects": [], "living_crowd": True}))
+    assert not rally.living_crowd_on(empty)
+
+
+def test_spectators_get_varied_clothes_and_living_crowd_data():
+    people = [{"kind": "spectator", "xy": (150.0, 8.0), "heading": 180.0} for _ in range(12)]
+    first, _ = ro.build(people, road(), (0.0, 0.0), seed=73)
+    again, _ = ro.build(people, road(), (0.0, 0.0), seed=73)
+    other, _ = ro.build(people, road(), (0.0, 0.0), seed=74)
+    assert first is not None and again is not None and other is not None
+    instances = first["instances"]
+    assert all(len(i["custom_data"]) == 3 for i in instances)
+    assert all(isinstance(v, int) and 0 <= v <= 0xFFFFFFFF for i in instances for v in i["custom_data"])
+    assert all(0 <= i["crowd"]["who"] < 24 for i in instances)
+    assert all(0 <= i["crowd"]["clothes"] < len(ro.CLOTHES) and 0 <= i["crowd"]["skin"] < ro.SKINS for i in instances)
+    assert [i["custom_data"] for i in instances] == [i["custom_data"] for i in again["instances"]]
+    assert [i["crowd"] for i in instances] == [i["crowd"] for i in again["instances"]]
+    assert [i["crowd"] for i in instances] != [i["crowd"] for i in other["instances"]]
 
 
 def test_the_scenery_put_by_hand_stands_on_the_ground_and_an_arch_across_the_road():
@@ -485,6 +514,26 @@ def test_a_group_of_spectators_keeps_its_number():
     assert [o.get("group") for o in rally_view.clean(objs)] == [2, 2, None]
     with pytest.raises(StageError, match="cone in a group"):
         rally.set_text("", {"objects": [{"kind": "cone", **at, "group": 1}]})
+
+
+def test_a_group_does_not_stand_in_rows():
+    """No two too close, neither rows nor files, no two groups alike; the same again from the same seed."""
+    seen, beside, behind, near = set(), 0, 0, 0
+    for seed in range(200):
+        n = GROUP[0] + seed % (GROUP[1] - GROUP[0])
+        along, back = crowd(n, np.random.default_rng(seed))
+        assert len(along) == len(back) == n and back.min() == 0 and abs(along.min() + along.max()) < 1e-9
+        dx, dy = (np.abs(v[:, None] - v)[~np.eye(n, dtype=bool)] for v in (along, back))
+        d = np.hypot(dx, dy)
+        assert d.min() >= APART and np.ptp(along) < 14 and back.max() < 2.8
+        close = d < 1.3
+        near += close.sum()
+        beside += (dy[close] < 0.2 * d[close]).sum()
+        behind += (dx[close] < 0.2 * d[close]).sum()
+        seen.add(tuple(np.round(along, 3)))
+        assert np.array_equal(crowd(n, np.random.default_rng(seed))[0], along)
+    assert len(seen) == 200
+    assert beside / near < 0.3 and behind / near < 0.3
 
 
 def test_the_rules_put_spectators_in_groups():

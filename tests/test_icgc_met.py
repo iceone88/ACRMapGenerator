@@ -11,11 +11,11 @@ def test_catalonia_uses_its_own_lidar():
     assert registry.select("terrain", osona).info.id == "icgc_met"
     assert registry.country_at(2.23, 41.92) == "ES"
     assert stage_crs(2.23, 41.92, "ES") == "EPSG:25831"  # the ICGC's own grid: read without reprojecting
-    # in the envelope but outside Catalonia's border (Aragón, Castellón): Copernicus
+    # in the envelope but outside Catalonia's border: Spain's 5 m MDT05
     fraga = Area("a", "a", 0.33, 41.50, 0.37, 41.54, "EPSG:25831", 1.0)
     vinaros = Area("v", "v", 0.45, 40.45, 0.49, 40.49, "EPSG:25831", 1.0)
-    assert registry.select("terrain", fraga).info.id == "copernicus_dem30"
-    assert registry.select("terrain", vinaros).info.id == "copernicus_dem30"
+    assert registry.select("terrain", fraga).info.id == "es_ign_mdt05"
+    assert registry.select("terrain", vinaros).info.id == "es_ign_mdt05"
 
 
 def test_the_file_read_follows_the_grid():
