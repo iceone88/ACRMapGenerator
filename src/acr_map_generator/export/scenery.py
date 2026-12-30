@@ -1237,6 +1237,7 @@ def hand_cover(items: list[dict], edge: EdgeDistance, by_ref: bool = False) -> t
                       "yaw": round(float(yaw[i]), 4), "scale": round(float(scale[i]), 4)} for i in idx[:room]]  # fmt: skip
     return out, left
 
+
 def load_cover(stage: Stage) -> dict:
     try:
         return json.loads((stage.area.data_dir / "scenery" / "cover.json").read_text(encoding="utf-8"))
@@ -1723,6 +1724,7 @@ def _without_excluded_trees(stage: Stage, trees: list[dict]) -> tuple[list[dict]
     if not excluded.any():
         return trees, 0
     return [tree for tree, omit in zip(trees, excluded) if not omit], int(excluded.sum())
+
 
 def build_objects(stage: Stage, ground: Ground, cl: np.ndarray, hw, origin: tuple[float, float], s0: float, s1: float,
                   roadside=None, mesh=None, loose=None, road_mesh=None):  # fmt: skip
