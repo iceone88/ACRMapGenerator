@@ -112,4 +112,3 @@ def test_manual_planting_limit_is_10000():
     assert len(PlantingConfig(trees=[tree] * 10000).trees) == 10000
     with pytest.raises(ValueError):
         PlantingConfig(trees=[tree] * 10001)
-
