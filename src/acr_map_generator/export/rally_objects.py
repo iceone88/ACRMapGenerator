@@ -428,6 +428,8 @@ def _living(rng: np.random.Generator, clothes: int, skin: int) -> dict:
     out = {"who": int(rng.integers(24)), "clothes": clothes, "skin": skin}
     at = rng.random() - np.cumsum([share for _, share in HOLDS])
     return out | ({"holds": HOLDS[int(np.argmax(at < 0))][0]} if (at < 0).any() else {})
+
+
 # the game's tapes, by color: red and white stripes, and (its Stripes switch off) all red, all green
 TAPE_GAME = {
     None: PROPS + "SafetyNetting/M_NarrowTapes_Inst1",
