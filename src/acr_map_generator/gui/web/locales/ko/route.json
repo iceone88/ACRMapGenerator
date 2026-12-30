@@ -105,7 +105,7 @@
   "route.site.note": "LiDAR 포인트 클라우드가 완전하지 않습니다: {{points}}개 파일(50 cm 지형: {{terrain}}). 파일이 없는 곳에는 나무와 건물이 없습니다.",
   "route.site.must": "Fetch에는 직접 받은 50 cm 지형 파일이 도로 전체에 필요합니다({{terrain}}개). 완성된 스테이지에는 나무와 건물을 위한 LiDAR 포인트 클라우드도 필요합니다({{points}}개).",
   "route.site.coarse": "거친 지형: 도로 전체에 50 cm 지형이 없습니다({{terrain}}개). 나머지는 도로 모양에 너무 거친 5 m 지형을 사용합니다. LiDAR 포인트 클라우드: {{points}}개.",
-  "route.site.none": "이 지역의 50 cm 지형 시트는 아직 공개되지 않았습니다.",
+  "route.site.none": "일부 50 cm 지형 시트가 아직 프로젝트 폴더에 없습니다.",
   "route.site.useCoarse": "없는 곳은 5 m로 Fetch",
   "route.site.coarseAsk": "50 cm 파일이 없는 곳에 5 m 지형을 사용할까요?\n\n사이트에 50 cm 시트가 없을 때만 사용하세요. 한 셀이 도로보다 넓어 경사, 배수로, 둑이 누락되거나 부정확할 수 있습니다. 나중에 파일을 추가하면 Fetch가 사용합니다.",
   "route.site.wait": "Fetch하지 않음: {{stages}}의 50 cm 지형을 먼저 직접 다운로드하세요",

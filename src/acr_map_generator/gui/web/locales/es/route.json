@@ -105,7 +105,7 @@
   "route.site.note": "La nube de puntos LiDAR está incompleta: {{points}} archivos (terreno de 50 cm: {{terrain}}). Donde faltan archivos no habrá árboles ni edificios.",
   "route.site.must": "Fetch necesita archivos descargados a mano: terreno de 50 cm para toda la carretera ({{terrain}} archivos). Para completar el tramo también se necesita la nube LiDAR para árboles y edificios ({{points}} archivos).",
   "route.site.coarse": "Terreno poco preciso: no toda la carretera tiene cobertura de 50 cm ({{terrain}} archivos); el resto usa terreno de 5 m, demasiado grueso para la forma exacta de la carretera. Nube LiDAR: {{points}} archivos.",
-  "route.site.none": "Todavía no se ha publicado una hoja de terreno de 50 cm para esta zona.",
+  "route.site.none": "Faltan algunas hojas de terreno de 50 cm en la carpeta del proyecto.",
   "route.site.useCoarse": "Fetch con terreno de 5 m",
   "route.site.coarseAsk": "¿Usar terreno de 5 m donde la carretera no tiene archivo de 50 cm?\n\nHazlo solo donde el sitio no tenga una hoja de 50 cm. Una celda es más ancha que la carretera, por lo que pueden faltar o ser incorrectas las pendientes, cunetas y taludes. Cuando añadas los archivos, Fetch los usará.",
   "route.site.wait": "Sin Fetch: primero descarga a mano el terreno de 50 cm para {{stages}}",

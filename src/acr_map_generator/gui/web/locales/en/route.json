@@ -105,7 +105,7 @@
   "route.site.note": "The LiDAR point cloud is incomplete: {{points}} files (50 cm terrain: {{terrain}}). Missing files mean no trees or buildings there.",
   "route.site.must": "Fetch needs manually downloaded files here: 50 cm terrain for the whole road ({{terrain}} files). A finished stage also needs the LiDAR point cloud for trees and buildings ({{points}} files).",
   "route.site.coarse": "Coarse terrain: not all of the road has 50 cm coverage ({{terrain}} files); the rest uses 5 m terrain, too coarse for accurate road shape. LiDAR point cloud: {{points}} files.",
-  "route.site.none": "No 50 cm terrain sheet is published for this area yet.",
+  "route.site.none": "Some 50 cm terrain sheets are not in the project folder yet.",
   "route.site.useCoarse": "Fetch with 5 m terrain there",
   "route.site.coarseAsk": "Use 5 m terrain where the road has no 50 cm file?\n\nOnly do this where the site has no 50 cm sheet. A cell is wider than the road, so slopes, ditches and banks may be missing or wrong. When you add the files later, Fetch will use them.",
   "route.site.wait": "Not fetched: download the 50 cm terrain by hand first for {{stages}}",
