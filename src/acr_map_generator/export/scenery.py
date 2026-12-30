@@ -1741,7 +1741,8 @@ def build_objects(stage: Stage, ground: Ground, cl: np.ndarray, hw, origin: tupl
     classes = class_lookup(stage.area) if filled else None
     found = bool(trees or blds or any(cover_pts.get(k) for k in ("grass", "shrub", "stone")) or classes)
     by_hand = planted(stage)
-    if not found and not by_hand:
+    low_by_hand = planted_low(stage)
+    if not found and not by_hand and not low_by_hand:
         return None, {}, None
     if by_hand:  # on the ground as it is there; none beyond the terrain
         g = ground.sample(np.array([t["x"] for t in by_hand]), np.array([t["y"] for t in by_hand]))
@@ -1781,6 +1782,19 @@ def build_objects(stage: Stage, ground: Ground, cl: np.ndarray, hw, origin: tupl
         placed["fields"] = fields["fields"]
     placed["cover"] = {k: cover[k] for k in ("grass", "shrub", "stone")}
     placed["grass_zones"] = cover["zones"]
+    if low_by_hand:
+        on_ground = ground.sample(np.array([t["x"] for t in low_by_hand]), np.array([t["y"] for t in low_by_hand]))
+        items = [t for t, z in zip(low_by_hand, on_ground) if np.isfinite(z)]
+        by_hand_pieces, left = hand_cover(items, edge, by_ref)
+        for k, pieces in by_hand_pieces.items():
+            if pieces:
+                z = ground.sample(np.array([p["x"] for p in pieces]), np.array([p["y"] for p in pieces]))
+                placed["cover"][k] = placed["cover"].get(k, []) + [
+                    {**p, "ground": float(h)} for p, h in zip(pieces, z) if np.isfinite(h)
+                ]
+        for k, v in left.items():
+            placed["left_out"][f"by hand {k}"] = v
+    cover = {**cover, "gravel": [], **placed["cover"]}
     for k, v in cover["left_out"].items():
         placed["left_out"][f"ground cover {k}"] = v
     ox, oy = origin
@@ -1831,9 +1845,11 @@ def build_objects(stage: Stage, ground: Ground, cl: np.ndarray, hw, origin: tupl
                                         "rotation": yaw_quat(b["angle"]),
                                         "scale": [round(b["length"], 3), round(tall, 3), round(b["width"], 3)],
                                         "matrix": None}})  # fmt: skip
-    sink = {"grass": GRASS_SINK, "shrub": 0.1, "stone": None}
+    sink = {"grass": GRASS_SINK, "shrub": 0.1, "stone": None, "gravel": GRAVEL_SINK}
     stone_meshes = stones()
-    for kind in ("grass", "shrub", "stone"):
+    from .game_assets import STONES
+
+    for kind in ("grass", "shrub", "stone", "gravel"):
         cs = cover[kind]
         if not cs:
             continue
@@ -1842,12 +1858,10 @@ def build_objects(stage: Stage, ground: Ground, cl: np.ndarray, hw, origin: tupl
         zs = height_at(cx, cy, np.array([c["ground"] for c in cs]))
         quats = yaw_quats(np.array([c["yaw"] for c in cs]))
         flat = np.zeros(len(cs), bool)
-        if kind == "grass":  # on the ground as built, and square to it
-            flat = np.array([GROUND_COVER[c["mesh"]].top < FLAT_TOP for c in cs])
-            # a field's patch: over its own width
-            wide = {v[1]: FIELD_ROUND * max(GROUND_COVER[v[1]].hx, GROUND_COVER[v[1]].hy) for v in FIELDS.values()}
-            h = np.array([wide[c["mesh"]] * c["scale"] if c["mesh"] in wide else TILT_STEP for c in cs])
-            zs = built(cx, cy, zs)
+        if kind in ("grass", "gravel"):  # on the ground as built, and square to it
+            if kind == "grass":
+                flat = np.array([GROUND_COVER[c["mesh"]].top < FLAT_TOP for c in cs])
+            h, zs = TILT_STEP, built(cx, cy, zs)
             ge = (built(cx + h, cy, zs) - built(cx - h, cy, zs)) / (2 * h)
             gn = (built(cx, cy + h, zs) - built(cx, cy - h, zs)) / (2 * h)
             quats = _tilt(ge, gn, quats)
@@ -1857,6 +1871,8 @@ def build_objects(stage: Stage, ground: Ground, cl: np.ndarray, hw, origin: tupl
                 path, top = GROUND_COVER[c["mesh"]].path, GROUND_COVER[c["mesh"]].top
             elif kind == "shrub":
                 path, top = TREE_MESHES[c["mesh"]].path, TREE_MESHES[c["mesh"]].height
+            elif kind == "gravel":
+                path, top = STONES[c["mesh"]].path, STONES[c["mesh"]].top
             else:
                 st = stone_meshes[c["mesh"]]
                 path, top = st.path, st.top - st.z0
