@@ -1885,7 +1885,7 @@ terrain.drawScenery = function () {
   g.clearLayers();
   const v = terrain.sceneryView;
   const trees = terrain.sceneryVisibleTrees();
-  const nt = trees.length;
+  const nt = trees.filter(({ tree }) => !tree[4]).length;
   const nb = v && v.buildings ? v.buildings.length : 0;
   const on = !!(terrain.scenery && terrain.scenery.config && terrain.scenery.config.enabled);
   $("scenery-stats").textContent = nt + nb
@@ -1944,33 +1944,7 @@ const TREE_DOTS = { conifer: [TREES.tree_conifer.color, "#04262d"], broadleaf: [
 const treeDot = (kind) => (kind in TREE_DOTS ? kind : "other");
 // those the game has; the map shows the others too, as empty rings (left out for the road, a building or the distance:
 // builds/scenery_shown.py)
-terrain.treesIn = () => ((terrain.sceneryView && terrain.sceneryView.trees) || []).filter((x) => !x[4]);
-terrain.drawScenery = function () {
-  const g = terrain.sceneryLayer;
-  g.clearLayers();
-  const v = terrain.sceneryView;
-  const nt = terrain.treesIn().length;
-  const nb = v && v.buildings ? v.buildings.length : 0;
-  const on = !!(terrain.scenery && terrain.scenery.config && terrain.scenery.config.enabled);
-  $("scenery-stats").textContent = nt + nb
-    ? t("terrain.scenery.stats", { trees: t("terrain.scenery.trees.n", { count: nt }), buildings: t("terrain.scenery.buildings.n", { count: nb }) })
-    : on
-      ? t("terrain.scenery.notPlaced")
-      : "";
-  $("scenery-show-row").hidden = !$("scenery-stats").textContent;
-  if (v && v.trees.length + nb) {
-    for (const b of v.buildings)
-      L.polygon(b.map(ll), { renderer: sceneryCanvas, color: "#5d4037", weight: 1, fillColor: "#a1887f", fillOpacity: 0.7, interactive: false }).addTo(g);
-    for (const [lon, lat, h, kind, out] of [...v.trees.filter((x) => x[4]), ...terrain.treesIn()]) {
-      const [fillColor, color] = TREE_DOTS[treeDot(kind)];
-      L.circleMarker([lat, lon], { renderer: sceneryCanvas, radius: 3, color: out ? fillColor : color, weight: out ? 1.5 : 1, fillColor, fillOpacity: out ? 0.05 : 0.9 })
-        .bindTooltip(`${TREES[`tree_${kind}`]?.name || kind || t("terrain.scenery.tree")}${h != null ? ` · ${Math.round(h)} m` : ""}${out ? `<br>${t(`terrain.scenery.out.${out}`)}` : ""}`)
-        .addTo(g);
-    }
-  }
-  terrain.applyScenery();
-  queueMicrotask(() => boxes.legend()); // the legend's box (not inside a draw of its own)
-};
+terrain.treesIn = () => ((terrain.sceneryView && terrain.sceneryView.trees) || []).filter((x) => !x[4] && !sceneryTreeExcluded(x, (terrain.scenery && terrain.scenery.config && terrain.scenery.config.tree_exclusions) || []));
 // the box in the map's legend (boxes.js), or null when the last build placed none
 terrain.sceneryLegend = function () {
   const v = terrain.sceneryView;
