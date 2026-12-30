@@ -43,7 +43,7 @@ def test_accept_coarse_adds_a_5m_fallback_to_terrain_section():
 
     original = VALID + '\n[terrain]\ncrs = "EPSG:25830"\n'
     coarse = accept_coarse(original)
-    assert '[terrain]\ncoarse = true' in coarse
+    assert "[terrain]\ncoarse = true" in coarse
     assert accept_coarse(coarse) == coarse
     assert parse_stage(coarse).terrain.coarse is True
 
