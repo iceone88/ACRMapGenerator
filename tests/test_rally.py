@@ -150,6 +150,16 @@ def test_all_build_safe_game_buildings_are_selectable_and_reach_stage_ir():
     assert objects["instances"][0]["template"] == ro.PREFIX + "house_SweVarBarnB"
 
 
+def test_living_crowd_requires_the_setting_and_at_least_one_spectator():
+    objects = [{"kind": "spectator", "xy": (1.0, 2.0), "heading": 90.0}]
+    cfg = rally.read(rally.set_text("", {"objects": objects}))
+    assert rally.living_crowd_on(cfg)
+    off = rally.read(rally.set_text("", {"objects": objects, "living_crowd": False}))
+    assert not rally.living_crowd_on(off)
+    empty = rally.read(rally.set_text("", {"objects": [], "living_crowd": True}))
+    assert not rally.living_crowd_on(empty)
+
+
 def test_spectators_get_varied_clothes_and_living_crowd_data():
     people = [{"kind": "spectator", "xy": (150.0, 8.0), "heading": 180.0} for _ in range(12)]
     first, _ = ro.build(people, road(), (0.0, 0.0), seed=73)
