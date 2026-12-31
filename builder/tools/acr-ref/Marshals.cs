@@ -330,7 +330,7 @@ internal static class Marshals
         pkg.SetExportData(level, UnvEdit.Without(pkg.GetExportData(level), mappings, "Level", "Level", "WorldPartitionRuntimeCell"));
     }
 
-    internal static int Level(LegacyPackage pkg) => Enumerable.Range(0, pkg.ExportCount).Single(e => pkg.ExportClass(e) == "Level");
+    internal static int Level(LegacyPackage pkg) => Enumerable.Range(0, pkg.ExportCount).Single(e => pkg.ExportName(e) == "PersistentLevel" && pkg.ExportClass(e) == "Level");
 
     /// Empties the actors' entries in the level's actor list (null, as a deleted actor's), so the level never registers
     /// or starts them. Returns their classes.
