@@ -284,11 +284,17 @@ def name(o: dict) -> str:
     color = o.get("color") or next(iter(models[model]), None)
     return f"{o['kind']}_{model}" + (f"_{color}" if color else "")
 
+
 # --- the game's start arch, available as a hand-placed scenery object ---
 GANTRIES = PROPS + "Gantries/"
 ARCH_LOOKS = {
-    "acr": "Acr", "sweden": "Sweden", "sweden_crest": "SwedenTheCrest",
-    "wales": "Wales", "alsace": "Alsace", "monte_carlo": "MonteCarlo", "greece": "Greece",
+    "acr": "Acr",
+    "sweden": "Sweden",
+    "sweden_crest": "SwedenTheCrest",
+    "wales": "Wales",
+    "alsace": "Alsace",
+    "monte_carlo": "MonteCarlo",
+    "greece": "Greece",
 }
 ARCH_WIDTHS = (6, 7, 8, 9)  # m clear between the legs
 ARCH_LEG, ARCH_DEPTH, ARCH_LEG_H, ARCH_H = 1.0, 0.5, 4.0, 5.0
@@ -305,7 +311,9 @@ def _arches() -> dict[str, Piece]:
             out[f"arch_{look}_{width}"] = Piece(
                 f"{GANTRIES}SM_RallyGantry{width}m",
                 (-half, half, 0.0, ARCH_H, -ARCH_DEPTH / 2, ARCH_DEPTH / 2),
-                "rally_red", lod=ARCH_LOD, solid=("sMetalCar", BODY),
+                "rally_red",
+                lod=ARCH_LOD,
+                solid=("sMetalCar", BODY),
                 materials=(f"{GANTRIES}MI_RallyGantry{material}",),
                 shapes=tuple(("box", dims, (side * leg_x, ARCH_LEG_H / 2, 0.0)) for side in (-1, 1)),
             )
