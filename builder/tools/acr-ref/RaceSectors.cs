@@ -74,13 +74,6 @@ internal static class RaceSectors
     }
 
     /// Appends all newly copied actors to the level list in one operation.
-    internal static void AppendActors(LegacyPackage cell, int level, int[] must, List<int> add)
-    {
-        if (add.Count == 0) return;
-        cell.SetExportData(level, WithActors(cell, level, must, add));
-    }
-
-    /// The export's preload dependencies for its copy, with the copied exports' indices swapped in.
     static void CopyDeps(LegacyPackage cell, int from, int to, Dictionary<int, int> map)
     {
         var deps = cell.ExportDeps(from);
