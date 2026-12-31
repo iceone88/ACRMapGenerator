@@ -284,6 +284,60 @@ def name(o: dict) -> str:
     color = o.get("color") or next(iter(models[model]), None)
     return f"{o['kind']}_{model}" + (f"_{color}" if color else "")
 
+# --- the game's start arch, available as a hand-placed scenery object ---
+GANTRIES = PROPS + "Gantries/"
+ARCH_LOOKS = {
+    "acr": "Acr", "sweden": "Sweden", "sweden_crest": "SwedenTheCrest",
+    "wales": "Wales", "alsace": "Alsace", "monte_carlo": "MonteCarlo", "greece": "Greece",
+}
+ARCH_WIDTHS = (6, 7, 8, 9)  # m clear between the legs
+ARCH_LEG, ARCH_DEPTH, ARCH_LEG_H, ARCH_H = 1.0, 0.5, 4.0, 5.0
+ARCH_MARGIN, ARCH_SNAP, ARCH_SINK, ARCH_LOD = 0.5, 3.0, 1.5, 2
+
+
+def _arches() -> dict[str, Piece]:
+    """The game's own start gantries, with each regional material and supported width."""
+    out = {}
+    for look, material in ARCH_LOOKS.items():
+        for width in ARCH_WIDTHS:
+            half, leg_x = width / 2 + ARCH_LEG, width / 2 + ARCH_LEG / 2
+            dims = {"width": ARCH_LEG, "height": ARCH_LEG_H, "length": ARCH_DEPTH}
+            out[f"arch_{look}_{width}"] = Piece(
+                f"{GANTRIES}SM_RallyGantry{width}m",
+                (-half, half, 0.0, ARCH_H, -ARCH_DEPTH / 2, ARCH_DEPTH / 2),
+                "rally_red", lod=ARCH_LOD, solid=("sMetalCar", BODY),
+                materials=(f"{GANTRIES}MI_RallyGantry{material}",),
+                shapes=tuple(("box", dims, (side * leg_x, ARCH_LEG_H / 2, 0.0)) for side in (-1, 1)),
+            )
+    return out
+
+
+PIECES.update(_arches())
+
+
+def _arch_at(track: Track, xy: np.ndarray) -> tuple[np.ndarray, int, float]:
+    """Snap a nearby click to the road centre, choose a width, and stretch only beyond the widest mesh."""
+    metres, _, edge = track.locate(np.asarray(xy, float)[None])
+    m = float(metres[0])
+    hl, hr = float(np.interp(m, track.s, track.hl)), float(np.interp(m, track.s, track.hr))
+    needed = hl + hr + 2 * ARCH_MARGIN
+    width = next((w for w in ARCH_WIDTHS if w >= needed), ARCH_WIDTHS[-1])
+    point = np.asarray(xy, float)
+    if edge[0] < ARCH_SNAP:
+        centre = np.array([np.interp(m, track.s, track.cl[:, axis]) for axis in (0, 1)])
+        left = np.array([np.interp(m, track.s, track.left[:, axis]) for axis in (0, 1)])
+        point = centre + left * (hl - hr) / 2
+    return point, width, max(1.0, needed / width)
+
+
+def _arch_footing(stand, piece: Piece, at: np.ndarray, yaw: float, scale, height: float) -> float:
+    """Set both feet on the ground without sinking the beam excessively into the road."""
+    along = np.array([np.cos(yaw), np.sin(yaw)])
+    sx = scale[0] if scale else 1.0
+    feet_at = at + np.array([side * (piece.size[1] - ARCH_LEG / 2) * sx * along for side in (-1, 1)])
+    feet = np.asarray(stand(feet_at), float)
+    return float(np.clip(np.nanmin(np.r_[feet, height]), height - ARCH_SINK, height))
+
 
 BALE_FLIP = 1.13  # m up once upside down: what was 0.09 m in the ground is again
 
@@ -607,11 +661,11 @@ def build(objects: list[dict], track: Track, origin, livery: str = "spain", wint
     strips: dict[str, dict] = {}
     meshes: dict[str, tuple] = {}
 
-    def add(i: str, tpl: str, e: float, n: float, z: float, rot, **extra) -> None:
+    def add(i: str, tpl: str, e: float, n: float, z: float, rot, scale=None, **extra) -> None:
         instances.append({
             "id": f"rally_{i}", "template": PREFIX + tpl, "kind": "basic", "tag": None,
             "transform": {"position": [round(float(e - ox), 3), round(float(z), 3), round(float(oy - n), 3)],
-                          "rotation": rot, "scale": None, "matrix": None},
+                          "rotation": rot, "scale": scale, "matrix": None},
             **extra,
         })  # fmt: skip
 
@@ -626,6 +680,13 @@ def build(objects: list[dict], track: Track, origin, livery: str = "spain", wint
         name({"model": livery, **{k: v for k, v in o.items() if v}} if o["kind"] == "ambulance" else o)
         for _, o in points
     ]
+    scales: list[list[float] | None] = [None] * len(points)
+    for j, (_, o) in enumerate(points):
+        if o["kind"] == "arch":
+            xy[j], width, scale_x = _arch_at(track, xy[j])
+            names[j] = f"{names[j]}_{width}"
+            if scale_x > 1:
+                scales[j] = [round(scale_x, 4), 1.0, 1.0]
     if hard := [j for j, (_, o) in enumerate(points) if o["kind"] == "distance_sign"]:
         for j, stuck in zip(hard, soft(xy[hard])):
             names[j] += "" if stuck else FOOT
@@ -637,7 +698,7 @@ def build(objects: list[dict], track: Track, origin, livery: str = "spain", wint
     z, around, foot = np.split(stand(np.vstack([xy, about.reshape(-1, 2), p])), np.cumsum([len(xy), 4 * lie.sum()]))
     around, grade = around.reshape(4, -1), np.zeros((len(xy), 2))
     grade[lie] = ((around[[0, 2]] - around[[1, 3]]) / (2 * far[lie])).T.clip(-0.35, 0.35)
-    for (i, o), piece, (e, n), h, t, g in zip(points, names, xy, z, lie, grade):
+    for (i, o), piece, (e, n), h, t, g, scale in zip(points, names, xy, z, lie, grade, scales):
         kind = o["kind"]
         if kind == "spectator":
             person, pose = who[rng.integers(len(who))], POSES[rng.integers(len(POSES))]
@@ -658,7 +719,9 @@ def build(objects: list[dict], track: Track, origin, livery: str = "spain", wint
         used.add(piece)
         yaw = _turn(o["heading"], piece_of[piece].front)
         rot = _lying(yaw, *g) if t else yaw_quat(yaw)
-        add(f"{kind}_{i}", piece, e, n, h, rot)
+        if kind == "arch":
+            h = _arch_footing(stand, piece_of[piece], np.array([e, n]), yaw, scale, float(h))
+        add(f"{kind}_{i}", piece, e, n, h, rot, scale=scale)
         if kind == "ambulance":
             used.add(piece + "_lights")
             add(f"{kind}_{i}_lights", piece + "_lights", e, n, h, rot)
@@ -787,6 +850,17 @@ def _ribbon(*lines: np.ndarray, h: float = TAPE_H):
     return quad_mesh(np.vstack(ns), np.vstack(qs))
 
 
+def _join_meshes(*parts):
+    """Join independent preview meshes while keeping normals and triangle indices."""
+    positions, normals, triangles, offset = [], [], [], 0
+    for pos, nrm, tri in parts:
+        positions.append(pos)
+        normals.append(nrm)
+        triangles.append(tri + offset)
+        offset += len(pos)
+    return np.vstack(positions), np.vstack(normals), np.vstack(triangles)
+
+
 def _stand_in(key: str):
     """A preview's box for a piece the builder draws with the game's mesh."""
     kind = key.removeprefix(PREFIX)
@@ -798,6 +872,12 @@ def _stand_in(key: str):
         mesh, look = line_prop_mesh("crowd_barrier_line", BARRIER.seg)
         return (*mesh, look)
     p = PIECES.get(kind) or POLES[kind]
+    x0, x1, y0, y1, z0, z1 = p.size
+    if kind.startswith("arch_"):
+        left = box(x0, x0 + ARCH_LEG, 0.0, y1, z0, z1)
+        right = box(x1 - ARCH_LEG, x1, 0.0, y1, z0, z1)
+        beam = box(x0 + ARCH_LEG, x1 - ARCH_LEG, ARCH_LEG_H, y1, z0, z1, bottom=True)
+        return (*_join_meshes(left, right, beam), p.look)
     return (*box(*p.size), p.look)
 
 

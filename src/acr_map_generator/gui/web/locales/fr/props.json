@@ -320,5 +320,14 @@
   "props.picture.spectator_group": "Des spectateurs avec la rubalise devant eux, en un clic : leur nombre sur leur fiche, déplacés et tournés ensemble",
   "props.picture.tree_broadleaf": "Un arbre du pays de la spéciale, planté à la main : un clic pour un, maintenez le bouton et déplacez pour une rangée",
   "props.picture.tree_conifer": "Un conifère du pays de la spéciale, planté à la main : un clic pour un, maintenez le bouton et déplacez pour une rangée",
-  "props.picture.tree_shrub": "Un arbuste, planté à la main : un clic pour un, maintenez le bouton et déplacez pour une rangée. Solide à partir de 1,2 m de haut ; la voiture traverse un plus bas"
+  "props.picture.tree_shrub": "Un arbuste, planté à la main : un clic pour un, maintenez le bouton et déplacez pour une rangée. Solide à partir de 1,2 m de haut ; la voiture traverse un plus bas",
+  "props.kind.arch": "Arche de rally",
+  "props.kind.arch.plural": "Arches de rally",
+  "props.picture.arch": "Arche du jeu au-dessus de la route, comme au départ. Cliquez sur la route ; la largeur s'adapte et la finition régionale se choisit sur sa fiche.",
+  "props.group.scenery": "Objets et décor",
+  "props.group.scenery.title": "Placez manuellement l'arche de rallye du jeu au-dessus de la route. La largeur s'adapte à la route et la finition régionale se choisit sur sa fiche.",
+  "props.category.scenery": "Objets et décor",
+  "props.model.acr": "ACR",
+  "props.model.sweden_crest": "Suède (The Crest)",
+  "props.model.alsace": "Alsace"
 }

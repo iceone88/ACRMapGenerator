@@ -358,5 +358,14 @@
   "props.kind.tree_fig": "무화과나무",
   "props.kind.tree_fig.plural": "무화과나무",
   "props.kind.tree_smoketree": "연기나무",
-  "props.kind.tree_smoketree.plural": "연기나무"
+  "props.kind.tree_smoketree.plural": "연기나무",
+  "props.kind.arch": "랠리 아치",
+  "props.kind.arch.plural": "랠리 아치",
+  "props.picture.arch": "출발 지점처럼 도로 위에 놓이는 게임의 아치입니다. 도로를 클릭하면 폭이 도로에 맞춰지고, 지역별 외관은 카드에서 선택할 수 있습니다.",
+  "props.group.scenery": "오브젝트 및 배경",
+  "props.group.scenery.title": "게임의 랠리 아치를 도로 위에 직접 배치합니다. 폭은 도로에 맞춰지며 지역별 외관은 카드에서 선택합니다.",
+  "props.category.scenery": "오브젝트 및 배경",
+  "props.model.acr": "ACR",
+  "props.model.sweden_crest": "스웨덴 (The Crest)",
+  "props.model.alsace": "알자스"
 }

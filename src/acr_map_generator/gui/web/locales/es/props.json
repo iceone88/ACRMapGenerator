@@ -362,5 +362,14 @@
   "props.kind.tree_fig": "Higuera",
   "props.kind.tree_fig.plural": "Higueras",
   "props.kind.tree_smoketree": "Árbol de las pelucas",
-  "props.kind.tree_smoketree.plural": "Árboles de las pelucas"
+  "props.kind.tree_smoketree.plural": "Árboles de las pelucas",
+  "props.kind.arch": "Arco de rally",
+  "props.kind.arch.plural": "Arcos de rally",
+  "props.picture.arch": "Arco del juego sobre la carretera, como en la salida. Haz clic en la carretera; el ancho se adapta y el acabado regional se elige en su tarjeta.",
+  "props.group.scenery": "Objetos y escenario",
+  "props.group.scenery.title": "Coloca manualmente el arco de rally del juego sobre la carretera. El ancho se adapta a la vía y el acabado regional se elige en su tarjeta.",
+  "props.category.scenery": "Objetos y escenario",
+  "props.model.acr": "ACR",
+  "props.model.sweden_crest": "Suecia (The Crest)",
+  "props.model.alsace": "Alsacia"
 }

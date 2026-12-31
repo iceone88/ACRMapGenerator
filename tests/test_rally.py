@@ -85,7 +85,26 @@ def test_every_kind_has_a_group_and_a_piece():
     assert sorted(k for g in GROUPS.values() for k in g) == sorted(KINDS)
     several = {f"{k}_{m}_{c}" for k, v in rally.MODELS.items() for m, cs in v.items() for c in cs if cs}
     several |= {f"ambulance_{m}" for m in rally.MODELS["ambulance"]}
+    several |= {f"arch_{look}_{width}" for look in rally.MODELS["arch"] for width in ro.ARCH_WIDTHS}
     assert set(KINDS) - {"tape", "spectator"} - set(rally.MODELS) | several == set(ro.PIECES)
+
+
+def test_arch_uses_the_selected_regional_mesh_and_fits_the_road():
+    track = road(500.0)
+    objects = [{"kind": "arch", "xy": (100.0, 0.0), "heading": 270.0, "model": "alsace"}]
+    block, previews = ro.build(objects, track, (0.0, 0.0))
+    assert block is not None
+    key = "acrmg_rally_arch_alsace_7"
+    template = block["templates"][key]
+    render = template["acr_render"]
+    assert render["mesh"] == "/Game/Props/RallyProps/Gantries/SM_RallyGantry7m"
+    assert render["materials"] == ["/Game/Props/RallyProps/Gantries/MI_RallyGantryAlsace"]
+    assert len(template["bodies"][0]["shapes"]) == 2  # only the two legs are solid
+    assert block["instances"][0]["template"] == key
+    assert block["instances"][0]["transform"]["scale"] is None
+    positions, normals, triangles, material = previews[key]
+    assert len(positions) > 0 and len(normals) == len(positions) and len(triangles) > 0
+    assert material == "rally_red"
 
 
 def test_each_drive_has_the_signs_points_vehicles_course_marking_and_chicanes_of_its_own():
@@ -102,6 +121,7 @@ def test_each_drive_has_the_signs_points_vehicles_course_marking_and_chicanes_of
         "crew_van",
         "recovery_tractor",
         "spectator",
+        "arch",
     }
     assert not set(rally.GROUPED) & set(rally.DRIVE_KINDS)  # a group of spectators and its tape: shared
 
@@ -136,6 +156,7 @@ def test_nothing_by_the_rules_stands_on_the_road():
     assert across and np.ptp(np.asarray(across[0]["line"])[:, 0]) > 5
     assert any(abs(o["xy"][0] - 2000) < 8 for o in of(objs, "no_public"))
     assert not of(objs, *(k for g in rally.BY_HAND for k in GROUPS[g]))  # what is placed by hand only
+    assert rally.BY_HAND[-1] == "scenery" and "arch" in rally.HAND_KINDS
 
 
 def test_a_sign_stands_before_a_crowd_barrier_set_further_out():

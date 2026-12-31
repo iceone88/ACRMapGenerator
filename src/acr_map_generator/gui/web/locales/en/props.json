@@ -362,5 +362,14 @@
   "props.kind.tree_fig": "Fig tree",
   "props.kind.tree_fig.plural": "Fig trees",
   "props.kind.tree_smoketree": "Smoke tree",
-  "props.kind.tree_smoketree.plural": "Smoke trees"
+  "props.kind.tree_smoketree.plural": "Smoke trees",
+  "props.kind.arch": "Rally arch",
+  "props.kind.arch.plural": "Rally arches",
+  "props.picture.arch": "The game's arch over the road, as at the start: click on the road. Its width follows the road's; its look is on its card. The legs are solid",
+  "props.group.scenery": "Objects and scenery",
+  "props.group.scenery.title": "By hand: place the game's rally arch across the road. Its width follows the road and its regional look is chosen on its card.",
+  "props.category.scenery": "Objects and scenery",
+  "props.model.acr": "ACR",
+  "props.model.sweden_crest": "Sweden (The Crest)",
+  "props.model.alsace": "Alsace"
 }
