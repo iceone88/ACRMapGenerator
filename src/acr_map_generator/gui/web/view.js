@@ -84,6 +84,7 @@ const PROP_SETS = [
   { id: "chicane", cat: "chicane", name: "Chicane", how: "point" },
   { id: "vehicles", cat: "vehicles", name: "Vehicles", how: "point" },
   { id: "spectators", cat: "spectators", name: "Spectators", how: "point" },
+  { id: "scenery", cat: "scenery", name: "Objects and scenery", how: "point" },
   { id: "trees", cat: "trees", name: "Trees and shrubs", how: "plant" },
 ];
 for (const set of PROP_SETS.filter((s) => s.cat)) {
@@ -110,6 +111,7 @@ const SIGN_ART = {
 // the map's tools in three groups: what shows (view), what is edited (one mode at a time), and tools. Icons with
 // their key in the corner; the title says what each does.
 const ICONS = {
+  arch: '<path d="M3 19V4h16v15M6 19V8h10v11" />',
   route: '<path d="M3 15c4 0 4-10 8-10s4 10 6 10" />',
   marks: '<path d="M10 17s-5-5-5-8.5a5 5 0 0 1 10 0C15 12 10 17 10 17z" /><circle cx="10" cy="8.5" r="1.6" />',
   editMarks:

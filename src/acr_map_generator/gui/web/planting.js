@@ -1,4 +1,4 @@
-// Props' trees and shrubs planted by hand ([planting] in the stage file; core/planting.py): with its tool a click plants one, and
+// Props' trees, bushes and patches planted by hand ([planting] in the stage file; core/planting.py): with its tool a click plants one, and
 // the button held down and moved plants a row of them, one every few metres; the right button moves the map. One planted is dragged to move it, its card
 // changes its kind and height, right-click removes it. The trees found in the LiDAR (terrain.js drawScenery) are not
 // changed here. Each change goes into the stage's Terrain draft (set_planting); Ctrl+Z undoes it (terrain.undo).
@@ -8,17 +8,29 @@
 const planting = {
   label: null, // the stage whose trees `trees` are
   trees: [], // [{at: [lon, lat], kind, height}]
-  most: 5000,
+  most: 10000,
+  catalog: { tree_models: {}, cover_models: [], shrub_models: [], stone_models: [], gravel_models: [] },
   layer: L.layerGroup(),
   drawn: null, // the bounds drawn: a stage can have thousands
   adding: null, // {kind, stroke: [trees], dots} with the tool on
   hl: null, // the tree picked: its index
-  height: { broadleaf: 10, conifer: 14, shrub: 1.5 }, // m, the next ones' (the tool's card)
-  gap: { broadleaf: 6, conifer: 6, shrub: 1.5 }, // m between two of a row
+  height: {}, // kind -> m, the next ones' (the tool's card); else TREES' size
+  gap: {}, // kind -> m between two of a row; else TREES' gap
   queue: Promise.resolve(),
 };
 const TREE_FAR = 240; // m from the road: the terrain reaches 250
 planting.has = (kind) => kind in TREES;
+const treeOf = (kind) => TREES[`tree_${kind}`];
+const heightFor = (kind) => planting.height[kind] ?? treeOf(kind).size[2];
+const gapFor = (kind) => planting.gap[kind] ?? treeOf(kind).gap;
+planting.modelsFor = function (kind) {
+  const catalog = planting.catalog || {};
+  if (kind in (catalog.tree_models || {})) return catalog.tree_models[kind];
+  if (kind === "bush") return catalog.shrub_models || [];
+  if (kind === "gravel") return catalog.gravel_models || [];
+  if (kind === "stones") return catalog.stone_models || [];
+  return catalog.cover_models || [];
+};
 planting.here = () => state.stepNo === STEP.props && terrain.view && terrain.view.built && terrain.show !== "3d";
 planting.count = () => (state.stage && planting.label === state.stage.label ? planting.trees.length : 0);
 
@@ -26,7 +38,17 @@ planting.load = async function (o) {
   if (planting.label !== o.label) Object.assign(planting, { label: o.label, trees: [], hl: null });
   const d = await api("planting", o.label).catch(() => null); // no stage file yet: none
   if (planting.label !== o.label || !d) return planting.draw();
-  Object.assign(planting, { trees: d.trees, most: d.most });
+  Object.assign(planting, {
+    trees: d.trees,
+    most: d.most,
+    catalog: {
+      tree_models: d.tree_models || {},
+      cover_models: d.cover_models || [],
+      shrub_models: d.shrub_models || [],
+      stone_models: d.stone_models || [],
+      gravel_models: d.gravel_models || [],
+    },
+  });
   planting.draw();
   boxes.legend();
 };
@@ -66,22 +88,15 @@ planting.remove = function (i) {
 };
 
 // --- the map: shown with the trees and buildings' box, in every step that has it; changed in Props ---
-// a tree a dot, a shrub a square standing on its corner
-const PlantedDiamond = L.CircleMarker.extend({
-  _updatePath() {
-    const { x, y } = this._point;
-    const r = this._radius * 1.25; // as large to the eye as a dot
-    this._renderer._setPath(this, this._empty() ? "M0 0" : `M${x} ${y - r}L${x + r} ${y}L${x} ${y + r}L${x - r} ${y}Z`);
-  },
-});
-planting.dot = function ({ at, kind }, picked = false) {
-  const { color } = TREES[`tree_${kind}`];
-  return new (kind === "shrub" ? PlantedDiamond : L.CircleMarker)([at[1], at[0]], {
-    radius: picked ? 6 : 4.5, // a little more than those found in the LiDAR
+planting.dot = function ({ at, kind, height }, picked = false) {
+  const { color, patch } = treeOf(kind);
+  // a patch: its own width on the map; the rest a dot
+  return (patch ? L.circle : L.circleMarker)([at[1], at[0]], {
+    radius: patch ? height / 2 : picked ? 6 : 4.5, // a little more than those found in the LiDAR
     color: picked ? "#ffd400" : "#fff",
     weight: picked ? 3 : 1,
     fillColor: color,
-    fillOpacity: 0.9,
+    fillOpacity: patch ? 0.6 : 0.9,
     interactive: planting.here() && !planting.adding,
     bubblingMouseEvents: false,
   });
@@ -101,7 +116,7 @@ planting.draw = function () {
     if (span && !variants.insideAt(L_, tree.at[0], tree.at[1])) mk.setStyle({ opacity: 0.3, fillOpacity: 0.3 });
     if (!mk.options.interactive) return;
     const { name } = TREES[`tree_${tree.kind}`];
-    mk.bindTooltip(`${name} · ${tree.kind === "shrub" ? tree.height : Math.round(tree.height)} m<br><span class="muted">${t("props.map.tree")}</span>`, { sticky: true });
+    mk.bindTooltip(`${name}${tree.mesh ? ` · ${tree.mesh}` : ""} · ${Math.round(tree.height)} m<br><span class="muted">${t("props.map.tree")}</span>`, { sticky: true });
     mk.on("contextmenu", (e) => {
       L.DomEvent.preventDefault(e.originalEvent);
       planting.remove(i);
@@ -145,17 +160,15 @@ planting.unpick = function () {
 // the card of the tree picked, where one is (its index may be another's after a change)
 planting.closeCard = () => planting.hl !== null && rally.closeCard();
 const treeHeight = (h, kind) => {
-  const [low, high] = TREES[`tree_${kind}`].high;
-  return Math.min(high, Math.max(low, Math.round(h * 10) / 10));
+  const [least, most] = treeOf(kind).size;
+  return Math.min(most, Math.max(least, Math.round(h * 10) / 10));
 };
 planting.card = function () {
   const tool = planting.adding;
   const tree = tool ? null : planting.trees[planting.hl];
   const kind = tool ? tool.kind : tree.kind;
-  const [low, top] = TREES[`tree_${kind}`].high;
-  const step = kind === "shrub" ? 0.1 : 1;
   const num = (value, min, max, title, set) => {
-    const f = el("input", { type: "number", min, max, step, value, title });
+    const f = el("input", { type: "number", min, max, step: 0.5, value, title });
     f.onchange = () => {
       f.value = Math.min(max, Math.max(min, +f.value || value));
       set(+f.value);
@@ -163,13 +176,31 @@ planting.card = function () {
     return f;
   };
   const rows = [];
-  const high = num(tool ? planting.height[kind] : tree.height, low, top, t(kind === "shrub" ? "props.shrub.height.title" : "props.tree.height.title", { min: low, max: top }), (h) => {
+  const { size, patch } = treeOf(kind);
+  const label = patch ? "props.tree.size" : "props.tree.height";
+  const high = num(tool ? heightFor(kind) : tree.height, size[0], size[1], t(patch ? "props.tree.size.title" : "props.tree.height.title"), (h) => {
     planting.height[kind] = h;
     if (!tool) planting.change((a) => (a[planting.hl].height = treeHeight(h, kind)), t("props.tree.did.height", { m: h }));
   });
-  rows.push(el("label", { className: "row tight" }, t("props.tree.height"), " ", high, " m"));
+  rows.push(el("label", { className: "row tight" }, t(label), " ", high, " m"));
+  const models = planting.modelsFor(kind);
+  const modelPick = el("select", {},
+    el("option", { value: "", textContent: "Auto / game default" }),
+    ...models.map((model) => el("option", { value: model, textContent: model }))
+  );
+  modelPick.value = (tool ? tool.mesh : tree.mesh) || "";
+  modelPick.onchange = () => {
+    const mesh = modelPick.value || null;
+    if (tool) {
+      tool.mesh = mesh;
+      return;
+    }
+    planting.change((a) => mesh ? (a[planting.hl].mesh = mesh) : delete a[planting.hl].mesh,
+      t("props.did.model", { name: mesh || treeOf(kind).name }));
+  };
+  rows.push(el("label", { className: "row tight" }, "Game mesh", " ", modelPick));
   if (tool) {
-    rows.push(el("label", { className: "row tight" }, t("props.tree.gap"), " ", num(planting.gap[kind], kind === "shrub" ? 0.5 : 2, 50, t("props.tree.gap.title", { min: kind === "shrub" ? 0.5 : 2 }), (m) => (planting.gap[kind] = m)), " m"));
+    rows.push(el("label", { className: "row tight" }, t("props.tree.gap"), " ", num(gapFor(kind), 0.5, 50, t("props.tree.gap.title"), (m) => (planting.gap[kind] = m)), " m"));
     const all = el("button", { textContent: t("props.tree.clear"), disabled: !planting.trees.length });
     all.onclick = () => {
       if (!confirm(t("props.tree.clear.confirm", { count: planting.trees.length }))) return;
@@ -178,30 +209,35 @@ planting.card = function () {
     };
     rows.push(el("div", { className: "row tight" }, all));
   } else {
-    const kinds = el("div", { className: "row tight" });
-    for (const [k, d] of Object.entries(TREES)) {
-      const b = el("button", { textContent: d.name, disabled: d.kind === kind });
-      b.onclick = () => {
-        const { height } = tree; // as high as it was where the new kind can be, else that kind's usual
-        const fits = height >= d.high[0] && height <= d.high[1];
-        planting.change((a) => Object.assign(a[planting.hl], { kind: d.kind, height: fits ? height : planting.height[d.kind] }), t("props.did.model", { name: d.name }));
-        planting.card();
-      };
-      kinds.append(b);
-    }
+    const pick = el("select", {}, ...Object.values(TREES).map((d) => el("option", { value: d.kind, textContent: d.name, selected: d.kind === kind })));
+    pick.onchange = () => {
+      const to = pick.value;
+      // A different vegetation kind must not retain a mesh from the previous kind.
+      const keep = !treeOf(to).patch === !patch;
+      planting.change((a) => {
+        a[planting.hl].kind = to;
+        a[planting.hl].height = treeHeight(keep ? a[planting.hl].height : treeOf(to).size[2], to);
+        delete a[planting.hl].mesh;
+      }, t("props.did.model", { name: treeOf(to).name }));
+      planting.card();
+    };
+    const kinds = el("div", { className: "row tight" }, pick);
     const del = el("button", { textContent: t("props.card.remove") });
     del.onclick = () => planting.remove(planting.hl);
     rows.unshift(kinds);
     rows.push(el("div", { className: "row tight" }, del));
   }
+  const close = el("button", { className: "close", textContent: "×", title: t("props.card.close") });
+  close.onclick = () => (tool ? terrain.cancelAdd() : rally.closeCard());
   const { name, color } = TREES[`tree_${kind}`];
-  rally.showCard(name, color, rows);
+  rally.box.replaceChildren(el("div", { className: "rally-card-head" }, el("i", { style: `background:${color}` }), el("b", { textContent: name }), close), ...rows);
+  rally.box.hidden = false;
 };
 
 // --- planting: the kind stays picked; Esc ends. The left button plants, so the right one moves the map while the tool is on ---
-planting.startAdd = function (kind) {
+planting.startAdd = function (kind, mesh = null) {
   if (!terrain.view || !terrain.view.built) return setStatus(t("props.status.fetchFirst"));
-  if (planting.adding && planting.adding.kind === TREES[kind].kind) return terrain.cancelAdd();
+  if (planting.adding && planting.adding.kind === TREES[kind].kind && planting.adding.mesh === mesh) return terrain.cancelAdd();
   terrain.cancelAdd(true);
   terrain.gap.close();
   rally.closeCard();
@@ -210,7 +246,7 @@ planting.startAdd = function (kind) {
     saveView();
     boxes.apply("scenery");
   }
-  planting.adding = { kind: TREES[kind].kind, stroke: null, dots: [] };
+  planting.adding = { kind: TREES[kind].kind, mesh, stroke: null, dots: [] };
   terrain.addButtons().forEach((b) => b.classList.toggle("active", b.dataset.add === kind));
   map.getContainer().style.cursor = "crosshair";
   map.getContainer().classList.add("planting"); // nothing else on the map takes the mouse (style.css)
@@ -222,24 +258,17 @@ planting.startAdd = function (kind) {
   planting.card();
   setStatus(t("props.tree.status", { name: TREES[kind].name }));
 };
-// the stroke taken on to here: one every gap, those between two places of a quick mouse too
+// one more of the stroke, unless the last is nearer than the gap
 planting.drop = function (latlng) {
-  const { stroke, kind } = planting.adding;
-  const gap = planting.gap[kind];
-  if (!stroke.length) return planting.add(latlng);
-  const [lng, lat] = stroke[stroke.length - 1].at;
-  const far = map.distance(latlng, [lat, lng]);
-  for (let m = gap; m <= far; m += gap)
-    if (planting.add(L.latLng(lat + ((latlng.lat - lat) * m) / far, lng + ((latlng.lng - lng) * m) / far)) === false) return;
-};
-planting.add = function (latlng) {
   const a = planting.adding;
-  if (terrain.at(latlng).away > TREE_FAR) {
-    setStatus(t("props.status.tooFar"));
-    return false;
-  }
+  const last = a.stroke[a.stroke.length - 1];
+  if (last && map.distance(latlng, [last.at[1], last.at[0]]) < gapFor(a.kind)) return;
+  const L_ = terrain.view.line;
+  const { i } = terrain.at(latlng);
+  if (map.distance(latlng, [L_.lat[i], L_.lon[i]]) > TREE_FAR) return setStatus(t("props.status.tooFar"));
   // no two the same height
-  const tree = { at: [latlng.lng, latlng.lat], kind: a.kind, height: treeHeight(planting.height[a.kind] * (0.85 + Math.random() * 0.3), a.kind) };
+  const vary = treeOf(a.kind).patch ? 1 : 0.85 + Math.random() * 0.3;
+  const tree = { at: [latlng.lng, latlng.lat], kind: a.kind, height: treeHeight(heightFor(a.kind) * vary, a.kind), ...(a.mesh ? { mesh: a.mesh } : {}) };
   a.stroke.push(tree);
   a.dots.push(planting.dot(tree).addTo(map));
 };
@@ -273,7 +302,6 @@ planting.move = (e) => planting.adding.stroke && planting.drop(e.latlng);
 planting.up = function (e) {
   const a = planting.adding;
   if (!a || !a.stroke || e.button !== 0) return;
-  if (map.getContainer().contains(e.target)) planting.drop(map.mouseEventToLatLng(e)); // up to where it is let go
   const { stroke } = a;
   for (const d of a.dots) map.removeLayer(d);
   Object.assign(a, { stroke: null, dots: [] });

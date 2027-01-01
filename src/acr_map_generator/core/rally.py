@@ -27,7 +27,7 @@ Kind = Literal[
     "ambulance", "intervention_car", "service_car",
     "parked_car", "crew_van", "recovery_tractor",
     "bale_left", "bale_right", "chevron_left", "chevron_right", "cone",
-    "spectator",
+    "spectator", "arch",
 ]  # fmt: skip
 GROUPS: dict[str, tuple[str, ...]] = {
     # the control signs, and the canopy tent near the STOP that comes with them
@@ -63,6 +63,7 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "straw_bale_standing",
     ),
     "public": ("spectator",),
+    "scenery": ("arch",),  # shared objects, placed by hand only
 }
 # with variants ([[variants]]), the groups each drive has of its own: the full stage's in `objects`, a variant's in its
 # [[variants]] rally, placed in 3 · Props with that drive chosen and seen only when it is driven. The other groups
@@ -70,11 +71,12 @@ GROUPS: dict[str, tuple[str, ...]] = {
 # places a chicane: a variant's are the full stage's copied to it (3 · Props, Copy), turned round for a reversed one
 DRIVE_GROUPS = ("signs", "points", "vehicles", "course", "chicane")
 DRIVE_KINDS: tuple[str, ...] = tuple(k for g in DRIVE_GROUPS for k in GROUPS[g])
-BY_HAND = ("chicane", "crowd_barriers", "parked")  # groups with no rule
+BY_HAND = ("chicane", "crowd_barriers", "parked", "scenery")  # groups with no rule
 HAND_KINDS = (
     "jump_measure",
     "corner_cut",
     "service_car",
+    "arch",
 )  # kinds with no rule in a group that has them: placing it keeps these
 # what a new variant gets a copy of when it is made, its own from then on (session.set_variants): they stand on the
 # inside of a bend, and face no way, so they go as they are to a reversed one too
@@ -98,6 +100,7 @@ MODELS: dict[str, dict[str, tuple[str, ...]]] = {
     "junction_arrow": {v: ("orange", "yellow") for v in ("left", "right", "straight")},  # as the drivers see it
     "distance_sign": {v: ("white", "yellow") for v in ("50", "100", "150", "200")},
     "jump_measure": {v: ("white",) for v in ("5", "10", "15", "20", "25", "30", "40", "50", "60")},
+    "arch": {v: () for v in ("acr", "sweden", "sweden_crest", "wales", "alsace", "monte_carlo", "greece")},
 }
 # the countries whose ambulance the game has, and the nearest in looks for others
 OWN_LIVERY = {

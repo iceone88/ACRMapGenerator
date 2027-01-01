@@ -804,13 +804,14 @@ rally.nextLook = function () {
   if (a.kind === GROUP_KIND) a.seed = rally.newSeed();
   if (models) {
     const model = a.model || any(Object.keys(models));
-    a.next = { model, color: a.color || any(models[model]) };
+    a.next = { model };
+    if (models[model].length) a.next.color = a.color || any(models[model]);
   }
 };
 // what a click there puts: one object, or a group's; there: terrain.at of it
 rally.nextAt = function (latlng, there) {
   const a = rally.adding;
-  const at = [latlng.lng, latlng.lat];
+  const at = a.kind === "arch" ? [terrain.view.line.lon[there.i], terrain.view.line.lat[there.i]] : [latlng.lng, latlng.lat];
   const group = a.kind === GROUP_KIND;
   const heading = groupTurn(rally.facing(group ? "spectator" : a.kind, latlng, there) + a.turn);
   if (!group) return [{ kind: a.kind, at, heading, ...a.next }];

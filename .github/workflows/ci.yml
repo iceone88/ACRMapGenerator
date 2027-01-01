@@ -4,7 +4,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, v0.14.0-test]
   pull_request:
   workflow_dispatch:
 
@@ -36,3 +36,68 @@ jobs:
 
       - name: Test
         run: uv run pytest -q
+
+  builder:
+    name: Builder build and tests
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: builder
+    env:
+      CARGO_TERM_COLOR: always
+      DOTNET_NOLOGO: 1
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install Rust (stable)
+        run: rustup toolchain install stable --profile minimal
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            builder/tools/acr-mappings
+            builder/tools/stage-validate
+
+      - name: VERSION matches CHANGELOG.md
+        shell: pwsh
+        run: |
+          $v = (Get-Content VERSION -Raw).Trim()
+          if ((Get-Content CHANGELOG.md -Raw) -notmatch "(?m)^## \[$([regex]::Escape($v))\]") { throw "CHANGELOG.md has no '## [$v]' section" }
+
+      - name: Bootstrap third_party (pinned clones + patches)
+        shell: pwsh
+        run: ./scripts/bootstrap.ps1
+
+      - name: Build acr-ref
+        run: dotnet build tools/acr-ref/AcrRef.csproj -c Release
+
+      - name: Build acr-additive
+        run: dotnet build tools/acr-additive/AcrAdditive.csproj -c Release
+
+      - name: Build dr2-extract
+        shell: pwsh
+        run: ./scripts/build.ps1
+
+      - name: Build launcher
+        run: dotnet build tools/launcher/AcrExtraStages.csproj -c Release
+
+      - name: acr-mappings (test, build)
+        shell: pwsh
+        run: |
+          cargo test --locked --manifest-path tools/acr-mappings/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { throw 'cargo test (acr-mappings) failed' }
+          cargo build --release --locked --manifest-path tools/acr-mappings/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { throw 'cargo build (acr-mappings) failed' }
+
+      - name: stage-validate (test, build)
+        shell: pwsh
+        run: |
+          cargo test --locked --manifest-path tools/stage-validate/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { throw 'cargo test (stage-validate) failed' }
+          cargo build --release --locked --manifest-path tools/stage-validate/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { throw 'cargo build (stage-validate) failed' }

@@ -30,7 +30,8 @@ internal static class ReplayCameras
     const double OverRoadM = 2, OverGroundM = 1.5;   // the lens: this high over the road, and over the ground it stands on
     const double StepM = 3;           // ground further than this above or below the road: no camera there
     const double CarM = 0.75;         // the point of the car it looks at, over the road (the game's cameras: 0.5 to 0.85)
-    const double FrameM = 8;          // m of the scene across the picture at the car, which the zoom keeps (the game's: 7 to 10)
+    const double FrameM = 8;          // m across the picture at the car: the unchanged default
+    const double MaxFrameM = 20;     // widest per-camera frame offered by 5 · Cameras
     const double SensorMm = 23.76;    // the filmback's width: FieldOfView = 2 atan(SensorMm / 2 / focal length)
     const double MinMm = 24, MaxMm = 260;   // focal lengths (the game's, but for a few)
     const double NearM = 8;           // m of road before and after the camera where the zoom rests: the car is passing
@@ -41,7 +42,7 @@ internal static class ReplayCameras
 
     /// A camera: the stretch of the road it is in use on and the point it stands at (cm along the line), its lens, the side
     /// (1: right) and how high over the ground it is (cm; null: not known, or no level ground there).
-    readonly record struct Cam(double From, double To, double S, V3 At, int Side, double? Over);
+    readonly record struct Cam(double From, double To, double S, V3 At, int Side, double? Over, double FrameWidthM = FrameM);
 
     /// Puts the cell's cameras along the road. line: the road's centre (UE cm); edges: its edges; outRoot: where the collision
     /// is written; toSpline: cm along line -> cm along the CenterSpline written.
@@ -65,6 +66,7 @@ internal static class ReplayCameras
             {
                 ["name"] = cell.ExportName(e), ["from_m"] = toSpline(c.From) / 100, ["at_m"] = c.S / 100, ["side"] = c.Side > 0 ? "right" : "left",
                 ["location"] = new JsonArray(c.At.X, c.At.Y, c.At.Z), ["over_ground_m"] = c.Over / 100,
+                ["frame_width_m"] = c.FrameWidthM,
             });
         }
         // left over: at the last camera's place, after the road's end
@@ -96,8 +98,14 @@ internal static class ReplayCameras
         var from = cameras.Select(c => c!["from_m"]!.GetValue<double>()).ToList();
         if (from[0] != 0 || from.Zip(from.Skip(1)).Any(p => p.First >= p.Second) || from[^1] >= ir.TotalM)
             throw new InvalidDataException($"{path}: the cameras' from_m are to start at 0 and go up to the end of the road");
-        return [.. cameras.Select((c, i) => new Cam(Cm(from[i]), i + 1 < from.Count ? Cm(from[i + 1]) : line.Length, Cm(c!["at_m"]!.GetValue<double>()),
-                                                    pl.ToUe([.. c["position"]!.AsArray().Select(v => v!.GetValue<double>())]), c["side"]!.GetValue<string>() == "right" ? 1 : -1, null))];
+        return [.. cameras.Select((c, i) =>
+        {
+            double width = c!["frame_width_m"]?.GetValue<double>() ?? FrameM;
+            if (width < FrameM || width > MaxFrameM)
+                throw new InvalidDataException(path + ": camera " + (i + 1) + " frame_width_m " + width + " is outside " + FrameM + " to " + MaxFrameM + " m");
+            return new Cam(Cm(from[i]), i + 1 < from.Count ? Cm(from[i + 1]) : line.Length, Cm(c["at_m"]!.GetValue<double>()),
+                             pl.ToUe([.. c["position"]!.AsArray().Select(v => v!.GetValue<double>())]), c["side"]!.GetValue<string>() == "right" ? 1 : -1, null, width);
+        })];
     }
 
     /// Cameras on equal stretches of about EveryM. ground: the highest collision surface (cm) at a place.
@@ -162,9 +170,9 @@ internal static class ReplayCameras
     /// A camera's data: the template's with its place (rel: in the actor's frame), its stretch of the road and its zoom.
     static byte[] Data(byte[] template, TypeMappings mappings, Cam cam, V3 rel, StageBuild.Polyline line, Func<double, double> toSpline)
     {
-        var (a, b, s, at, _, _) = cam;
+        var (a, b, s, at, _, _, _) = cam;
         V3 Car(double d) => line.At(d, 0, CarM * 100, out _);
-        double Focal(double d) => Math.Clamp(SensorMm * (Car(d) - at).Length / (FrameM * 100), MinMm, MaxMm);
+        double Focal(double d) => Math.Clamp(SensorMm * (Car(d) - at).Length / (FrameM * 100), MinMm, MaxMm) * FrameM / cam.FrameWidthM;
         double[] Look(double d)
         {
             var v = Car(d) - at;
@@ -186,6 +194,18 @@ internal static class ReplayCameras
         double mm = Focal(a);
         var d = template;
         void Set(string owner, string property, byte[] value) => d = UnvEdit.With(d, mappings, Camera, owner, property, value);
+        if (cam.FrameWidthM > FrameM)
+        {
+            // CurrentFocalLength is constrained by LensSettings.MinFocalLength. Lower that bound only for this
+            // camera, far enough to permit its requested wider frame; retain the lens' other existing settings.
+            var lensBytes = UnvEdit.Value(d, mappings, Camera, "CineCameraComponent", "LensSettings");
+            var lensFields = lensBytes is null
+                ? new Dictionary<string, byte[]?>()
+                : UnvEdit.Fields(lensBytes, mappings, "CameraLensSettings");
+            lensFields["MinFocalLength"] = F32(MinMm * FrameM / cam.FrameWidthM);
+            Set("CineCameraComponent", "LensSettings",
+                UnvEdit.Struct(mappings, "CameraLensSettings", [.. lensFields.Select(x => (x.Key, x.Value))]));
+        }
         Set(Camera, "StartSplineDist", F32(toSpline(a)));
         Set(Camera, "TrackingSettings", tracking);
         Set(Camera, "DefaultFocalLength", F32(mm));
@@ -304,7 +324,7 @@ internal static class ReplayCameras
         var cams = Cameras(cell, actor);
         var before = cams.Select(e => (name: cell.ExportName(e), data: cell.GetExportData(e))).ToList();
         foreach (var (name, data) in before)
-            foreach (var (owner, property) in new[] { (Camera, "StartSplineDist"), (Camera, "TrackingSettings"), (Camera, "ZoomSettings"), ("CameraComponent", "FieldOfView"), ("SceneComponent", "RelativeRotation") })
+            foreach (var (owner, property) in new[] { (Camera, "StartSplineDist"), (Camera, "TrackingSettings"), (Camera, "ZoomSettings"), ("CameraComponent", "FieldOfView"), ("CineCameraComponent", "LensSettings"), ("SceneComponent", "RelativeRotation") })
                 if (UnvEdit.Value(data, mappings, Camera, owner, property) is { } v && !UnvEdit.With(data, mappings, Camera, owner, property, v).AsSpan().SequenceEqual(data))
                     return $"{name}: its own {property} written back changes its data";
         Grow(cell, actor, cams, want);

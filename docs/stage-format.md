@@ -800,7 +800,7 @@ chosen in the list under the stage, its cameras placed along its own road (Place
 ```toml
 [replay]
 cameras = [  # at: lon, lat; over_road: m from the road there up to the lens (0.5 to 30)
-  { at = [1.1107143, 41.2464437], over_road = 6.00 },
+  { at = [1.1107143, 41.2464437], over_road = 6.00, frame_width_m = 16.0 },
 ]
 off = [  # places where a camera was turned off: lon, lat
   [1.1118805, 41.2466044],
@@ -810,6 +810,8 @@ off = [  # places where a camera was turned off: lon, lat
 - `cameras`: each stands there and films the part of the road round it that suits it (up to 260 m; more where no other
   camera can). The build leaves out, and says so in its log, one nearer than 2 m to the road's edge (as the builder measures
   it, builder/docs/stage-ir.md) or further than 60 m from the road; the app does not take it. One under the ground is put 0.5 m over it.
+- `frame_width_m` on a camera: optional width of the scene at the car, in metres (8 to 20). Omitted or 8 keeps the
+  existing framing; larger values zoom out for a wider shot. It is stored per manually set camera.
 - `off`: no camera is placed within 75 m of road of it, so those before and after film that road. A camera of `cameras`
   can still stand there.
 

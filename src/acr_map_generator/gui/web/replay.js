@@ -372,6 +372,11 @@ replay.card = function () {
   const said = el("span", { textContent: `${c.over_road.toFixed(1)} m` });
   high.oninput = () => (said.textContent = `${(+high.value).toFixed(1)} m`);
   high.onchange = () => replay.put(c, { over_road: +high.value });
+  const frameWidth = Number(c.frame_width_m ?? 8);
+  const zoomOut = el("input", { type: "range", min: 8, max: 20, step: 1, value: frameWidth, title: t("cameras.zoomOut.title") });
+  const zoomSaid = el("span", { textContent: frameWidth.toFixed(1) + " m" });
+  zoomOut.oninput = () => (zoomSaid.textContent = (+zoomOut.value).toFixed(1) + " m");
+  zoomOut.onchange = () => replay.put(c, { frame_width_m: +zoomOut.value });
   const hand = el("input", { type: "checkbox", checked: c.fixed !== undefined });
   hand.onchange = () => (hand.checked ? replay.put(c, {}) : replay.release(c));
   const off = el("button", { textContent: t("cameras.turnOff"), title: t("cameras.turnOff.title") });
@@ -383,6 +388,8 @@ replay.card = function () {
     row(t("cameras.side"), side("left"), side("right")),
     row(t("cameras.height"), said),
     high,
+    row(t("cameras.zoomOut"), zoomSaid),
+    zoomOut,
     el("label", { className: "row tight", title: t("cameras.fixed.title") }, hand, " ", t("cameras.fixed")),
     el("p", { className: "muted small", textContent: t(c.fixed === undefined ? "cameras.fixed.off" : "cameras.fixed.on") }),
     el("div", { className: "row tight" }, off),
@@ -499,8 +506,8 @@ replay.entry = function (c, v = replay.view) {
 replay.put = async function (c, to) {
   const n = replay.view.cameras.indexOf(c) + 1,
     entry = replay.entry(c);
-  const camera = { at: c.at, over_road: Math.max(0.5, Math.min(30, c.over_road)), ...to };
-  const what = t(to.at ? "cameras.did.moved" : to.over_road ? "cameras.did.height" : "cameras.did.fixed", { n, metres: camera.over_road.toFixed(1) });
+  const camera = { at: c.at, over_road: Math.max(0.5, Math.min(30, c.over_road)), frame_width_m: Number(c.frame_width_m ?? 8), ...to };
+  const what = t(to.frame_width_m !== undefined ? "cameras.did.zoomOut" : to.at ? "cameras.did.moved" : to.over_road ? "cameras.did.height" : "cameras.did.fixed", { n, metres: to.frame_width_m !== undefined ? camera.frame_width_m.toFixed(1) : camera.over_road.toFixed(1) });
   let mine;
   await replay.change((hand) => {
     const i = entry(hand);

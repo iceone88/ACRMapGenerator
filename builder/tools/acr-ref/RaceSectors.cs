@@ -33,6 +33,15 @@ internal static class RaceSectors
     /// other actors the level's list has, to know it by.
     internal static List<int> CopyActor(LegacyPackage cell, TypeMappings mappings, string cls, int actor, int count, Func<int, string> name, params int[] beside)
     {
+        var made = CopyActorWithoutLevelList(cell, mappings, cls, actor, count, name);
+        if (made.Count > 0) AppendActors(cell, cell.ExportOuter(actor) - 1, [actor, .. beside], made);
+        return made;
+    }
+
+    /// Copies an actor and its components, but defers the level's actor-list rewrite. This lets callers
+    /// copy more than one actor family and resize the list exactly once.
+    internal static List<int> CopyActorWithoutLevelList(LegacyPackage cell, TypeMappings mappings, string cls, int actor, int count, Func<int, string> name)
+    {
         var made = new List<int>();
         if (count <= 0) return made;
         int level = cell.ExportOuter(actor) - 1;
@@ -41,8 +50,8 @@ internal static class RaceSectors
         var comps = children[actor + 1].ToList();
         if (comps.Any(c => children[c + 1].Any())) throw new InvalidDataException($"{cell.ExportName(actor)}: a component has components of its own");
         var refs = UnvEdit.ObjectRefs(cell.GetExportData(actor), mappings, cls).Where(r => comps.Contains(r.index - 1)).ToList();
-        // each must be found: one that is not means the layout is not what this was written for
-        if (comps.Except(refs.Select(r => r.index - 1)).ToList() is { Count: > 0 } lost) throw new InvalidDataException($"{cell.ExportName(actor)}: no reference to {cell.ExportName(lost[0])} in its data");
+        if (comps.Except(refs.Select(r => r.index - 1)).ToList() is { Count: > 0 } lost)
+            throw new InvalidDataException($"{cell.ExportName(actor)}: no reference to {cell.ExportName(lost[0])} in its data");
 
         int Copy(int e, int outer, string called)
         {
@@ -53,7 +62,7 @@ internal static class RaceSectors
         for (int n = 1; n <= count; n++)
         {
             int copy = Copy(actor, level + 1, name(n));
-            var map = new Dictionary<int, int> { [actor + 1] = copy };   // package indices: the actor's and its components' -> the copies'
+            var map = new Dictionary<int, int> { [actor + 1] = copy };
             foreach (int c in comps) map[c + 1] = Copy(c, copy, cell.ExportName(c));
             foreach (int e in comps.Append(actor)) CopyDeps(cell, e, map[e + 1] - 1, map);
             var data = cell.GetExportData(copy - 1);
@@ -61,11 +70,16 @@ internal static class RaceSectors
             made.Add(copy - 1);
         }
         cell.AddExportDeps(level, "CBS", made.Select(e => e + 1));
-        cell.SetExportData(level, WithActors(cell, level, [actor, .. beside], made));
         return made;
     }
 
-    /// The export's preload dependencies for its copy, with the copied exports' indices swapped in.
+    /// Appends all newly copied actors to the level list in one operation.
+    internal static void AppendActors(LegacyPackage cell, int level, int[] must, List<int> add)
+    {
+        if (add.Count == 0) return;
+        cell.SetExportData(level, WithActors(cell, level, must, add));
+    }
+
     static void CopyDeps(LegacyPackage cell, int from, int to, Dictionary<int, int> map)
     {
         var deps = cell.ExportDeps(from);

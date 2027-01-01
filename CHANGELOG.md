@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Per-camera replay zoom out** (5 · Cameras): set the frame width from 8 to 20 m for a wider view; 8 m keeps the existing framing. The setting is saved per camera and applied to the game's replay camera by the builder.
 - **Export .acrmgpack files** (#243): **Export .acrmgpack…** in 8 · Install, or `acr-map-generator pack`, puts the built stages
   you pick in one file (`.acrmgpack`), with their variants, credits, the location's logo and tile. Each stage needs its
   pacenotes. The aerial photo is left out where the ground is in the game's own textures, which makes the file much

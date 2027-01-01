@@ -270,9 +270,12 @@ internal static class Crowd
         int spawner = Only(pkg, SpawnerClass), sound = Only(pkg, SoundClass);
         var groups = Groups(read);
         var heard = groups.Where(g => g.Count >= MinVoices).ToList();
-        List<int> spawners = [spawner, .. RaceSectors.CopyActor(pkg, mappings, Spawner, spawner, groups.Count - 1, n => $"AcrMgCrowd_{n}")];
-        List<int> sounds = [sound, .. RaceSectors.CopyActor(pkg, mappings, Sound, sound, heard.Count - 1, n => $"AcrMgCrowdSound_{n}")];
+        // Copy both actor families before editing the level actor list. The original host array is
+        // identified once, then both groups are appended in one resize.
+        List<int> spawners = [spawner, .. RaceSectors.CopyActorWithoutLevelList(pkg, mappings, Spawner, spawner, groups.Count - 1, n => $"AcrMgCrowd_{n}")];
+        List<int> sounds = [sound, .. RaceSectors.CopyActorWithoutLevelList(pkg, mappings, Sound, sound, heard.Count - 1, n => $"AcrMgCrowdSound_{n}")];
         if (heard.Count == 0) Marshals.RemoveActors(pkg, sounds);
+        else RaceSectors.AppendActors(pkg, Marshals.Level(pkg), [spawner, sound], [.. spawners.Skip(1), .. sounds.Skip(1)]);
 
         foreach (var (group, k) in groups.Select((g, k) => (g, k)))
         {

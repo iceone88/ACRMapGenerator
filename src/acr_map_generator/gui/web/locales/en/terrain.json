@@ -365,5 +365,17 @@
   "terrain.ground.shuffle": "Shuffle",
   "terrain.ground.shuffle.title": "Another seed: the patches elsewhere",
   "terrain.ground.defaults.title": "Only Ground look: its settings here back to their defaults, the textures to the regional style's",
-  "terrain.ground.install": "Install (8) uses it: install the stage again to see it in the game."
+  "terrain.ground.install": "Install (8) uses it: install the stage again to see it in the game.",
+  "terrain.scenery.edit.start": "Select trees",
+  "terrain.scenery.edit.stop": "Finish selection",
+  "terrain.scenery.edit.remove": "Remove selected ({{count}})",
+  "terrain.scenery.edit.restore": "Restore excluded trees",
+  "terrain.scenery.edit.help": "Click individual trees, or drag a rectangle over an area. Then remove the selection.",
+  "terrain.scenery.edit.none": "Select one or more trees first.",
+  "terrain.scenery.edit.confirm": "Remove {{count}} automatically placed trees? This exclusion is saved with the stage and will be applied on the next Build. Manually planted trees are untouched.",
+  "terrain.scenery.edit.didRemove": "Excluded {{count}} automatically placed trees; Build to update the stage.",
+  "terrain.scenery.edit.restoreConfirm": "Restore all automatically detected trees hidden by {{count}} exclusion areas?",
+  "terrain.scenery.edit.restored": "Tree exclusions cleared; Build to restore the trees.",
+  "terrain.scenery.edit.undone": "Tree exclusions undone.",
+  "terrain.scenery.edit.limit": "The stage can store at most 2000 tree exclusion areas."
 }

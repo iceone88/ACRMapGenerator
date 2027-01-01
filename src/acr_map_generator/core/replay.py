@@ -15,6 +15,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 MOST = 500  # of each (the game's own stages have up to 136 cameras)
 LOWEST, HIGHEST = 0.5, 30.0  # m over the road
+FRAME_DEFAULT_M, FRAME_MIN_M, FRAME_MAX_M = 8.0, 8.0, 20.0  # scene width at the car; wider is further zoomed out
 
 
 def _lonlat(v: tuple[float, float]) -> tuple[float, float]:
@@ -33,6 +34,7 @@ class FixedCamera(BaseModel):
 
     at: LonLat
     over_road: float = Field(ge=LOWEST, le=HIGHEST)
+    frame_width_m: float = Field(default=FRAME_DEFAULT_M, ge=FRAME_MIN_M, le=FRAME_MAX_M)
 
 
 class ReplayConfig(BaseModel):
@@ -54,6 +56,7 @@ def checked(hand: dict) -> ReplayConfig:
         raise StageError(f"[replay]: {e}") from None
     for cam in c.cameras:
         cam.at, cam.over_road = _rounded(cam.at), round(cam.over_road, 2)
+        cam.frame_width_m = round(cam.frame_width_m, 1)
     c.off = [_rounded(p) for p in c.off]
     return c
 
@@ -66,7 +69,15 @@ def rows(c: ReplayConfig) -> str:
     """The table's keys, as the stage file has them (none: empty)."""
     out = ""
     for key, rs in (
-        ("cameras", [f"{{ at = {_toml(k.at)}, over_road = {k.over_road:.2f} }}" for k in c.cameras]),
+        (
+            "cameras",
+            [
+                f"{{ at = {_toml(k.at)}, over_road = {k.over_road:.2f}"
+                + (f", frame_width_m = {k.frame_width_m:.1f}" if k.frame_width_m != FRAME_DEFAULT_M else "")
+                + " }"
+                for k in c.cameras
+            ],
+        ),
         ("off", [_toml(p) for p in c.off]),
     ):
         if rs:

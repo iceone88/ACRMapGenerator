@@ -46,6 +46,7 @@ const RALLY = {
   chevron_right: { name: "Chevron board ►", plural: "Chevron boards ►", color: "#e53935", size: [0.9, 0.1], other: "chevron_left" },
   cone: { name: "Cone", plural: "Cones", color: "#ff7043", size: [0.34, 0.34] },
   spectator: { name: "Spectator", plural: "Spectators", color: "#ffd54f", size: [0.5, 0.3] },
+  arch: { name: "Rally arch", plural: "Rally arches", color: "#e53935", size: [10, 0.5] },
   spectator_group: { name: "Spectator group", plural: "Spectator groups", color: "#ffd54f" }, // the tool's only: spectators and a tape (rally_groups.js)
 };
 // a key's text in the language chosen, or the English given while i18next is not ready (terrain.js names the map's
@@ -73,16 +74,36 @@ const RALLY_CATEGORIES = {
   chicane: { color: "#fb8c00", kinds: ["bale_left", "bale_right", "chevron_left", "chevron_right", "cone", "hay_bale", "hay_bale_standing", "straw_bale", "straw_bale_standing"] },
   vehicles: { color: "#546e7a", kinds: ["ambulance", "intervention_car", "service_car", "parked_car", "crew_van", "recovery_tractor"] },
   spectators: { color: "#fbc02d", ink: "#212121", kinds: ["spectator_group", "spectator"] },
+  scenery: { color: "#6d4c41", kinds: ["arch"] },
   lines: { color: "#c62828", kinds: ["tape", "crowd_barrier"] },
-  trees: { color: "#2e7d32", kinds: ["tree_broadleaf", "tree_conifer", "tree_shrub"] }, // not the rally day's: planting.js
+  trees: { color: "#2e7d32", kinds: ["tree_broadleaf", "tree_conifer", "tree_olive", "tree_cypress", "tree_blackmaple", "tree_blackpine", "tree_cypress_wild", "tree_larch", "tree_silverbirch", "tree_spruce", "tree_spruce_monte_carlo", "tree_spruce_sweden", "tree_spruce_wales", "tree_aleppo_pine", "tree_fig", "tree_smoketree", "tree_bush", "tree_grass", "tree_dry_grass", "tree_tall_grass", "tree_gravel", "tree_stones"] }, // not the rally day's: planting.js
 };
 for (const c of Object.values(RALLY_CATEGORIES)) c.ink = c.ink || "#fff";
 // the trees and shrubs planted by hand (planting.js): kind as the stage file has it; high: the least and
 // most m (core/planting.py HEIGHTS)
 const TREES = {
-  tree_broadleaf: { name: "Broadleaf tree", plural: "Broadleaf trees", kind: "broadleaf", color: "#9ccc3c", high: [2, 40] },
-  tree_conifer: { name: "Conifer", plural: "Conifers", kind: "conifer", color: "#0b5563", high: [2, 40] },
-  tree_shrub: { name: "Shrub", plural: "Shrubs", kind: "shrub", color: "#7d7f1a", high: [0.5, 3] },
+  tree_broadleaf: { name: "Broadleaf tree", plural: "Broadleaf trees", kind: "broadleaf", color: "#7cb342", size: [2, 40, 10], gap: 6 },
+  tree_conifer: { name: "Conifer", plural: "Conifers", kind: "conifer", color: "#1b5e20", size: [2, 40, 14], gap: 6 },
+  tree_olive: { name: "Olive tree", plural: "Olive trees", kind: "olive", color: "#9e9d24", size: [2, 40, 8], gap: 6 },
+  tree_cypress: { name: "Cypress", plural: "Cypresses", kind: "cypress", color: "#004d40", size: [2, 40, 7], gap: 4 },
+  tree_blackmaple: { name: "Black maple", plural: "Black maples", kind: "blackmaple", color: "#689f38", size: [2, 40, 10], gap: 6 },
+  tree_blackpine: { name: "Blackpine", plural: "Blackpines", kind: "blackpine", color: "#1b5e20", size: [2, 40, 14], gap: 6 },
+  tree_cypress_wild: { name: "Wild cypress", plural: "Wild cypresses", kind: "cypress_wild", color: "#00695c", size: [2, 40, 7], gap: 4 },
+  tree_larch: { name: "Larch", plural: "Larches", kind: "larch", color: "#2e7d32", size: [2, 40, 12], gap: 6 },
+  tree_silverbirch: { name: "Silver birch", plural: "Silver birches", kind: "silverbirch", color: "#8bc34a", size: [2, 40, 10], gap: 5 },
+  tree_spruce: { name: "Spruce", plural: "Spruces", kind: "spruce", color: "#1b5e20", size: [2, 40, 13], gap: 6 },
+  tree_spruce_monte_carlo: { name: "Monte Carlo spruce", plural: "Monte Carlo spruces", kind: "spruce_monte_carlo", color: "#33691e", size: [2, 40, 10], gap: 6 },
+  tree_spruce_sweden: { name: "Sweden spruce", plural: "Sweden spruces", kind: "spruce_sweden", color: "#2e7d32", size: [2, 40, 12], gap: 6 },
+  tree_spruce_wales: { name: "Wales spruce", plural: "Wales spruces", kind: "spruce_wales", color: "#388e3c", size: [2, 40, 12], gap: 6 },
+  tree_aleppo_pine: { name: "Aleppo pine", plural: "Aleppo pines", kind: "aleppo_pine", color: "#558b2f", size: [2, 40, 12], gap: 6 },
+  tree_fig: { name: "Fig tree", plural: "Fig trees", kind: "fig", color: "#9e9d24", size: [2, 40, 8], gap: 5 },
+  tree_smoketree: { name: "Smoke tree", plural: "Smoke trees", kind: "smoketree", color: "#8bc34a", size: [2, 40, 7], gap: 5 },
+  tree_bush: { name: "Bush", plural: "Bushes", kind: "bush", color: "#689f38", size: [0.5, 5, 1.5], gap: 2 },
+  tree_grass: { name: "Green grass", plural: "Green grass patches", kind: "grass", color: "#8bc34a", size: [0.5, 8, 3], gap: 2.5, patch: true },
+  tree_dry_grass: { name: "Dry grass", plural: "Dry grass patches", kind: "dry_grass", color: "#d4b44a", size: [0.5, 8, 3], gap: 2.5, patch: true },
+  tree_tall_grass: { name: "Tall grass", plural: "Tall grass patches", kind: "tall_grass", color: "#afb42b", size: [0.5, 8, 3], gap: 2.5, patch: true },
+  tree_gravel: { name: "Gravel", plural: "Gravel patches", kind: "gravel", color: "#bcaaa4", size: [0.5, 8, 2], gap: 1.5, patch: true },
+  tree_stones: { name: "Stones", plural: "Stone patches", kind: "stones", color: "#757575", size: [0.5, 8, 3], gap: 2.5, patch: true },
 };
 for (const [kind, d] of Object.entries(TREES)) {
   const { name, plural } = d;
@@ -97,7 +118,7 @@ const rallyCategory = (kind) => Object.keys(RALLY_CATEGORIES).find((c) => RALLY_
 const TAPE_COLORS = { "": "#d50000", red: "#b71c1c", green: "#2e7d32" };
 // drawn as a line, point by point (core/rally.py LINES); the others are put at a place
 const RALLY_LINES = RALLY_CATEGORIES.lines.kinds;
-const RALLY_BY_HAND = ["chicane", "crowd_barriers", "parked"]; // the groups no rule places (core/rally.py BY_HAND)
+const RALLY_BY_HAND = ["chicane", "crowd_barriers", "parked", "scenery"]; // the groups no rule places (core/rally.py BY_HAND)
 const RALLY_ROUND = ["bale_left", "bale_right", "cone", "spectator", "corner_cut", "hay_bale_standing", "straw_bale_standing"];
 const RALLY_CARS = RALLY_CATEGORIES.vehicles.kinds;
 // the vehicles from above, in a box of 24 x 60 stretched to their size, the nose up: a car's body, its windows all
@@ -151,6 +172,7 @@ const RALLY_GROUPS = {
   parked: "parked_car",
   chicane: "bale_left",
   public: "spectator",
+  scenery: "arch",
 };
 
 // --- the pictures, as terrain.js ROADSIDE_PICTURE: [text, svg], 1 m = 20 px, the road on the left ---
@@ -295,6 +317,10 @@ const RALLY_PICTURE = {
   tree_shrub: [
     "A bush, planted by hand: a click for one, hold the button down and move for a row. Solid from 1.2 m high; the car drives through a lower one",
     RP_GROUND + '<path d="M106 62V50M106 60l-7-9M106 60l8-9" stroke="#6d4c41" stroke-width="2.5" fill="none"/><circle cx="106" cy="43" r="10" fill="#7d7f1a"/><circle cx="95" cy="50" r="8" fill="#686a14"/><circle cx="117" cy="50" r="8" fill="#686a14"/>',
+  ],
+  arch: [
+    "The game's arch over the road, as at the start: click on the road. Its width follows the road's; its look is on its card. The legs are solid",
+    RP_GROUND + '<path d="M70 62V8h8v54zM142 62V8h8v54z" fill="#b0bec5" stroke="#222"/><path d="M70 8h80v12H70z" fill="#d32f2f" stroke="#222"/>',
   ],
   spectator_group: [
     "Spectators with the tape in front of them, in one click: how many on their card, moved and turned together",

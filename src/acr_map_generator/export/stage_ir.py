@@ -31,7 +31,7 @@ from ..core import credits, ir_level, manifest
 from ..core.curve import arc_length
 from ..core.files import read_feature
 from ..core.placement import TimingPlan, place_timing
-from ..core.raster import load_terrain
+from ..core.raster import load_pointcloud_surface, load_terrain
 from ..core.section import RUN_OUT, RUN_UP, default_finish, kept_road
 from ..core.stage import Stage, ir_dir
 from ..core.surfaces import SURFACES, code_materials, look_style, mesh_codes
@@ -431,7 +431,17 @@ def _drawn_at(s: np.ndarray, runs: list[dict], menu_surface: str) -> np.ndarray:
 
 
 def _terrain_tiles(
-    stage: Stage, road: _Road, ground, frame: Frame, st: np.ndarray, surface, rs_plan, zones, drawn=None, **coarser
+    stage: Stage,
+    road: _Road,
+    ground,
+    frame: Frame,
+    st: np.ndarray,
+    surface,
+    rs_plan,
+    zones,
+    drawn=None,
+    lidar_surface=None,
+    **coarser,
 ):
     """The road-adaptive terrain mesh's tiles: the road found as an area (side roads, junction corners) is road in the
     mesh too; painted lines on the tarmac ([road_lines]); the roadside's ditches, verge looks and edge strips. drawn: the
@@ -459,8 +469,6 @@ def _terrain_tiles(
         (road.hl, road.hr),
         surface,
         road.zcorr,
-        road_z=road.cl[:, 2],
-        crossfall=road.cf,
         verbose=False,
         zones=zones,
         extra_road=extra,
@@ -470,6 +478,7 @@ def _terrain_tiles(
         edge_strip=rs_plan.edge_strip_widths() if rs_plan is not None else None,
         road_lines=paint,
         banks=banks,
+        lidar_surface=lidar_surface,
         **coarser,
     )
 
@@ -806,6 +815,7 @@ def export_stage_ir(
     say_part("roadside")
     # Physics ground: the terrain mesh, cropped to the corridor around the exported centreline
     dtm = load_terrain(area)
+    lidar_surface = load_pointcloud_surface(area)
     rock_at = rock_at_of(stage)  # bare rock the scenery step found (None: none): drawn as rock, rockfaces on it
     surface = stage.surface_at(s, cl[:, :2], s)  # per centreline vertex (mixed stages)
     rs_plan, ground = _roadside_and_ground(stage, road, dtm, rock_at, surface, start)
@@ -817,7 +827,7 @@ def export_stage_ir(
     tree = cKDTree(g.c3[:, :2])
     pos, prims = fit_terrain(
         lambda zones, **coarser: _collision(
-            _terrain_tiles(stage, road, ground, frame, st, surface, rs_plan, zones, drawn, **coarser),
+            _terrain_tiles(stage, road, ground, frame, st, surface, rs_plan, zones, drawn, lidar_surface, **coarser),
             tree,
             frame,
             rock_at,
