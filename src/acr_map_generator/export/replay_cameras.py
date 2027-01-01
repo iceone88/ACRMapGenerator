@@ -424,7 +424,9 @@ class Cameras:
         off (n, 2): the places turned off (x, z)."""
         road, p = self.road, self.places
         fixed = np.zeros((0, 3)) if fixed is None else fixed
-        frame_widths = np.full(len(fixed), FRAME_DEFAULT_M) if frame_widths is None else np.asarray(frame_widths, dtype=float)
+        frame_widths = (
+            np.full(len(fixed), FRAME_DEFAULT_M) if frame_widths is None else np.asarray(frame_widths, dtype=float)
+        )
         if frame_widths.shape != (len(fixed),):
             raise ValueError("each manually set replay camera needs one frame width")
         order, at, left_out = self._fixed(fixed)
