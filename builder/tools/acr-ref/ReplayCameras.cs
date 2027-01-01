@@ -170,7 +170,7 @@ internal static class ReplayCameras
     /// A camera's data: the template's with its place (rel: in the actor's frame), its stretch of the road and its zoom.
     static byte[] Data(byte[] template, TypeMappings mappings, Cam cam, V3 rel, StageBuild.Polyline line, Func<double, double> toSpline)
     {
-        var (a, b, s, at, _, _) = cam;
+        var (a, b, s, at, _, _, _) = cam;
         V3 Car(double d) => line.At(d, 0, CarM * 100, out _);
         double Focal(double d) => Math.Clamp(SensorMm * (Car(d) - at).Length / (FrameM * 100), MinMm, MaxMm) * FrameM / cam.FrameWidthM;
         double[] Look(double d)
