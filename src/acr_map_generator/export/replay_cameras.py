@@ -414,12 +414,21 @@ class Cameras:
         order = np.flatnonzero(ok)[np.argsort(k[ok], kind="stable")][: self.points]
         return order, self.road.s[k[order]], np.setdiff1d(np.arange(len(fixed)), order).tolist()
 
-    def place(self, fixed: np.ndarray | None = None, off: np.ndarray | None = None, frame_widths: np.ndarray | None = None) -> dict:
-        """The cameras, with how much of the road they see. fixed (n, 3): those set by hand: x, m over the road, z. off
-        (n, 2): the places turned off (x, z)."""
+    def place(
+        self,
+        fixed: np.ndarray | None = None,
+        off: np.ndarray | None = None,
+        frame_widths: np.ndarray | None = None,
+    ) -> dict:
+        """The cameras with how much of the road they see. frame_widths (n): the frame width for each fixed camera.
+        off (n, 2): the places turned off (x, z)."""
         road, p = self.road, self.places
         fixed = np.zeros((0, 3)) if fixed is None else fixed
-        frame_widths = np.full(len(fixed), FRAME_DEFAULT_M) if frame_widths is None else np.asarray(frame_widths, dtype=float)
+        frame_widths = (
+            np.full(len(fixed), FRAME_DEFAULT_M)
+            if frame_widths is None
+            else np.asarray(frame_widths, dtype=float)
+        )
         if frame_widths.shape != (len(fixed),):
             raise ValueError("each manually set replay camera needs one frame width")
         order, at, left_out = self._fixed(fixed)
@@ -567,8 +576,10 @@ class Placer:
         lon, lat = self._to_lonlat.transform(o["easting"] + xz[:, 0], o["northing"] - xz[:, 1])
         return np.column_stack([np.round(lon, 7), np.round(lat, 7)]).tolist()
 
-    def by_hand(self, hand: ReplayConfig) -> tuple[np.ndarray | None, np.ndarray | None]:
-        """Those set by hand as Cameras.place takes them: (fixed, off)."""
+    def by_hand(
+        self, hand: ReplayConfig
+    ) -> tuple[np.ndarray | None, np.ndarray | None, np.ndarray | None]:
+        """Those set by hand as Cameras.place takes them: (fixed, off, frame_widths)."""
         fixed = off = frame_widths = None
         if hand.cameras:
             xz = self.xz([c.at for c in hand.cameras])

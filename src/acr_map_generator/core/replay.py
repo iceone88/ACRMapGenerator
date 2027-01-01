@@ -69,7 +69,15 @@ def rows(c: ReplayConfig) -> str:
     """The table's keys, as the stage file has them (none: empty)."""
     out = ""
     for key, rs in (
-        ("cameras", [f"{{ at = {_toml(k.at)}, over_road = {k.over_road:.2f}" + (f", frame_width_m = {k.frame_width_m:.1f}" if k.frame_width_m != FRAME_DEFAULT_M else "") + " }" for k in c.cameras]),
+        (
+            "cameras",
+            [
+                f"{{ at = {_toml(k.at)}, over_road = {k.over_road:.2f}"
+                + (f", frame_width_m = {k.frame_width_m:.1f}" if k.frame_width_m != FRAME_DEFAULT_M else "")
+                + " }"
+                for k in c.cameras
+            ],
+        ),
         ("off", [_toml(p) for p in c.off]),
     ):
         if rs:
