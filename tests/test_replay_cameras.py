@@ -111,6 +111,7 @@ def test_an_open_road_has_the_usual_cameras(tmp_path):
     assert np.allclose(_in_order(r), 150, atol=10)
     assert r["coverage"] == 1 and r["gaps"] == []
     for c in r["cameras"]:
+        assert c["frame_width_m"] == 8.0
         x, y, z = c["position"]
         assert abs(z) == pytest.approx(rc.FROM_CENTRE_M) and y == pytest.approx(100 + rc.OVER_ROAD_M[0])
         assert x == pytest.approx(c["at_m"], abs=0.1)
@@ -240,6 +241,21 @@ def test_a_camera_set_by_hand_stands_there_and_the_others_go_round_it(tmp_path):
     assert np.allclose([c["position"] for c in by_hand], [[700, 104, -14], [740, 101, 20]], atol=0.02)
     assert [c["at_m"] for c in by_hand] == pytest.approx([700, 740], abs=0.5)
     assert r["coverage"] == 1 and len(r["cameras"]) in (10, 11, 12) and r["left_out"] == []
+
+
+def test_frame_width_is_saved_only_for_the_selected_camera(tmp_path):
+    folder = _ir(tmp_path, _straight(1500))
+    hand = checked(
+        {
+            "cameras": [{"at": _lonlat(700, -14), "over_road": 4.0, "frame_width_m": 16.0}],
+            "off": [],
+        }
+    )
+    r = rc.write(folder, hand)
+    (camera,) = [c for c in r["cameras"] if "fixed" in c]
+    assert camera["frame_width_m"] == 16.0
+    assert all(c["frame_width_m"] == 8.0 for c in r["cameras"] if "fixed" not in c)
+    assert r["by_hand"]["cameras"][0]["frame_width_m"] == 16.0
 
 
 def test_near_a_place_turned_off_no_camera_is_placed(tmp_path):
@@ -412,15 +428,27 @@ def test_a_new_variant_takes_the_full_stages_cameras_beside_its_road(tmp_path, m
 def test_the_stage_files_table():
     text = '[stage]\nid = "a"\n\n[terrain]\nresolution = 1.0\n'
     assert set_text(text, ReplayConfig()) == text
-    hand = checked({"cameras": [{"at": [3.123456789, 44.5], "over_road": 2.004}], "off": [[3.2, 44.6]]})
+    hand = checked(
+        {
+            "cameras": [{"at": [3.123456789, 44.5], "over_road": 2.004, "frame_width_m": 14.64}],
+            "off": [[3.2, 44.6]],
+        }
+    )
     out = set_text(text, hand)
     assert ReplayConfig(**tomllib.loads(out)["replay"]) == hand
+    assert "frame_width_m = 14.6" in out
     assert hand.cameras[0].at == (3.1234568, 44.5) and hand.cameras[0].over_road == 2.0
+    assert hand.cameras[0].frame_width_m == 14.6
+    default = checked({"cameras": [{"at": [3.1, 44.5], "over_road": 2.0}]})
+    assert default.cameras[0].frame_width_m == 8.0
+    assert "frame_width_m" not in set_text(text, default)
     assert "replay" not in tomllib.loads(set_text(out, ReplayConfig()))
     for wrong in (
         {"at": [200, 44], "over_road": 2},
         {"at": [3, 44], "over_road": 0},
         {"at": [3, 44], "over_road": 2, "x": 1},
+        {"at": [3, 44], "over_road": 2, "frame_width_m": 7.9},
+        {"at": [3, 44], "over_road": 2, "frame_width_m": 20.1},
     ):
         with pytest.raises(StageError, match="replay"):
             checked({"cameras": [wrong]})
@@ -481,6 +509,7 @@ def test_the_builder_reads_this_format():
     text = (folders.BUILDER / "tools/acr-ref/ReplayCameras.cs").read_text(encoding="utf-8")
     assert f'Schema = "{rc.SCHEMA}"' in text
     assert "Path.Combine(ir.DriveDir, " + ", ".join(f'"{p}"' for p in rc.FILE.split("/")) + ")" in text
+    assert '["frame_width_m"]' in text and "cam.FrameWidthM" in text
 
 
 def test_the_full_stages_own_objects_hide_too(tmp_path):

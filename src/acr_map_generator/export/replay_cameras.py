@@ -34,7 +34,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 
-from ..core.replay import ReplayConfig
+from ..core.replay import FRAME_DEFAULT_M, ReplayConfig
 from .mesh_ground import MeshGround
 
 SCHEMA = "replay_cameras/1"
@@ -414,11 +414,14 @@ class Cameras:
         order = np.flatnonzero(ok)[np.argsort(k[ok], kind="stable")][: self.points]
         return order, self.road.s[k[order]], np.setdiff1d(np.arange(len(fixed)), order).tolist()
 
-    def place(self, fixed: np.ndarray | None = None, off: np.ndarray | None = None) -> dict:
+    def place(self, fixed: np.ndarray | None = None, off: np.ndarray | None = None, frame_widths: np.ndarray | None = None) -> dict:
         """The cameras, with how much of the road they see. fixed (n, 3): those set by hand: x, m over the road, z. off
         (n, 2): the places turned off (x, z)."""
         road, p = self.road, self.places
         fixed = np.zeros((0, 3)) if fixed is None else fixed
+        frame_widths = np.full(len(fixed), FRAME_DEFAULT_M) if frame_widths is None else np.asarray(frame_widths, dtype=float)
+        if frame_widths.shape != (len(fixed),):
+            raise ValueError("each manually set replay camera needs one frame width")
         order, at, left_out = self._fixed(fixed)
         use = np.ones(len(p["nth"]), bool)
         if off is not None and len(off):
@@ -449,14 +452,17 @@ class Cameras:
         for a, _b, k in chosen:
             if k >= 0:
                 at_m, where, right = (p["nth"][k] + 0.5) * self.step, p["pos"][k], p["side"][k] > 0
+                frame_width_m = FRAME_DEFAULT_M
             else:
                 j = -k - 1
                 at_m, where, right = np.clip(at[j], nth[j] * self.step, (nth[j] + 1) * self.step), pos[j], side[j] > 0
+                frame_width_m = float(frame_widths[order[j]])
             cameras.append({
                 "from_m": round(a * self.step, 2),
                 "at_m": round(float(at_m), 2),
                 "side": "right" if right else "left",
                 "position": where.round(3).tolist(),
+                "frame_width_m": round(frame_width_m, 1),
                 **({} if k >= 0 else {"fixed": int(order[-k - 1])}),
             })  # fmt: skip
         return self._checked(cameras) | {"left_out": left_out}
@@ -563,13 +569,14 @@ class Placer:
 
     def by_hand(self, hand: ReplayConfig) -> tuple[np.ndarray | None, np.ndarray | None]:
         """Those set by hand as Cameras.place takes them: (fixed, off)."""
-        fixed = off = None
+        fixed = off = frame_widths = None
         if hand.cameras:
             xz = self.xz([c.at for c in hand.cameras])
             fixed = np.column_stack([xz[:, 0], [c.over_road for c in hand.cameras], xz[:, 1]])
+            frame_widths = np.array([c.frame_width_m for c in hand.cameras], dtype=float)
         if hand.off:
             off = self.xz(hand.off)
-        return fixed, off
+        return fixed, off, frame_widths
 
     def place(self, hand: ReplayConfig) -> dict:
         """The cameras with those set by hand, and by which of them (`by_hand`: as [replay] has them)."""
