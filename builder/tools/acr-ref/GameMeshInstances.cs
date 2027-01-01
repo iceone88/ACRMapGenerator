@@ -35,6 +35,21 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
     public const string HismPrefix = "AcrMgHISM_", SmcPrefix = "AcrMgSM_";
     const string HismClass = "HierarchicalInstancedStaticMeshComponent", SmcClass = "StaticMeshComponent";
 
+    // The tree families used by the user's stage. Enable the CastShadow master flag on these meshes only;
+    // bCastDynamicShadow is deliberately left at the Unreal component default.
+    static readonly string[] ShadowTreeFolders =
+    [
+        "/Game/Foliage/Trees/Blackpine/",
+        "/Game/Foliage/Trees/Silverbirch/",
+        "/Game/Foliage/Trees/SpruceWales/",
+        "/Game/Foliage/Trees/SpruceMonteCarlo/",
+        "/Game/Foliage/Trees/CypressWildMonteCarlo/",
+        "/Game/Foliage/Trees/Boxthorn/",
+    ];
+
+    static bool TreeCastsShadow(string mesh) =>
+        ShadowTreeFolders.Any(folder => mesh.StartsWith(folder, StringComparison.OrdinalIgnoreCase));
+
     /// The fixed native blocks after the properties (constant in all vanilla exports of these classes).
     static readonly byte[] SmcNative = Convert.FromHexString("000000000000000000000000" + "01000000" + "00000000");
     static readonly byte[] IsmNative = Convert.FromHexString("000000000000000000000000" + "01000000" + "00000000" + "01000000" + "01000000");
@@ -218,14 +233,14 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
                 int perLeaf = Math.Clamp(16384 / info.Lod0Vertices, 1, 1024);
                 var tree = Tree.Build(inst.Select(i => i.M).ToList(), info, perLeaf);
                 var ordered = tree.Order.Select(k => inst[k]).ToList();
-                var data = props.Hism(meshImp, over, root + 1, ordered.Select(i => i.M).ToList(), tree, info, Seed(mesh + matKey), Cull(mesh), custom: CustomRows(ordered.ConvertAll(i => _custom.GetValueOrDefault(i.Id))));   // fork extension: Cull, CustomRows
+                var data = props.Hism(meshImp, over, root + 1, ordered.Select(i => i.M).ToList(), tree, info, Seed(mesh + matKey), Cull(mesh), custom: CustomRows(ordered.ConvertAll(i => _custom.GetValueOrDefault(i.Id))), castShadow: TreeCastsShadow(mesh));   // fork extension: Cull, CustomRows
                 int idx = Add(HismClass, HismPrefix, data);
                 made.Add((cell.ExportName(idx - 1), HismClass, ordered.Count, data.Length, ordered.Select(i => i.Id).ToList()));
             }
             else
                 foreach (var i in inst)
                 {
-                    var data = props.Smc(cell, meshImp, over, root + 1, Trs(i.M)!.Value);
+                    var data = props.Smc(cell, meshImp, over, root + 1, Trs(i.M)!.Value, TreeCastsShadow(mesh));
                     int idx = Add(SmcClass, SmcPrefix, data);
                     made.Add((cell.ExportName(idx - 1), SmcClass, 1, data.Length, [i.Id]));
                 }
@@ -478,7 +493,7 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
         static byte[] Ints(IEnumerable<int> v) { var a = v.ToArray(); return [.. I32(a.Length), .. a.SelectMany(BitConverter.GetBytes)]; }
         static byte[] Doubles(params double[] v) => v.SelectMany(BitConverter.GetBytes).ToArray();
 
-        public byte[] Hism(int mesh, int[]? over, int attach, List<double[]> m, Tree tree, MeshInfo info, int seed, (int start, int end)? cull = null, bool solid = false, uint[]? custom = null)   // fork extension: cull, solid, custom
+        public byte[] Hism(int mesh, int[]? over, int attach, List<double[]> m, Tree tree, MeshInfo info, int seed, (int start, int end)? cull = null, bool solid = false, uint[]? custom = null, bool castShadow = false)   // fork extension: cull, solid, custom, CastShadow
         {
             int n = m.Count;
             var root = tree.Nodes[0];
@@ -496,6 +511,7 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
                 .Set("StaticMesh", "ObjectProperty", I32(mesh))
                 .Set("AttachParent", "ObjectProperty", I32(attach))
                 .Set("CreationMethod", "EnumProperty", [3]);   // EComponentCreationMethod::Instance
+            if (castShadow) b.Set("CastShadow", "BoolProperty", [1]);
             if (cull is { } c) { b.Set("InstanceStartCullDistance", "IntProperty", I32(c.start)).Set("InstanceEndCullDistance", "IntProperty", I32(c.end)); }   // fork extension: GameMeshInstances.Cull.cs
             if (solid) b.Set("bDisableCollision", "BoolProperty", null).Set("bVisible", "BoolProperty", null).Set("Mobility", "EnumProperty", null);   // fork extension: GameMeshInstances.KnockOver.cs (the ground under them: collision, not drawn, static)
             if (custom is { Length: > 0 }) b.Set("NumCustomDataFloats", "IntProperty", I32(custom.Length / n));   // fork extension: GameMeshInstances.CustomData.cs
@@ -520,7 +536,7 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
             return ms.ToArray();
         }
 
-        public byte[] Smc(LegacyPackage cell, int mesh, int[]? over, int attach, TrsValue t)
+        public byte[] Smc(LegacyPackage cell, int mesh, int[]? over, int attach, TrsValue t, bool castShadow = false)
         {
             var body = new Block(this, "BodyInstance")
                 .Set("CollisionEnabled", "EnumProperty", null)   // ECollisionEnabled::NoCollision
@@ -534,6 +550,7 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
                 .Set("RelativeScale3D", "StructProperty", Doubles(t.Scale.X, t.Scale.Y, t.Scale.Z))
                 .Set("Mobility", "EnumProperty", [2])            // Movable: the Root it is attached to is Movable
                 .Set("CreationMethod", "EnumProperty", [3]);
+            if (castShadow) b.Set("CastShadow", "BoolProperty", [1]);
             if (over is not null) b.Set("OverrideMaterials", "ArrayProperty", Ints(over));
             return [.. b.Bytes(), .. SmcNative];
         }
@@ -637,6 +654,9 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
                 else problems.Add($"{name}: class {cell.ExportClass(e)}, in InstanceComponents {instComps.Contains(e + 1)}, actor dependency {actorCbs.Contains(e + 1)}");
                 var r = Parse(props, cls, cell.GetExportData(e));
                 if (r.Error is not null) { problems.Add($"{name}: {r.Error}"); continue; }
+                bool wantTreeShadow = TreeCastsShadow(mesh);
+                if (r.CastShadow != wantTreeShadow)
+                    problems.Add($"{name}: CastShadow {r.CastShadow}, expected {wantTreeShadow}");
                 string meshPath = r.Mesh < 0 ? cell.ImportName(-cell.ImportOuter(-r.Mesh - 1) - 1) : "";
                 if (meshPath != mesh || r.Attach != root + 1 || r.Creation != 3 || r.Matrices.Count != ids.Count)
                 {
@@ -760,6 +780,7 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
         public List<Node> Nodes = new();
         public double MassKg;   // fork extension: GameMeshInstances.KnockOver.cs (mass_kg)
         public bool OverrideMass;
+        public bool CastShadow;
     }
 
     /// Our own components' layout (the properties Write sets, then the native data).
@@ -779,6 +800,7 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
                     case "StaticMesh": r.Mesh = BitConverter.ToInt32(d, p); p += 4; break;
                     case "AttachParent": r.Attach = BitConverter.ToInt32(d, p); p += 4; break;
                     case "CreationMethod": r.Creation = d[p]; p += 1; break;
+                    case "CastShadow": r.CastShadow = d[p] != 0; p += 1; break;
                     case "Mobility" or "bDisableCollision": p += 1; break;
                     case "NumBuiltInstances": r.Built = BitConverter.ToInt32(d, p); p += 4; break;
                     case "InstanceCountToRender": r.ToRender = BitConverter.ToInt32(d, p); p += 4; break;
@@ -859,6 +881,7 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
                 case "RelativeLocation": loc = V(); p += 24; break;
                 case "RelativeRotation": rot = V(); p += 24; break;
                 case "RelativeScale3D": scale = V(); p += 24; break;
+                case "CastShadow": p += 1; break;
                 case "BodyInstance": { var bs = Unv.ReadHeader(d, ref p); foreach (var x in bs.Where(x => !x.Zero)) p += BodyValueSize(SlotName(props, "BodyInstance", x.Index)); break; }
                 case "OverrideMaterials": IntArray(d, ref p); break;
                 case "Mobility" or "CreationMethod": p += 1; break;
@@ -887,7 +910,7 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
     {
         foreach (var name in new[] { "StaticMesh", "AttachParent", "CreationMethod", "Mobility", "bDisableCollision", "NumBuiltInstances", "InstanceCountToRender",
                                      "InstancingRandomSeed", "InstanceStartCullDistance", "InstanceEndCullDistance",   /* fork extension: the cull distances */ "SortedInstances", "InstanceReorderTable", "OverrideMaterials", "BuiltInstanceBounds",
-                                     "CacheMeshExtendedBounds", "BodyInstance", "RelativeLocation", "RelativeRotation", "RelativeScale3D",
+                                     "CacheMeshExtendedBounds", "BodyInstance", "RelativeLocation", "RelativeRotation", "RelativeScale3D", "CastShadow",
                                      "Origin", "BoxExtent", "SphereRadius", "CollisionProfileName", "CollisionEnabled", "MassInKgOverride", "bOverrideMass", "NumCustomDataFloats" /* fork extension: GameMeshInstances.KnockOver.cs, CustomData.cs */ })
         {
             if (props.SlotAny(cls, name) == slot) return name;
@@ -975,7 +998,7 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
         var exports = p.LoadPackage(cellPath).GetExports().ToList();
         var comps = exports.Where(e => e.Name.StartsWith(HismPrefix) || e.Name.StartsWith(SmcPrefix)).ToList();
         if (comps.Count == 0) { w.WriteLine($"     no game-mesh components (by reference) in {cellPath}"); return 0; }
-        int hism = 0, smc = 0, meshOk = 0, matOk = 0, attachOk = 0, instances = 0, treeOk = 0, customOk = 0;   // fork extension: customOk
+        int hism = 0, smc = 0, meshOk = 0, matOk = 0, attachOk = 0, instances = 0, treeOk = 0, customOk = 0, treeShadowComponents = 0, treeShadowOk = 0;   // fork extension: customOk, tree CastShadow verification
         var meshes = new SortedDictionary<string, int>();
         var bad = new List<string>();
         foreach (var c in comps)
@@ -983,7 +1006,18 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
             var sm = c as CUE4Parse.UE4.Assets.Exports.Component.StaticMesh.UStaticMeshComponent;
             var meshRef = c.GetOrDefault<CUE4Parse.UE4.Objects.UObject.FPackageIndex>("StaticMesh");   // a hard import into the game's containers
             var mesh = meshRef?.Load<UStaticMesh>();
-            if (mesh is not null) { meshOk++; var k = mesh.GetPathName().Split('.')[0]; meshes[k] = meshes.GetValueOrDefault(k); }
+            if (mesh is not null)
+            {
+                meshOk++;
+                var meshPath = mesh.GetPathName().Split('.')[0];
+                meshes[meshPath] = meshes.GetValueOrDefault(meshPath);
+                if (TreeCastsShadow(meshPath))
+                {
+                    treeShadowComponents++;
+                    if (c.GetOrDefault<bool>("CastShadow")) treeShadowOk++;
+                    else bad.Add($"{c.Name}: CastShadow is off for target tree mesh {meshPath}");
+                }
+            }
             else bad.Add($"{c.Name}: mesh {meshRef?.ResolvedObject?.GetPathName() ?? "unresolved"}");
             var over = sm?.OverrideMaterials ?? [];
             if (over.All(o => o?.Load<UMaterialInterface>() is not null)) matOk++; else bad.Add($"{c.Name}: an override material does not resolve");
@@ -1002,9 +1036,9 @@ internal sealed partial class GameMeshInstances   // partial: GameMeshInstances.
             }
             else if (sm is not null) { smc++; instances++; if (mesh is not null) meshes[mesh.GetPathName().Split('.')[0]]++; }
         }
-        C(meshOk == comps.Count && matOk == comps.Count && attachOk == comps.Count && treeOk == hism && customOk == hism && hism + smc == comps.Count,
+        C(meshOk == comps.Count && matOk == comps.Count && attachOk == comps.Count && treeOk == hism && customOk == hism && hism + smc == comps.Count && treeShadowOk == treeShadowComponents,
           $"game meshes by reference via CUE4Parse: {comps.Count} components ({hism} HierarchicalInstancedStaticMeshComponent, {smc} StaticMeshComponent), {instances} instances; " +
-          $"{meshOk} meshes and {matOk} override material lists resolve in the game's containers, {attachOk} attached to SplinesActor.Root, {treeOk} trees and {customOk} custom data read" +
+          $"{meshOk} meshes and {matOk} override material lists resolve in the game's containers, {attachOk} attached to SplinesActor.Root, {treeOk} trees and {customOk} custom data read, {treeShadowOk}/{treeShadowComponents} target tree components have CastShadow" +
           (bad.Count > 0 ? $"; {string.Join("; ", bad.Take(5))}" : ""));
         foreach (var (k, v) in meshes) w.WriteLine($"     {k}: {v} instances");
         return failures;
