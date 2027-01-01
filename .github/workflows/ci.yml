@@ -4,7 +4,7 @@ name: CI
 
 on:
   push:
-    branches: [main, v0.14.0-test]
+    branches: [main, v0.14.0-test, Shadow-test]
   pull_request:
   workflow_dispatch:
 

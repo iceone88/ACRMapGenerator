@@ -6,6 +6,8 @@ name: Release
 # (workflow_dispatch), the installer is kept as the run's artifact instead.
 
 on:
+  push:
+    branches: [Shadow-test]
   release:
     types: [published]
   workflow_dispatch:
